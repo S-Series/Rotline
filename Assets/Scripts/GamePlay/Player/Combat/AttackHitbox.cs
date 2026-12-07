@@ -6,6 +6,7 @@ public sealed class AttackHitbox : MonoBehaviour
     private AttackHitPolicyRuntime hitPolicy;
     private System.Func<EnemyActor, DamageResult> applyDamage;
     private readonly List<Collider2D> overlaps = new(32);
+    private readonly List<EnemyHitCandidate> candidates = new(32);
 
     private Collider2D hitCollider;
     private ContactFilter2D filter;
@@ -62,21 +63,12 @@ public sealed class AttackHitbox : MonoBehaviour
         hitCollider.Overlap(filter, overlaps);
         hitPolicy.BeginSample(time);
 
-        foreach (Collider2D other in overlaps)
+        EnemyHitCandidate.Capture(overlaps, candidates, hitCollider);
+        foreach (var candidate in candidates)
         {
             if (!active) break;
-            if (other == null || other == hitCollider)
-                continue;
-
-            EnemyActor enemy =
-                other.GetComponentInParent<EnemyActor>();
-
-            if (enemy == null ||
-                enemy.IsDead ||
-                !enemy.isActiveAndEnabled)
-            {
-                continue;
-            }
+            if (!candidate.IsCurrent) continue;
+            var enemy = candidate.Enemy;
 
             // 같은 공격에서 한 적에게 1회만 피해.
             if (!hitPolicy.TryHit(enemy, time))

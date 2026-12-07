@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: A Lump of Coal
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-lump-of-coal
+  displayName: "\uC11D\uD0C4 \uB369\uC5B4\uB9AC"
+  description: "\uC774\uB3D9 \uD0C4\uD658\uC740 \uC2E4\uC81C \uC774\uB3D9 \uAC70\uB9AC
+    1\uB9C8\uB2E4 \uD53C\uD574\uB97C 0.5 \uCD94\uAC00\uD569\uB2C8\uB2E4. \uBE54\uC740
+    \uBC1C\uC0AC \uC6D0\uC810\uBD80\uD130 \uBA85\uC911\uC810\uAE4C\uC9C0\uC758 \uAC70\uB9AC\uC5D0
+    \uAC19\uC740 \uBCF4\uB108\uC2A4\uB97C \uC801\uC6A9\uD569\uB2C8\uB2E4. \uC774\uB3D9
+    \uD0C4\uD658\uC758 \uACF5\uAC04 \uC774\uB3D9 \uAC70\uB9AC\uB294 \uC81C\uC678\uD569\uB2C8\uB2E4.
+    [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers:
+  - {fileID: 11400000, guid: 1fa6f9831cd04274586fa370d653aad7, type: 2}
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants: []

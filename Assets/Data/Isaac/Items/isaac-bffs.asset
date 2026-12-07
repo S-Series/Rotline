@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: BFFS!
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-bffs
+  displayName: "\uC601\uC6D0\uD55C \uB2E8\uC9DD"
+  description: "\uD30C\uB9AC\xB7\uB3D9\uD589 \uC18C\uD658\uC218\uC758 \uBC1C\uC0AC\xB7\uC811\uCD09
+    \uD53C\uD574\uB97C 2\uBC30, \uD06C\uAE30\uB97C 1.25\uBC30\uB85C \uB9CC\uB4ED\uB2C8\uB2E4.
+    \uAC70\uBBF8\uB294 \uC81C\uC678\uD558\uBA70 \uC11C\uD050\uBC84\uC2A4\uB294 \uC624\uB77C
+    \uBC18\uACBD\uC774 2\uAC00 \uB429\uB2C8\uB2E4. [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers: []
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants:
+  - {fileID: 11400000, guid: 87f0d5b39e1caee4bb5a803e25698fb9, type: 2}

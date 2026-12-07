@@ -16,6 +16,22 @@ public sealed class AttackRecipe
     [Range(0, 16)] public int maxChainDepth = 4;
     [Range(0, 256)] public int maxChildAttacks = 64;
     public AttackShapeDefinition shape;
+    public GameObject visualPrefab;
+    public List<AttackBodyLayer> bodyLayers = new();
+    public IsaacAttackContributions isaac;
+    public IsaacAdvancedContributions advanced;
+    public AdvancedBodySpec advancedBody;
+    public float knockbackMultiplier = 1f;
+    public float attackSpeedCap;
+    public Rect worldBounds;
+    public float flatDamageBonus;
+    public float postDamageBonus;
+    public float attackSpeedMultiplier = 1f;
+    public float projectileSpeedMultiplier = 1f;
+    public float distanceDamagePerUnit;
+    public float ageDamageSeconds;
+    public float initialAgeDamageMultiplier = 1f;
+    public bool overkillCarry;
     public AttackTrajectoryDefinition trajectory;
     [Min(0.01f)] public float chargeSeconds = 1f;
     [Range(0f, 1f)] public float minimumCharge = 0.1f;
@@ -35,6 +51,10 @@ public sealed class AttackRecipe
     {
         var copy = (AttackRecipe)MemberwiseClone();
         copy.effects = effects != null ? new List<CombatEffectDefinition>(effects) : new List<CombatEffectDefinition>();
+        copy.bodyLayers = new List<AttackBodyLayer>();
+        if (bodyLayers != null) foreach (var layer in bodyLayers) copy.bodyLayers.Add(layer?.Copy());
+        copy.isaac = isaac?.Copy();
+        copy.advanced = advanced?.Copy(); copy.advancedBody = advancedBody?.Copy();
         return copy;
     }
 
@@ -54,6 +74,17 @@ public sealed class AttackRecipe
         Positive(radius, nameof(radius));
         Positive(thickness, nameof(thickness));
         Positive(damageMultiplier, nameof(damageMultiplier));
+        Positive(attackSpeedMultiplier, nameof(attackSpeedMultiplier));
+        Positive(projectileSpeedMultiplier, nameof(projectileSpeedMultiplier));
+        NonNegative(knockbackMultiplier, nameof(knockbackMultiplier)); NonNegative(attackSpeedCap, nameof(attackSpeedCap));
+        NonNegative(flatDamageBonus, nameof(flatDamageBonus));
+        NonNegative(postDamageBonus, nameof(postDamageBonus));
+        NonNegative(distanceDamagePerUnit, nameof(distanceDamagePerUnit));
+        NonNegative(ageDamageSeconds, nameof(ageDamageSeconds));
+        Positive(initialAgeDamageMultiplier, nameof(initialAgeDamageMultiplier));
+        if (bodyLayers == null || bodyLayers.Count > 32) throw new ArgumentException("Invalid sibling body layers.");
+        foreach (var layer in bodyLayers) { if (layer == null) throw new ArgumentException("Null body layer."); layer.Validate(); }
+        if (visualPrefab != null && visualPrefab.GetComponent<LineRenderer>() == null) throw new ArgumentException("Body visual needs an authored LineRenderer.");
         NonNegative(speed, nameof(speed));
         NonNegative(repeatHitSeconds, nameof(repeatHitSeconds));
         NonNegative(minimumCharge, nameof(minimumCharge));
@@ -63,7 +94,8 @@ public sealed class AttackRecipe
             throw new ArgumentException("Invalid attack recipe.");
         if (maxChainDepth < 0 || maxChainDepth > 16 || maxChildAttacks < 0 || maxChildAttacks > 256)
             throw new ArgumentException("Invalid proc chain limits.");
-        if (shape == null && (emission != null || (triggerModule == null && trigger == AttackTrigger.Channel)))
+        if (shape == null && (emission != null || (triggerModule == null && trigger == AttackTrigger.Channel) ||
+            (triggerModule is StandardTriggerDefinition standard && standard.Mode == AttackTrigger.Channel)))
             throw new ArgumentException("Scheduled/channel melee requires a shape and a swing trajectory; the legacy collider adapter does not support it.");
     }
 
@@ -120,6 +152,8 @@ public static class AttackRecipeResolver
                 rule.Apply(recipe, readOnly);
             }
         }
+        recipe.isaac?.Resolve(recipe);
+        recipe.advanced?.Resolve(recipe);
         recipe.Validate();
         return recipe;
     }

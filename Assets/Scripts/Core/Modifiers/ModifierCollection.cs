@@ -38,6 +38,16 @@ public sealed class ModifierCollection
 
     public event Action<float> ValueChanged;
 
+    // PlayerStats transactions keep the original contributions, IDs and unclamped inputs.
+    internal ModifierCollection Copy()
+    {
+        var copy = new ModifierCollection(BaseValue, MinValue, MaxValue);
+        foreach (var entry in modifiers) copy.modifiers.Add(entry.Key, entry.Value);
+        copy.nextId = nextId;
+        copy.Value = Value;
+        return copy;
+    }
+
     public ModifierCollection(
         float baseValue,
         float minValue = 0f,

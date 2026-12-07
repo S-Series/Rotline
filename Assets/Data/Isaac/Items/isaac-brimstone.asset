@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Brimstone
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-brimstone
+  displayName: "\uC720\uD669\uBD88"
+  description: "\uC644\uC804\uD788 \uCDA9\uC804\uD558\uBA74 \uAD00\uD1B5 \uAD11\uC120\uC744
+    \uBC1C\uC0AC\uD569\uB2C8\uB2E4. \uD55C \uC801\uC5D0\uAC8C \uCD5C\uB300 9\uD68C
+    \uBA85\uC911\uD558\uBA70 \uB2E4\uB978 \uACF5\uACA9 \uD615\uD0DC\uC640 \uD568\uAED8
+    \uBC1C\uC0AC\uB429\uB2C8\uB2E4. \uB2E8\uC810: \uCDA9\uC804\uC774 \uB05D\uB098\uAE30
+    \uC804\uC5D0\uB294 \uC720\uD669\uBD88 \uAD11\uC120\uC774 \uBC1C\uC0AC\uB418\uC9C0
+    \uC54A\uC74C. [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers:
+  - {fileID: 11400000, guid: ce9afcaea36e2ec409dd586d4b0f7faf, type: 2}
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants: []

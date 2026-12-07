@@ -48,6 +48,8 @@ public class WeaponAttackDefinition : ScriptableObject
     {
         AttackRecipe configuration = (resolvedRecipe ?? recipe).Copy();
         configuration.Validate();
+        if(configuration.advanced!=null&&configuration.advanced.bits!=0)
+            return new AdvancedWeaponAttackRuntime(this,stats,owner,enemyLayers,configuration,effectStates);
         if (configuration.shape != null)
             return new ModularWeaponAttackRuntime(this, stats, owner, enemyLayers, configuration, effectStates);
 

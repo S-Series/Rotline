@@ -8,6 +8,7 @@ public sealed class AlphaRunController : MonoBehaviour
     private SurvivalRunController run;
     private SpawnDirector spawner;
     private AlphaArena arena;
+    private ExpeditionScene expeditionScene;
     [SerializeField] private AlphaSystemView ui;
     private int roomKills;
     private bool cleared;
@@ -28,6 +29,8 @@ public sealed class AlphaRunController : MonoBehaviour
     {
         get
         {
+            if (run != null && run.Expedition != null) return $"{run.Expedition.ObjectiveText} · 동전 {Coins}";
+            if (expeditionScene != null) return $"타원 전장 답사 · 동전 {Coins}\n좌상 화산 · 우상 미로 · 좌하 범람 · 우하 군체";
             if (!AlphaSession.Expedition) return $"10분 생존 · 동전 {Coins} · 정화로 오염 확산을 억제하세요.";
             string[] names = { "첫 번째 격리 구역", "잊힌 보물", "오염의 심장부", "피난처 상점", "군집의 지배자" };
             string detail = cleared ? "문이 열렸습니다. 통로를 따라 다음 방으로 이동하세요." : Room == 1 ? "방 중앙에서 F: 보물 획득" : Room == 3 ? "방 중앙에서 F: 상점 이용" : Room == 4 ? $"최종 보스 체력 {boss?.CurrentHealth:0} · 붉은 예고를 피하세요." : $"처치 {roomKills}/{(Room == 0 ? 15 : 25)}";
@@ -40,14 +43,14 @@ public sealed class AlphaRunController : MonoBehaviour
         if (!AlphaSession.Active) { enabled = false; return; }
         runId = AlphaSession.RunId;
         run = GetComponent<SurvivalRunController>(); spawner = FindFirstObjectByType<SpawnDirector>(); arena = FindFirstObjectByType<AlphaArena>();
-        foreach (var renderer in run.Player.GetComponentsInChildren<SpriteRenderer>()) { renderer.sprite = AlphaVisuals.Square; renderer.color = new Color(0.35f, 0.8f, 1f); }
+        expeditionScene = GetComponent<ExpeditionScene>();
         ui.Initialize(this);
-        gameObject.AddComponent<AlphaHostileShots>();
+        // Projectile service and the player presentation are authored in the scene.
         spawner.EnemyKilled += OnKill; run.StateChanged += OnState;
         run.Player.GetComponent<PlayerActionController>().InteractRequested += Interact;
         run.Player.GetComponent<PlayerHealth>().Changed += OnHealthChanged;
         lastHealth = run.Player.GetComponent<PlayerHealth>().Current;
-        if (AlphaSession.Expedition)
+        if (expeditionScene == null && AlphaSession.Expedition)
         {
             run.Player.transform.position = arena.Centers[0] + Vector2.one * 0.5f;
             spawner.RestrictToRoom = true; BeginRoom(0);
@@ -55,7 +58,7 @@ public sealed class AlphaRunController : MonoBehaviour
     }
     private void Update()
     {
-        if (!AlphaSession.Active || run == null || !run.IsRunning || !AlphaSession.Expedition) return;
+        if (expeditionScene != null || !AlphaSession.Active || run == null || !run.IsRunning || !AlphaSession.Expedition) return;
         if (cleared && Room + 1 < arena.RoomCount && arena.RoomBounds(Room + 1).Contains(run.Player.transform.position)) BeginRoom(Room + 1);
     }
     private void BeginRoom(int room)
@@ -73,9 +76,9 @@ public sealed class AlphaRunController : MonoBehaviour
     private void OnKill(Vector2 position)
     {
         if (!run.IsRunning) return;
-        Coins += 2; roomKills++;
+        roomKills++;
         AlphaAudio.Play(520);
-        if (AlphaSession.Expedition && !cleared && (Room == 0 || Room == 2) && roomKills >= (Room == 0 ? 15 : 25)) ClearRoom();
+        if (expeditionScene == null && AlphaSession.Expedition && !cleared && (Room == 0 || Room == 2) && roomKills >= (Room == 0 ? 15 : 25)) ClearRoom();
     }
     private void ClearRoom()
     {
@@ -86,7 +89,7 @@ public sealed class AlphaRunController : MonoBehaviour
     private void OnBossDied(EnemyActor enemy, Vector2 position) { cleared = true; run.Finish(true); }
     public void Interact()
     {
-        if (!run.IsRunning || !AlphaSession.Expedition || Vector2.Distance(run.Player.transform.position, arena.Centers[Room]) > 3f) return;
+        if (expeditionScene != null || !run.IsRunning || !AlphaSession.Expedition || Vector2.Distance(run.Player.transform.position, arena.Centers[Room]) > 3f) return;
         if (Room == 1 && !treasureTaken) { treasureTaken = true; ClearRoom(); run.QueueReward(true); }
         else if (Room == 3) OpenPage("shop");
     }
@@ -97,16 +100,20 @@ public sealed class AlphaRunController : MonoBehaviour
         if (run.State != SurvivalRunState.SystemMenu) run.OpenSystemMenu();
         ui.Show(page);
     }
+    public void GrantKillCoins(int amount) { if (amount > 0 && run != null && run.IsRunning) Coins += amount; }
+    public int OfferPrice(int offer) => run == null || offer < 0 || offer > 2 ? 0 :
+        run.Player.GetComponent<IsaacPassiveRuntime>()?.Price(offer == 0 ? 8 : 12) ?? (offer == 0 ? 8 : 12);
     public bool CanBuy(int offer)
     {
         if (offer < 0 || offer > 2 || purchases.Contains(offer)) return false;
-        int price = offer == 0 ? 8 : 12;
-        return Coins >= price && (offer != 0 || run.Health.Current < run.Health.Maximum);
+        int price = OfferPrice(offer);
+        return Coins >= price && (offer == 0 ? run.Health.Current < run.Health.Maximum :
+            run.Player.GetComponent<PlayerItemInventory>().CanAcquire(run.Definition.levelRewards[offer == 1 ? 2 : 1]));
     }
     public bool Buy(int offer)
     {
         if (run.State != SurvivalRunState.SystemMenu || systemPage != "shop" || offer < 0 || offer > 2 || purchases.Contains(offer)) return false;
-        int price = offer == 0 ? 8 : 12;
+        int price = OfferPrice(offer);
         if (Coins < price || (offer == 0 && run.Health.Current >= run.Health.Maximum)) return false;
         if (offer == 0) run.Health.Heal(30f);
         else
@@ -120,7 +127,7 @@ public sealed class AlphaRunController : MonoBehaviour
     }
     public void ClosePage()
     {
-        if (systemPage == "shop" && !cleared) ClearRoom();
+        if (expeditionScene == null && systemPage == "shop" && !cleared) ClearRoom();
         ui.Hide(); run.CloseSystemMenu();
     }
     private void OnState()

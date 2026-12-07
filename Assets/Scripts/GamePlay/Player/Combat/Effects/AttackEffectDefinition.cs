@@ -8,13 +8,15 @@ public readonly struct AttackEffectContext
 
     public readonly float ProjectileSpeedMultiplier;
     public readonly System.Action<AttackProjectile> RegisterProjectile;
+    public readonly System.Func<AttackSnapshot, AttackExecutionRuntime.ExternalAttack> CreateProjectileAttack;
 
     public AttackEffectContext(
         AttackSnapshot attack,
         Transform owner,
         LayerMask enemyLayers,
         float projectileSpeedMultiplier,
-        System.Action<AttackProjectile> registerProjectile = null)
+        System.Action<AttackProjectile> registerProjectile = null,
+        System.Func<AttackSnapshot, AttackExecutionRuntime.ExternalAttack> createProjectileAttack = null)
     {
         Attack = attack;
         Owner = owner;
@@ -23,6 +25,7 @@ public readonly struct AttackEffectContext
         ProjectileSpeedMultiplier =
             projectileSpeedMultiplier;
         RegisterProjectile = registerProjectile;
+        CreateProjectileAttack = createProjectileAttack;
     }
 }
 

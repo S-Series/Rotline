@@ -13,18 +13,23 @@ public sealed class AttackBodyRuntime : IDisposable
     private Vector2 direction;
     private readonly List<Vector2> points = new();
     private readonly List<Collider2D> overlaps = new();
+    private readonly List<EnemyHitCandidate> candidates = new();
     private readonly HashSet<(EnemyActor, uint)> hitTargets = new();
     private readonly AttackHitPolicyRuntime hitPolicy;
     private readonly AttackTrajectoryRuntime trajectory;
     private readonly Func<EnemyActor, DamageResult> applyDamage;
+    private readonly Action<AttackBodySample> observeMotion;
+    private Vector2 previousPosition;
+    private float travelDistance;
     private readonly bool channel;
     private readonly ContactFilter2D filter;
     private readonly GameObject visual;
     private readonly LineRenderer line;
     private readonly Material material;
-    private readonly float collisionRadius;
+    private float collisionRadius;
     private readonly float speed;
     private float age;
+    private float motionTime, previousSampleTime;
     private bool disposed;
     private bool scanned;
     private int targetsHit;
@@ -41,7 +46,8 @@ public sealed class AttackBodyRuntime : IDisposable
 
     public AttackBodyRuntime(AttackRecipe recipe, AttackSnapshot attack, Vector2 direction,
         Transform owner, LayerMask layers, Vector2? spawnOrigin = null,
-        Func<EnemyActor, DamageResult> applyDamage = null, bool channel = false)
+        Func<EnemyActor, DamageResult> applyDamage = null, bool channel = false,
+        Action<AttackBodySample> observeMotion = null)
     {
         this.recipe = recipe.Copy();
         this.attack = attack;
@@ -49,6 +55,8 @@ public sealed class AttackBodyRuntime : IDisposable
         this.direction = direction;
         origin = spawnOrigin ?? (Vector2)owner.position;
         this.applyDamage = applyDamage;
+        this.observeMotion = observeMotion;
+        previousPosition = origin;
         this.channel = channel;
         hitPolicy = recipe.CreateHitPolicy();
         rotation = Quaternion.Euler(0, 0, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
@@ -64,15 +72,17 @@ public sealed class AttackBodyRuntime : IDisposable
         collisionRadius = points.Count == 1 ? radius : recipe.thickness * 0.5f;
         filter = new ContactFilter2D { useTriggers = true };
         filter.SetLayerMask(layers);
-        visual = new GameObject("AttackBody");
+        visual = recipe.visualPrefab != null ? UnityEngine.Object.Instantiate(recipe.visualPrefab) : new GameObject("AttackBody");
+        visual.name = "AttackBody";
         // Place visuals in the owner's scene so scene unload also cleans them up.
         UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(visual, owner.gameObject.scene);
-        line = visual.AddComponent<LineRenderer>();
+        line = visual.GetComponent<LineRenderer>();
+        if (line == null) line = visual.AddComponent<LineRenderer>();
         line.useWorldSpace = false;
         line.startWidth = line.endWidth = collisionRadius * 2f;
         line.startColor = line.endColor = new Color(0.4f, 1f, 1f, 1f);
         line.sortingOrder = 20;
-        var shader = Shader.Find("Sprites/Default");
+        var shader = recipe.visualPrefab == null ? Shader.Find("Sprites/Default") : null;
         if (shader != null)
         {
             material = new Material(shader);
@@ -116,8 +126,23 @@ public sealed class AttackBodyRuntime : IDisposable
 
     private void SetPose(float time)
     {
-        AttackPose pose = trajectory != null ? trajectory.Evaluate(time) : new AttackPose(origin, rotation);
+        motionTime += Mathf.Max(0, time - previousSampleTime) * (owner != null ? owner.GetComponent<IsaacPassiveRuntime>()?.LiveProjectileTimeFactor ?? 1f : 1f);
+        previousSampleTime = time;
+        AttackPose pose = trajectory != null ? trajectory.Evaluate(motionTime) : new AttackPose(origin, rotation);
+        travelDistance += Vector2.Distance(previousPosition, pose.Position);
+        previousPosition = pose.Position;
+        observeMotion?.Invoke(new AttackBodySample(time, travelDistance, pose.Position, origin));
         visual.transform.SetPositionAndRotation(pose.Position, pose.Rotation);
+        if (recipe.ageDamageSeconds > 0f)
+        {
+            float scale = Mathf.Clamp01(1f - time / recipe.ageDamageSeconds);
+            float radius = recipe.radius * scale * (recipe.radiusScalesWithCharge ? Mathf.Max(.05f, attack.Charge) : 1f);
+            recipe.shape.BuildPoints(points, attack.Range, radius);
+            collisionRadius = (points.Count == 1 ? radius : recipe.thickness * .5f * scale);
+            line.startWidth = line.endWidth = collisionRadius * 2f;
+            for (int i = 0; i < points.Count; i++) line.SetPosition(i, points[i]);
+            if (points.Count == 1) line.SetPosition(1, points[0] + Vector2.right * .001f);
+        }
     }
 
     private void Scan(float time)
@@ -139,18 +164,19 @@ public sealed class AttackBodyRuntime : IDisposable
                     new Vector2(delta.magnitude + collisionRadius * 2f, collisionRadius * 2f),
                     CapsuleDirection2D.Horizontal, angle, filter, overlaps);
             }
-            foreach (var other in overlaps)
+            EnemyHitCandidate.Capture(overlaps, candidates);
+            foreach (var candidate in candidates)
             {
                 if (disposed) break;
-                if (other == null) continue;
-                var enemy = other.GetComponentInParent<EnemyActor>();
-                if (enemy == null || enemy.IsDead || !enemy.isActiveAndEnabled) continue;
-                var key = (enemy, enemy.SpawnVersion);
+                if (!candidate.IsCurrent) continue;
+                var enemy = candidate.Enemy;
+                var key = (enemy, candidate.Version);
                 if (!hitPolicy.TryHit(enemy, time)) continue;
                 bool firstHit = hitTargets.Add(key);
                 var result = applyDamage != null ? applyDamage(enemy)
                     : enemy.TakeDamage(new DamageContext(owner, attack.Damage, direction));
-                if (result.AppliedDamage > 0f && firstHit && !recipe.unlimitedTargets && ++targetsHit > recipe.pierceCount)
+                bool carries = recipe.overkillCarry && result.Killed && result.ResolvedDamage > result.HealthBefore;
+                if (result.AppliedDamage > 0f && firstHit && !recipe.unlimitedTargets && !carries && ++targetsHit > recipe.pierceCount)
                     Dispose();
             }
         }

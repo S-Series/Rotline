@@ -19,7 +19,7 @@ public sealed class AlphaAudio : MonoBehaviour
     public static void Play(float frequency = 440f)
     {
         if (!AlphaSession.Active && instance == null) return;
-        if (instance == null) new GameObject("Alpha Audio").AddComponent<AlphaAudio>();
+        if (instance == null) return;
         instance.source.pitch = frequency / 440f; instance.source.PlayOneShot(instance.click);
     }
     private void OnDestroy() { if (instance == this) instance = null; if (click != null) Destroy(click); }

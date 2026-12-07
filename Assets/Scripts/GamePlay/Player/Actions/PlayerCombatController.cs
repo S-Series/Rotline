@@ -27,6 +27,12 @@ public sealed class PlayerCombatController : MonoBehaviour
     private readonly List<AttackEffectDefinition> equippedEffects = new();
     [SerializeField] private List<AttackRecipeModifier> startingAttackItems = new();
     private readonly Dictionary<AttackRecipeModifier, int> attackItems = new();
+    private readonly List<CombatEffectDefinition> itemCombatEffects = new();
+    private readonly Dictionary<CombatEffectDefinition, int> itemEffectStacks = new();
+    internal IReadOnlyList<AttackRecipeModifier> StartingAttackItems => startingAttackItems;
+    internal IReadOnlyList<AttackEffectDefinition> StartingEffects => startingEffects;
+    // Counts describe contributions, not automatic amplification of unique effect runtimes.
+    public IReadOnlyDictionary<CombatEffectDefinition, int> ItemEffectStacks => new System.Collections.ObjectModel.ReadOnlyDictionary<CombatEffectDefinition, int>(itemEffectStacks);
     private AttackEffectDefinition[] effectSnapshot = System.Array.Empty<AttackEffectDefinition>();
     private AttackEffectDefinition[] currentAttackEffects = System.Array.Empty<AttackEffectDefinition>();
     private float nextAttackTime;
@@ -43,8 +49,11 @@ public sealed class PlayerCombatController : MonoBehaviour
     private CombatEffectStateStore effectStates;
 
     private bool started;
-    public bool HasModularAttack => equippedWeapon != null && equippedWeapon.ResolveRecipe(attackItems).shape != null;
+    public bool HasModularAttack => equippedWeapon != null && ResolveItemRecipe(equippedWeapon, attackItems, itemCombatEffects).shape != null;
     public bool IsCharging => weaponRuntime != null && weaponRuntime.IsCharging;
+    public event System.Action<AttackEmissionBundle> EmissionBundleReady;
+    private void OnEmissionBundle(AttackEmissionBundle bundle) => EmissionBundleReady?.Invoke(bundle);
+    public bool IsUserCharging => IsCharging && weaponRuntime.RequiresChargeInput;
     public float PreviewRange
     {
         get
@@ -54,12 +63,20 @@ public sealed class PlayerCombatController : MonoBehaviour
             if (equippedWeapon == null) return range;
             var recipe = currentRecipe;
             if (recipe == null) return range;
+            if (recipe.shape == null && equippedWeapon != null)
+                return range * recipe.radius / Mathf.Max(.01f, equippedWeapon.BaseRecipe.radius);
             if (recipe.shape != null && recipe.trajectory is LinearTrajectoryDefinition)
                 return Mathf.Max(range, recipe.speed * character.Stats.ProjectileSpeedMultiplier * recipe.lifetime + recipe.radius);
             return range;
         }
     }
     public event System.Action<AttackSnapshot> AttackFeedback;
+    public float CapturePassiveAttackDamage()
+    {
+        var recipe = equippedWeapon != null ? ResolveItemRecipe(equippedWeapon, attackItems, itemCombatEffects) : null;
+        return (character.Stats.AttackPower + (recipe?.flatDamageBonus ?? 0)) * (recipe?.damageMultiplier ?? 1) *
+            (GetComponent<IsaacPassiveRuntime>()?.OutgoingDamageMultiplier ?? 1) + (recipe?.postDamageBonus ?? 0);
+    }
     public int CountAttackItem(AttackRecipeModifier item) => item != null && attackItems.TryGetValue(item, out int count) ? count : 0;
 
 
@@ -74,11 +91,7 @@ public sealed class PlayerCombatController : MonoBehaviour
         modeController =
             GetComponent<PlayerModeController>();
 
-        foreach (AttackEffectDefinition effect in startingEffects)
-        {
-            EquipEffect(effect);
-        }
-        foreach (var item in startingAttackItems) EquipAttackItem(item);
+        // PlayerItemInventory.Start imports the saved starting lists after every Awake has initialized stats.
     }
 
 
@@ -181,6 +194,15 @@ public sealed class PlayerCombatController : MonoBehaviour
             );
 
         Vector2 direction = worldCursor - origin;
+        weaponRuntime.SetAimPoint(worldCursor);
+
+        var passive = GetComponent<IsaacPassiveRuntime>();
+        if (passive != null && passive.SuppressMainActions)
+        {
+            if (phase == 0 && weaponRuntime.CanBeginChargeInput && direction.sqrMagnitude > .0001f)
+                passive.NotifyValidChargeStart();
+            else return;
+        }
 
         if (!weaponRuntime.IsAttacking && !weaponRuntime.IsCharging)
             currentAttackEffects = effectSnapshot;
@@ -235,7 +257,8 @@ public sealed class PlayerCombatController : MonoBehaviour
         }
 
         effectStates ??= new CombatEffectStateStore();
-        currentRecipe = equippedWeapon.ResolveRecipe(attackItems);
+        currentRecipe = ResolveItemRecipe(equippedWeapon, attackItems, itemCombatEffects);
+        using var sources = effectStates.PrepareSources(transform, Contributions(currentRecipe, itemEffectStacks));
         weaponRuntime = equippedWeapon.CreateRuntime(
             character.Stats,
             transform,
@@ -247,8 +270,10 @@ public sealed class PlayerCombatController : MonoBehaviour
         if (weaponRuntime != null)
         {
             weaponRuntime.NextAttackTime = nextAttackTime;
+            weaponRuntime.EmissionBundleReady += OnEmissionBundle;
             weaponRuntime.AttackActiveStarted +=
                 OnAttackActiveStarted;
+            sources.Commit();
         }
     }
 
@@ -256,81 +281,158 @@ public sealed class PlayerCombatController : MonoBehaviour
     // 유물 획득
     public bool EquipEffect(AttackEffectDefinition effect)
     {
-        if (effect == null ||
-            equippedEffects.Contains(effect))
-        {
-            return false;
-        }
-
-        equippedEffects.Add(effect);
-        effectSnapshot = equippedEffects.ToArray();
-
-        return true;
+        var inventory = GetComponent<PlayerItemInventory>();
+        return inventory != null && inventory.AddEffect(effect);
     }
 
 
     // 유물 제거
     public bool UnequipEffect(AttackEffectDefinition effect)
     {
-        if (effect == null)
-            return false;
-
-        bool removed = equippedEffects.Remove(effect);
-        if (removed) effectSnapshot = equippedEffects.ToArray();
-        return removed;
+        var inventory = GetComponent<PlayerItemInventory>();
+        return inventory != null && inventory.RemoveEffect(effect);
     }
 
     public bool EquipAttackItem(AttackRecipeModifier item)
     {
-        if (item == null || string.IsNullOrWhiteSpace(item.Id)) return false;
-        foreach (var other in attackItems.Keys)
-            if (other != item && other.Id == item.Id) return false;
-        attackItems.TryGetValue(item, out int count);
-        if (count >= item.MaximumStacks) return false;
-        attackItems[item] = count + 1;
-        try
-        {
-            if (equippedWeapon != null) equippedWeapon.ResolveRecipe(attackItems);
-        }
-        catch
-        {
-            if (count == 0) attackItems.Remove(item); else attackItems[item] = count;
-            throw;
-        }
-        RebuildRuntime();
-        return true;
+        var inventory = GetComponent<PlayerItemInventory>();
+        return inventory != null && inventory.AddAttackItem(item);
     }
 
     public bool UnequipAttackItem(AttackRecipeModifier item)
     {
-        if (item == null || !attackItems.TryGetValue(item, out int count)) return false;
-        if (count == 1) attackItems.Remove(item); else attackItems[item] = count - 1;
-        try
-        {
-            if (equippedWeapon != null) equippedWeapon.ResolveRecipe(attackItems);
-        }
-        catch
-        {
-            attackItems[item] = count;
-            throw;
-        }
-        RebuildRuntime();
-        return true;
+        var inventory = GetComponent<PlayerItemInventory>();
+        return inventory != null && inventory.RemoveAttackItem(item);
     }
 
     public void EquipWeapon(WeaponAttackDefinition weapon)
     {
         if (equippedWeapon == weapon) return;
-        equippedWeapon = weapon;
-        RebuildRuntime();
+        var inventory = GetComponent<PlayerItemInventory>();
+        using var change = character.Stats.BeginChange();
+        using var prepared = new PreparedItemLoadout(this, inventory != null && inventory.isActiveAndEnabled ? inventory.Items : System.Array.Empty<ItemAcquisition>(), weapon);
+        prepared.Commit();
+        change.Commit();
     }
 
-    private void RebuildRuntime()
+    internal PreparedItemLoadout PrepareItemLoadout(IReadOnlyList<ItemAcquisition> sources) => new(this, sources, equippedWeapon);
+
+    // Structural compatibility only: never prepares a runtime, activates effects or changes ownership/stats.
+    public bool SupportsAttackRecipe(IReadOnlyDictionary<AttackRecipeModifier, int> contributions)
     {
-        // Loadout changes cancel the current attack and its owned entities.
-        // Preserve recovery so item swapping cannot bypass attack speed.
-        StopRuntime();
-        if (started) CreateRuntime();
+        if (equippedWeapon == null) return contributions == null || contributions.Count == 0;
+        try
+        {
+            if (contributions != null) foreach (var pair in contributions)
+                if (pair.Key == null || pair.Value <= 0 || pair.Value > pair.Key.MaximumStacks) return false;
+            var resolved = equippedWeapon.ResolveRecipe(contributions);
+            if (resolved.shape != null) return true;
+            return equippedWeapon.Motion != null && equippedWeapon.HitboxPrefab != null &&
+                equippedWeapon.HitboxPrefab.GetComponent<AttackHitbox>() != null &&
+                equippedWeapon.HitboxPrefab.GetComponent<Collider2D>() != null;
+        }
+        catch (System.Exception) { return false; }
+    }
+
+    private static AttackRecipe ResolveItemRecipe(WeaponAttackDefinition weapon, IReadOnlyDictionary<AttackRecipeModifier, int> attacks, IReadOnlyList<CombatEffectDefinition> effects)
+    {
+        if (weapon == null) return null;
+        var recipe = weapon.ResolveRecipe(attacks);
+        foreach (var effect in effects) if (effect != null && !recipe.effects.Contains(effect)) recipe.effects.Add(effect);
+        return recipe;
+    }
+    private static Dictionary<CombatEffectDefinition, int> Contributions(AttackRecipe recipe, IReadOnlyDictionary<CombatEffectDefinition, int> counts)
+    {
+        var result = new Dictionary<CombatEffectDefinition, int>();
+        foreach (var pair in counts) result.Add(pair.Key, pair.Value);
+        if (recipe != null) foreach (var effect in recipe.effects)
+            if (effect != null && !result.ContainsKey(effect)) result.Add(effect, 1);
+        return result;
+    }
+
+    // Prepared under the same stat transaction as the owning acquisition. No observers run yet.
+    internal sealed class PreparedItemLoadout : System.IDisposable
+    {
+        private PlayerCombatController owner;
+        private readonly WeaponAttackDefinition weapon;
+        private readonly Dictionary<AttackRecipeModifier, int> attacks = new();
+        private readonly Dictionary<CombatEffectDefinition, int> stacks = new();
+        private readonly List<CombatEffectDefinition> effects = new();
+        private readonly List<AttackEffectDefinition> legacyEffects = new();
+        private readonly AttackRecipe recipe;
+        private readonly bool rebuild;
+        private WeaponAttackRuntime candidate;
+        private readonly CombatEffectStateStore.PreparedSources sourceUpdate;
+        internal PreparedItemLoadout(PlayerCombatController owner, IReadOnlyList<ItemAcquisition> sources, WeaponAttackDefinition weapon)
+        {
+            this.owner = owner; this.weapon = weapon;
+            if (!owner.character.Stats.HasOpenTransaction) throw new System.InvalidOperationException("Loadout preparation needs a stat transaction.");
+            var ids = new Dictionary<string, AttackRecipeModifier>(System.StringComparer.Ordinal);
+            var orderedSources = new List<ItemAcquisition>(sources);
+            orderedSources.Sort((a, b) => System.StringComparer.Ordinal.Compare(a.DefinitionKey, b.DefinitionKey));
+            foreach (var source in orderedSources)
+            {
+                foreach (var attack in source.AttackModifiers)
+                {
+                    if (attack == null || string.IsNullOrWhiteSpace(attack.Id)) throw new System.ArgumentException("Attack items need non-empty IDs.");
+                    if (ids.TryGetValue(attack.Id, out var other) && other != attack) throw new System.ArgumentException("Attack IDs must identify one definition.");
+                    ids[attack.Id] = attack;
+                    attacks.TryGetValue(attack, out int count);
+                    if (++count > attack.MaximumStacks) throw new System.InvalidOperationException("Attack stack limit reached: " + attack.Id);
+                    attacks[attack] = count;
+                    var seen = new HashSet<CombatEffectDefinition>();
+                    foreach (var effect in attack.Effects) if (effect != null && seen.Add(effect)) AddStack(effect);
+                }
+                var direct = new HashSet<CombatEffectDefinition>();
+                foreach (var effect in source.CombatEffects)
+                    if (effect != null && direct.Add(effect)) { AddStack(effect); if (!effects.Contains(effect)) effects.Add(effect); }
+                foreach (var effect in source.AttackEffects) if (effect != null && !legacyEffects.Contains(effect)) legacyEffects.Add(effect);
+            }
+            recipe = ResolveItemRecipe(weapon, attacks, effects);
+            rebuild = weapon != owner.equippedWeapon || !SameCounts(attacks, owner.attackItems) ||
+                !SameList(effects, owner.itemCombatEffects) || !SameList(legacyEffects, owner.equippedEffects);
+            if (rebuild) owner.weaponRuntime?.StageModifierRemoval();
+            if (rebuild && owner.started && owner.isActiveAndEnabled && weapon != null)
+            {
+                owner.effectStates ??= new CombatEffectStateStore();
+                candidate = weapon.CreateRuntime(owner.character.Stats, owner.transform, owner.enemyLayers, recipe, owner.effectStates);
+                if (candidate == null) throw new System.InvalidOperationException("Weapon returned no runtime.");
+                candidate.NextAttackTime = Mathf.Max(owner.nextAttackTime, owner.weaponRuntime?.NextAttackTime ?? 0f);
+            }
+            try
+            {
+                owner.effectStates ??= new CombatEffectStateStore();
+                sourceUpdate = owner.effectStates.PrepareSources(owner.transform, owner.isActiveAndEnabled
+                    ? Contributions(recipe, stacks) : new Dictionary<CombatEffectDefinition, int>());
+            }
+            catch { candidate?.Dispose(); candidate = null; throw; }
+        }
+        private void AddStack(CombatEffectDefinition effect) { stacks.TryGetValue(effect, out int count); stacks[effect] = count + 1; }
+        private static bool SameCounts(Dictionary<AttackRecipeModifier, int> a, Dictionary<AttackRecipeModifier, int> b)
+        { if (a.Count != b.Count) return false; foreach (var entry in a) if (!b.TryGetValue(entry.Key, out int value) || value != entry.Value) return false; return true; }
+        private static bool SameList<T>(List<T> a, List<T> b)
+        { if (a.Count != b.Count) return false; for (int i = 0; i < a.Count; i++) if (!System.Collections.Generic.EqualityComparer<T>.Default.Equals(a[i], b[i])) return false; return true; }
+        internal void Commit()
+        {
+            if (owner == null) throw new System.ObjectDisposedException(nameof(PreparedItemLoadout));
+            if (rebuild) owner.StopRuntime();
+            owner.equippedWeapon = weapon;
+            owner.attackItems.Clear(); foreach (var entry in attacks) owner.attackItems.Add(entry.Key, entry.Value);
+            owner.itemCombatEffects.Clear(); owner.itemCombatEffects.AddRange(effects);
+            owner.itemEffectStacks.Clear(); foreach (var entry in stacks) owner.itemEffectStacks.Add(entry.Key, entry.Value);
+            owner.equippedEffects.Clear(); owner.equippedEffects.AddRange(legacyEffects);
+            owner.effectSnapshot = legacyEffects.ToArray();
+            owner.currentRecipe = recipe;
+            if (rebuild)
+            {
+                owner.weaponRuntime = candidate;
+                if (candidate != null) { candidate.AttackActiveStarted += owner.OnAttackActiveStarted;candidate.EmissionBundleReady += owner.OnEmissionBundle; }
+                candidate = null;
+            }
+            sourceUpdate.Commit();
+            owner = null;
+        }
+        public void Dispose() { candidate?.Dispose(); sourceUpdate?.Dispose(); candidate = null; owner = null; }
     }
 
 
@@ -343,21 +445,27 @@ public sealed class PlayerCombatController : MonoBehaviour
         if (character.Stats == null)
             return;
 
+        WeaponAttackRuntime sourceRuntime = weaponRuntime;
         AttackFeedback?.Invoke(attack);
+        if (!isActiveAndEnabled || weaponRuntime != sourceRuntime || sourceRuntime == null || !sourceRuntime.IsAttacking) return;
 
         var context = new AttackEffectContext(
             attack,
             transform,
             enemyLayers,
             attack.ProjectileSpeedMultiplier,
-            projectile => effectProjectiles.Add(projectile)
+            projectile =>
+            {
+                if (!isActiveAndEnabled || weaponRuntime != sourceRuntime) projectile.Finish();
+                else effectProjectiles.Add(projectile);
+            },
+            sourceRuntime.CreateProjectileAttack
         );
 
         // 효과 실행 도중 장착 목록이 바뀌어도
         // 이번 공격의 효과 목록은 유지한다.
         AttackEffectDefinition[] effects =
             currentAttackEffects;
-        WeaponAttackRuntime sourceRuntime = weaponRuntime;
 
         foreach (AttackEffectDefinition effect in effects)
         {

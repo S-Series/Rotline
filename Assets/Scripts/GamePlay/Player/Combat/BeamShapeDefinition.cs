@@ -4,6 +4,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Game/Combat/Shapes/Beam")]
 public sealed class BeamShapeDefinition : AttackShapeDefinition
 {
+    public override bool DamageUsesHitPointDistance => true;
     [SerializeField] private bool wrapAroundOwner;
     [SerializeField, Min(0.1f)] private float wrapRadius = 1f;
 

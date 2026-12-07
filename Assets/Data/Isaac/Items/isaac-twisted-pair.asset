@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Twisted Pair
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-twisted-pair
+  displayName: "\uD2B8\uC704\uC2A4\uD2F0\uB4DC \uD398\uC5B4"
+  description: "\uB450 \uC18C\uD658\uC218\uAC00 \uAC01\uAC01 \uC2B9\uC778\uB41C \uBC1C\uC0AC
+    \uBB36\uC74C\uC744 \uD53C\uD574 0.375\uBC30\uB85C \uBCF5\uC81C\uD569\uB2C8\uB2E4.
+    [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers: []
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants:
+  - {fileID: 11400000, guid: 906894aa115de2249ac448364cccc5ca, type: 2}

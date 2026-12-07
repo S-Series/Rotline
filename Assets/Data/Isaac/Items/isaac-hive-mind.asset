@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Hive Mind
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-hive-mind
+  displayName: "\uAD70\uCCB4 \uC758\uC2DD"
+  description: "\uD50C\uB808\uC774\uC5B4\uAC00 \uC18C\uD658\uD55C \uD30C\uB9AC\xB7\uAC70\uBBF8
+    \uD53C\uD574\uB97C 2\uBC30\uB85C \uB9CC\uB4ED\uB2C8\uB2E4. [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers: []
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants:
+  - {fileID: 11400000, guid: 46237e3de27f8b14cb8297cc0ecf3b45, type: 2}

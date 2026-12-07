@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Fruit Cake
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-fruit-cake
+  displayName: "\uACFC\uC77C \uCF00\uC774\uD06C"
+  description: "\uC720\uB3C4\xB7\uAD00\uD1B5\xB7\uBC18\uC0AC\xB7\uBD84\uC5F4\xB7\uC5F0\uC1C4\xB7\uB3C5\xB7\uD654\uC0C1\xB7\uD3ED\uBC1C
+    \uC911 \uD558\uB098\uB97C \uD0C4\uD658\uB9C8\uB2E4 \uC801\uC6A9\uD569\uB2C8\uB2E4.
+    \uD3ED\uBC1C\uC740 \uC790\uC2E0\uC5D0\uAC8C\uB3C4 \uD53C\uD574 6\uC744 \uC90D\uB2C8\uB2E4.
+    \uB2E8\uC810: \uC608\uCE21\uD558\uAE30 \uC5B4\uB824\uC6B4 \uBC1C\uC0AC \uD6A8\uACFC\uC640
+    \uD3ED\uBC1C \uC790\uD574 6. [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers:
+  - {fileID: 11400000, guid: d7a3580df8d21fd40bfa08e951c6a537, type: 2}
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants: []

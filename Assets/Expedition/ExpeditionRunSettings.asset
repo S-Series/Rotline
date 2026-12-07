@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4138f8863a9ef646884924444e89abb, type: 3}
+  m_Name: ExpeditionRunSettings
+  m_EditorClassIdentifier: Assembly-CSharp::ExpeditionRunSettings
+  phaseSeconds: 600
+  warningSeconds: 30
+  coreHealth: 100
+  pickupRadius: 1
+  returnRadius: 1.7
+  returnSeconds: 3
+  reinforcementInterval: 6
+  reinforcementPlayerClearance: 2
+  initialNestEnemies: 4
+  maximumNestEnemies: 10
+  maximumEnemies: 96
+  phases:
+  - health: 1
+    damage: 1
+    movement: 1
+    spawnRate: 1
+    enemies:
+    - {fileID: 11400000, guid: bdb33f0dcc843c14f81e78f60d7169aa, type: 2}
+    - {fileID: 11400000, guid: bdb33f0dcc843c14f81e78f60d7169aa, type: 2}
+    - {fileID: 11400000, guid: 61224fd40a7878c44b72a74da4698de6, type: 2}
+  - health: 1.25
+    damage: 1.15
+    movement: 1.05
+    spawnRate: 1.2
+    enemies:
+    - {fileID: 11400000, guid: bdb33f0dcc843c14f81e78f60d7169aa, type: 2}
+    - {fileID: 11400000, guid: 61224fd40a7878c44b72a74da4698de6, type: 2}
+    - {fileID: 11400000, guid: 8ac8bd71fa4169f40999a07d23a36004, type: 2}
+  - health: 1.55
+    damage: 1.3
+    movement: 1.1
+    spawnRate: 1.4
+    enemies:
+    - {fileID: 11400000, guid: 61224fd40a7878c44b72a74da4698de6, type: 2}
+    - {fileID: 11400000, guid: 8ac8bd71fa4169f40999a07d23a36004, type: 2}
+    - {fileID: 11400000, guid: 8ac8bd71fa4169f40999a07d23a36004, type: 2}
+    - {fileID: 11400000, guid: bdb33f0dcc843c14f81e78f60d7169aa, type: 2}

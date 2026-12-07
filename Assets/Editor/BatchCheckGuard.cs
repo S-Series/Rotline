@@ -109,7 +109,7 @@ public static class BatchCheckGuard
         foreach (var reward in definition.treasures)
             Require(reward != null && (reward.item != null || reward.attack != null), "Run has a treasure without an item or attack asset.");
         var hud = run.GetComponent<SurvivalRunHUD>();
-        Require(hud != null && run.transform.Find("Run HUD") != null && run.transform.Find("Alpha System Pages") != null,
+        Require(hud != null && run.GetComponent<RunUIBindings>() != null,
             "Gameplay/Survival Run needs its saved HUD and system-page hierarchy.");
         References(hud, "canvas", "statusPanel", "status", "inventory", "objective", "hints", "healthFill", "experienceFill",
             "resourceFill", "overlay", "heading", "details", "options", "resume", "restart", "mainMenu", "equipment", "settings");
@@ -117,7 +117,11 @@ public static class BatchCheckGuard
         References(alpha, "ui");
         References(RequireScene<AlphaSystemView>(), "canvas", "shopPage", "settingsPage", "inventoryPage", "heading", "coins",
             "shopOffers", "volumeButton", "volumeLabel", "statsLabel", "itemRows", "attackRows", "backButton");
-        References(RequireScene<AlphaArena>(), "ground", "obstacles");
+        References(RequireScene<AlphaArena>(), "ground", "obstacles", "gates", "treasureMarker", "shopMarker", "tileSprite");
+        References(RequireScene<RunPickupField>(), "sprite");
+        References(RequireScene<AlphaHostileShots>(), "sprite");
+        References(RequireScene<AlphaPlayerPresentation>(), "regularBody", "alphaBody");
+        RequireScene<AlphaAudio>();
         References(RequireScene<PlayerPurificationController>(), "corruptionField", "gameplayCamera", "run");
         References(RequireScene<PurificationView>(), "player", "run", "hud", "status", "rangeRing", "targetRing", "beam");
         RequireScene<AlphaCorruptionHazard>();
@@ -151,6 +155,8 @@ public static class BatchCheckGuard
     {
         Require(enemy != null, "Missing saved enemy definition.");
         References(enemy, "prefab", "movement");
+        References(enemy.Prefab.GetComponent<AlphaEnemyOffense>(), "warning");
+        References(enemy.Prefab.GetComponent<AlphaEnemyPresentation>(), "body", "regularBody", "sizeTarget");
     }
 
     private static T Asset<T>(string path) where T : Object

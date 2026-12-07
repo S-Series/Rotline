@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -19,6 +20,7 @@ public sealed class NavigationGrid
 
     private readonly Tilemap groundTilemap;
     private readonly Tilemap obstacleTilemap;
+    private readonly Func<Vector3Int, bool> expeditionWalkable;
 
     private readonly Dictionary<Vector3Int, NavigationCell> cells = new();
 
@@ -30,10 +32,12 @@ public sealed class NavigationGrid
 
     public NavigationGrid(
         Tilemap groundTilemap,
-        Tilemap obstacleTilemap)
+        Tilemap obstacleTilemap,
+        Func<Vector3Int, bool> expeditionWalkable = null)
     {
         this.groundTilemap = groundTilemap;
         this.obstacleTilemap = obstacleTilemap;
+        this.expeditionWalkable = expeditionWalkable;
 
         Build();
     }
@@ -50,9 +54,9 @@ public sealed class NavigationGrid
             if (!groundTilemap.HasTile(position))
                 continue;
 
-            bool isBlocked =
-                obstacleTilemap != null &&
-                obstacleTilemap.HasTile(position);
+            bool isBlocked = expeditionWalkable != null
+                ? !expeditionWalkable(position)
+                : obstacleTilemap != null && obstacleTilemap.HasTile(position);
 
             cells[position] =
                 new NavigationCell(
@@ -65,8 +69,12 @@ public sealed class NavigationGrid
 
     public Vector3Int WorldToCell(Vector2 worldPosition)
     {
-        return groundTilemap.WorldToCell(worldPosition);
+        return WorldToGroundCell(groundTilemap, worldPosition);
     }
+
+    // Gameplay positions are XY. Use the authored tilemap plane for the omitted depth.
+    internal static Vector3Int WorldToGroundCell(Tilemap ground, Vector2 position)
+        => ground.WorldToCell(new Vector3(position.x, position.y, ground.transform.position.z));
 
 
     public Vector2 CellToWorldCenter(Vector3Int cellPosition)

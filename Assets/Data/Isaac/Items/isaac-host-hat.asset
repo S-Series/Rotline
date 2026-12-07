@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Host Hat
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-host-hat
+  displayName: "\uAE30\uC0DD \uBAA8\uC790"
+  description: "\uD3ED\uBC1C\xB7\uB099\uD558\uD0C4\uC5D0 \uBA74\uC5ED\uC785\uB2C8\uB2E4.
+    \uC77C\uBC18 \uC801 \uD0C4\uD658\uC744 20% \uD655\uB960\uB85C \uB9C9\uACE0 \uAE30\uBCF8
+    \uD53C\uD574\uC758 \uBC18\uACA9\uD0C4 3\uBC1C\uC744 \uBC1C\uC0AC\uD569\uB2C8\uB2E4.
+    \uB2E8\uC810: \uB808\uC774\uC800\uC640 \uC811\uCD09 \uD53C\uD574\uB294 \uD655\uB960
+    \uBC29\uC5B4 \uB300\uC0C1\uC5D0\uC11C \uC81C\uC678. [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers: []
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants:
+  - {fileID: 11400000, guid: 0836955751e54f84ab95d60fdce30476, type: 2}

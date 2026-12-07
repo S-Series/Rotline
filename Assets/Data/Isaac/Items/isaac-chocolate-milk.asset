@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Chocolate Milk
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-chocolate-milk
+  displayName: "\uCD08\uCF54 \uC6B0\uC720"
+  description: "\uCDA9\uC804\uB7C9\uC5D0 \uB530\uB77C \uD53C\uD574\uAC00 0.1~4\uBC30\uAC00
+    \uB429\uB2C8\uB2E4. \uD14C\uD06C\uB180\uB85C\uC9C0 2 \uBCF4\uC870 \uAD11\uC120\uC740
+    \uC774 \uBC30\uC728\uC5D0\uC11C \uC81C\uC678\uB429\uB2C8\uB2E4. \uB2E8\uC810:
+    \uB0AE\uC740 \uCDA9\uC804\uC740 \uD53C\uD574\uAC00 \uAC10\uC18C. [\uCD5C\uB300
+    1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers:
+  - {fileID: 11400000, guid: 329917302d4e5864c8b196400ec47d73, type: 2}
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants: []

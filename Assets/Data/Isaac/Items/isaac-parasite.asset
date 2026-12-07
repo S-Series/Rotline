@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: The Parasite
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-parasite
+  displayName: "\uAE30\uC0DD\uCDA9"
+  description: "\uCDA9\uB3CC \uC2DC \uC218\uC9C1 \uB450 \uBC29\uD5A5\uC73C\uB85C
+    \uD53C\uD574 \uC808\uBC18\uC758 \uD0C4\uD658\uC774 \uAC08\uB77C\uC9D1\uB2C8\uB2E4.
+    \uC790\uC2DD\uC740 \uBD80\uBAA8\uC758 \uB0A8\uC740 \uC0AC\uAC70\uB9AC\uC640 \uC218\uBA85\uC758
+    \uC808\uBC18\uC744 \uC0AC\uC6A9\uD569\uB2C8\uB2E4. \uB2E8\uC810: \uBD84\uC5F4
+    \uD0C4\uD658\uC758 \uD53C\uD574\xB7\uB0A8\uC740 \uC0AC\uAC70\uB9AC\xB7\uB0A8\uC740
+    \uC218\uBA85 \uAC10\uC18C. [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers:
+  - {fileID: 11400000, guid: c018a7f9ed0efa145a93930a5922367f, type: 2}
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants: []

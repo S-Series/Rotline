@@ -1,6 +1,6 @@
 # 임시 능력치 아이템
 
-아이템 데이터는 `Assets/Data/Items`에 있으며 아이콘은 모두 None입니다.
+아이템 데이터는 `Assets/Data/Items`에 있습니다. 가벼운 장갑 아이콘은 장비 필드 테스트에서도 사용합니다.
 
 | 에셋 | 이름 | 효과 |
 | --- | --- | --- |
@@ -23,4 +23,4 @@
 
 새 능력치 아이템은 `Create > Game > Items > Stat Item`으로 만들고 Modifiers에 능력치, 계산 종류, 수치를 지정합니다. 퍼센트 수치는 50, 20처럼 입력합니다.
 
-검증: `ROTLINE > Tests > Temporary Items`는 다섯 에셋의 빈 아이콘, 수치 적용, 중첩과 제거를 확인합니다. Gameplay의 실행 검증은 CombatPlayModeChecks에 포함됩니다.
+`ROTLINE > Tests > Temporary Items`는 다섯 에셋의 수치 적용, 중첩과 제거를 확인합니다. Gameplay의 실행 검증은 CombatPlayModeChecks에 포함됩니다.

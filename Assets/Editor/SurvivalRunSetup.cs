@@ -33,7 +33,7 @@ public static class SurvivalRunSetup
             string[] titles = { "응축된 광선", "파동의 핵", "갈라지는 힘", "궤도의 씨앗" };
             string[] descriptions = { "공격을 모았다가 놓으면 빔을 발사합니다.", "공격을 모았다가 놓으면 고리 형태의 공격을 펼칩니다.", "공격의 발사 수와 퍼짐을 늘립니다.", "공격에 공전 후 전진하는 궤도를 부여합니다." };
             definition.treasures = new RunReward[attacks.Length];
-            for (int i = 0; i < attacks.Length; i++) definition.treasures[i] = new RunReward { title = titles[i], description = descriptions[i], requiresModularAttack = i >= 2, attack = AssetDatabase.LoadAssetAtPath<AttackRecipeModifier>("Assets/Data/CombatExamples/Item_" + attacks[i] + ".asset") };
+            for (int i = 0; i < attacks.Length; i++) definition.treasures[i] = new RunReward { title = titles[i], description = descriptions[i], requiresModularAttack = false, attack = AssetDatabase.LoadAssetAtPath<AttackRecipeModifier>("Assets/Data/CombatExamples/Item_" + attacks[i] + ".asset") };
             AssetDatabase.CreateAsset(definition, path);
         }
         AssetDatabase.SaveAssets();

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Proptosis
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-proptosis
+  displayName: "\uB3CC\uCD9C\uC548"
+  description: "\uACF5\uACA9\uB825 +0.5. \uD070 \uD0C4\uD658\uC758 \uD53C\uD574\uAC00
+    \uCC98\uC74C 3\uBC30\uC5D0\uC11C 0.8\uCD08 \uB3D9\uC548 0\uAE4C\uC9C0 \uC904\uC5B4\uB4ED\uB2C8\uB2E4.
+    \uB2E8\uC810: \uB2A6\uAC8C \uB9DE\uB294 \uACF5\uACA9\uC740 \uC57D\uD574\uC9C0\uBA70
+    0.8\uCD08 \uC774\uD6C4 \uD53C\uD574\uAC00 \uC0AC\uB77C\uC9D0. [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers:
+  - {fileID: 11400000, guid: fc92313ea0a4257428339a9d1118e463, type: 2}
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants: []

@@ -29,7 +29,8 @@ public sealed class PlayerPurificationController : MonoBehaviour
         if(input==null || gameplayCamera==null || corruptionField==null)return;
         Target=corruptionField.CellCenter(gameplayCamera.ScreenToWorldPoint(input.AimPosition));
         CanReach=CanPurifyAt(Target);
-        if(IsPurificationMode && CanReach && Time.deltaTime>0 && (run==null || run.IsRunning))
+        if(IsPurificationMode && CanReach && Time.deltaTime>0 && (run==null || run.IsRunning) &&
+            !(GetComponent<IsaacPassiveRuntime>()?.SuppressMainActions ?? false))
         {
             float power=Mathf.Max(0,stats.PurificationPower)*Mathf.Max(0,1f+stats.PurificationEfficiency);
             IsChanneling=power>0 && corruptionField.HasCorruption(Target,purificationRadiusCells);

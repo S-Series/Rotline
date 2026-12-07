@@ -23,7 +23,7 @@ public sealed class AlphaCorruptionHazard : MonoBehaviour
             Release(); appliedSlow = slow;
             if (slow != 0f) slowHandle = player.Stats.AddModifier(StatKey.MoveSpeed, ModifierType.FinalPercent, slow);
         }
-        if (infected && Time.time >= nextDamage) { health.TakeDamage(damage); nextDamage = Time.time + Mathf.Max(0.1f, damageInterval); }
+        if (infected && Time.time >= nextDamage) { health.TakeDamage(new PlayerDamageContext(damage, PlayerDamageKind.Environment, field)); nextDamage = Time.time + Mathf.Max(0.1f, damageInterval); }
     }
     private void Release() { if (slowHandle >= 0 && player != null) player.Stats.RemoveModifier(StatKey.MoveSpeed, slowHandle); slowHandle = -1; appliedSlow = 0f; }
     private void OnDisable() => Release();

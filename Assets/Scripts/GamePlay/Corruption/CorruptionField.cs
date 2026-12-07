@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-public sealed class CorruptionField : MonoBehaviour
+public sealed partial class CorruptionField : MonoBehaviour
 {
     [Header("Tilemaps")]
     [SerializeField] private Tilemap groundTilemap;
@@ -13,6 +13,7 @@ public sealed class CorruptionField : MonoBehaviour
     [Header("Initial Corruption (paint on the corruption tilemap)")]
     [SerializeField, Min(0)] private int seedRadius = 1;
     [Header("Spread")]
+    [SerializeField] private bool spreadEnabled = true;
     [SerializeField, Min(0.05f)] private float spreadInterval = 1f;
     [SerializeField, Min(1)] private int spreadPerTick = 2;
     [SerializeField, Min(0.05f)] private float spreadGrowthSeconds = 1.5f;
@@ -29,19 +30,41 @@ public sealed class CorruptionField : MonoBehaviour
     private readonly Dictionary<Vector3Int, float> protectedUntil = new();
     private readonly List<Vector3Int> scratch = new();
     private float spreadTimer;
+    private ExpeditionMap expeditionMap;
+    private ExpeditionRun pressure;
+    private float pressureTimer;
+    private bool bonusPulse;
+    private readonly List<Vector3Int>[] spreadDestinations = new List<Vector3Int>[5];
+    private readonly HashSet<Vector3Int> queuedDestinations = new();
+    private bool initialized;
+
+    internal void BindExpeditionPressure(ExpeditionRun run)
+    {
+        pressure = run;
+        pressureTimer = Mathf.Max(.05f, spreadInterval) * .5f;
+        bonusPulse = true;
+        for (int i = 0; i < spreadDestinations.Length; i++) spreadDestinations[i] ??= new List<Vector3Int>();
+    }
+
+    public bool TryBindExpeditionMap(ExpeditionMap map)
+    {
+        if (initialized || map == null || !map.IsReady || map.Ground != groundTilemap) return false;
+        expeditionMap = map;
+        return true;
+    }
     public int CorruptedCellCount => infectedSet.Count;
     public int TotalPurifiedCells { get; private set; }
     public float ProtectionSeconds => protectionSeconds;
     public event Action<int> Purified;
-    public bool IsCorrupted(Vector2 position) => groundTilemap != null && infectedSet.Contains(groundTilemap.WorldToCell(position));
+    public bool IsCorrupted(Vector2 position) => groundTilemap != null && infectedSet.Contains(Cell(position));
     public float CorruptionLevel(Vector2 position)
     {
         if (groundTilemap == null) return 0f;
-        return remaining.TryGetValue(groundTilemap.WorldToCell(position), out float value)
+        return remaining.TryGetValue(Cell(position), out float value)
             ? Mathf.Clamp01(value / Mathf.Max(0.01f, resistancePerCell)) : 0f;
     }
-    public bool IsProtected(Vector2 position) => groundTilemap != null && Protected(groundTilemap.WorldToCell(position));
-    public Vector2 CellCenter(Vector2 position) => groundTilemap.GetCellCenterWorld(groundTilemap.WorldToCell(position));
+    public bool IsProtected(Vector2 position) => groundTilemap != null && Protected(Cell(position));
+    public Vector2 CellCenter(Vector2 position) => groundTilemap.GetCellCenterWorld(Cell(position));
     public bool HasCorruption(Vector2 position, int radiusCells) { Collect(position, radiusCells); return scratch.Count > 0; }
     public float Progress(Vector2 position, int radiusCells)
     {
@@ -53,18 +76,20 @@ public sealed class CorruptionField : MonoBehaviour
     }
     public Vector3 AreaCorner(Vector2 position, int radius, int corner)
     {
-        var center = groundTilemap.WorldToCell(position);
+        var center = Cell(position);
         int low = -radius, high = radius + 1;
         return groundTilemap.CellToWorld(center + new Vector3Int(corner == 0 || corner == 3 ? low : high, corner < 2 ? low : high, 0));
     }
     public float Progress(Vector2 position)
     {
         if (groundTilemap == null) return 0;
-        var cell = groundTilemap.WorldToCell(position);
+        var cell = Cell(position);
         return remaining.TryGetValue(cell, out float value) ? Mathf.Clamp01(1f - value / Mathf.Max(0.01f, resistancePerCell)) : 0f;
     }
     private void Awake()
     {
+        initialized = true;
+        if (!enabled) return;
         if (groundTilemap == null || corruptionTilemap == null || corruptionTile == null || groundTilemap == corruptionTilemap)
         { Debug.LogError($"{name}: CorruptionField tilemaps are not configured.", this); enabled = false; return; }
         // Respect pollution painted in the scene instead of erasing it on Play.
@@ -78,8 +103,13 @@ public sealed class CorruptionField : MonoBehaviour
     }
     private void Update()
     {
-        if (Time.deltaTime <= 0) return;
+        if (!spreadEnabled || Time.deltaTime <= 0 || (pressure != null && !pressure.IsActivePlay)) return;
         AdvanceGrowth(Time.deltaTime);
+        if (pressure != null)
+        {
+            TickExpeditionSpread(Time.deltaTime);
+            return;
+        }
         spreadTimer -= Time.deltaTime;
         if (spreadTimer > 0) return;
         spreadTimer = Mathf.Max(0.05f, spreadInterval);
@@ -88,10 +118,57 @@ public sealed class CorruptionField : MonoBehaviour
         foreach (var cell in scratch) protectedUntil.Remove(cell);
         Spread();
     }
+
+    private void TickExpeditionSpread(float deltaTime)
+    {
+        if (!pressure.IsActivePlay) return;
+        pressureTimer -= deltaTime;
+        if (pressureTimer > 0) return;
+        // One normal spread opportunity each interval, with an additional half-interval for live nests.
+        // Bound catch-up after a hitch so spread cannot monopolize the frame.
+        float interval = Mathf.Max(.05f, spreadInterval) * .5f;
+        int pulses = 0;
+        while (pressureTimer <= 0 && pulses++ < 4)
+        {
+            SpreadExpedition(bonusPulse);
+            bonusPulse = !bonusPulse;
+            pressureTimer += interval;
+        }
+        if (pressureTimer <= 0) pressureTimer = interval;
+    }
+
+    private void SpreadExpedition(bool extra)
+    {
+        if (infectedSet.Count >= maxCorruptedCells) return;
+        scratch.Clear();
+        foreach (var entry in protectedUntil) if (entry.Value <= Time.time) scratch.Add(entry.Key);
+        foreach (var cell in scratch) protectedUntil.Remove(cell);
+        foreach (var list in spreadDestinations) list.Clear();
+        queuedDestinations.Clear();
+        foreach (var source in spreadingCells)
+        foreach (var step in Directions)
+        {
+            var target = source + step;
+            if (infectedSet.Contains(target) || Protected(target) || !Walkable(target) || !queuedDestinations.Add(target)) continue;
+            bool inside = expeditionMap.TryLocateNest(groundTilemap.GetCellCenterWorld(target), out var nest);
+            if (extra && (!inside || pressure.CorruptionSpreadMultiplier(nest) < 2)) continue;
+            spreadDestinations[inside ? (int)nest : 0].Add(target);
+        }
+        foreach (var list in spreadDestinations)
+        {
+            int count = Mathf.Min(spreadPerTick, list.Count);
+            for (int i = 0; i < count && infectedSet.Count < maxCorruptedCells; i++)
+            {
+                int chosen = UnityEngine.Random.Range(i, list.Count);
+                (list[chosen], list[i]) = (list[i], list[chosen]);
+                TryInfect(list[i], true);
+            }
+        }
+    }
     public int Seed(Vector2 position)
     {
         if (!isActiveAndEnabled) return 0;
-        var center = groundTilemap.WorldToCell(position); int added = 0;
+        var center = Cell(position); int added = 0;
         for (int x = -seedRadius; x <= seedRadius; x++) for (int y = -seedRadius; y <= seedRadius; y++)
             if (x*x+y*y <= seedRadius*seedRadius && TryInfect(center + new Vector3Int(x,y,0), x != 0 || y != 0)) added++;
         return added;
@@ -128,7 +205,7 @@ public sealed class CorruptionField : MonoBehaviour
     }
     private void Collect(Vector2 position, int radius)
     {
-        scratch.Clear(); var center = groundTilemap.WorldToCell(position); radius = Mathf.Clamp(radius,0,16);
+        scratch.Clear(); var center = Cell(position); radius = Mathf.Clamp(radius,0,16);
         for (int x=-radius;x<=radius;x++) for(int y=-radius;y<=radius;y++)
         {
             var cell = center + new Vector3Int(x,y,0);
@@ -140,10 +217,16 @@ public sealed class CorruptionField : MonoBehaviour
         infectedSet.Remove(cell); spreadingCells.Remove(cell); growingCells.Remove(cell); remaining.Remove(cell);
         corruptionTilemap.SetTile(cell,null);
         if(protectionSeconds > 0) protectedUntil[cell] = Time.time + protectionSeconds;
+        if (expeditionFlood != null) expeditionFlood.OnCellPurified(cell);
     }
     private void Complete(int count) { if(count <= 0) return; TotalPurifiedCells += count; Purified?.Invoke(count); }
-    private bool Protected(Vector3Int cell) => protectedUntil.TryGetValue(cell,out float until) && until > Time.time;
-    private bool Walkable(Vector3Int cell) => groundTilemap.HasTile(cell) && (obstacleTilemap == null || !obstacleTilemap.HasTile(cell));
+    private bool Protected(Vector3Int cell) => (protectedUntil.TryGetValue(cell,out float until) && until > Time.time) ||
+        (expeditionFlood != null && expeditionFlood.Protects(cell));
+    private Vector3Int Cell(Vector2 position) => expeditionMap != null
+        ? NavigationGrid.WorldToGroundCell(groundTilemap, position)
+        : groundTilemap.WorldToCell(position);
+    private bool Walkable(Vector3Int cell) => expeditionMap != null ? expeditionMap.IsTerrainWalkable(cell) :
+        groundTilemap.HasTile(cell) && (obstacleTilemap == null || !obstacleTilemap.HasTile(cell));
     private bool TryInfect(Vector3Int cell, bool grow = false)
     {
         if (infectedSet.Count >= Mathf.Max(1,maxCorruptedCells) || infectedSet.Contains(cell) || Protected(cell) || !Walkable(cell)) return false;

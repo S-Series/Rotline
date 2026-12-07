@@ -54,6 +54,11 @@ public sealed class ProjectileOnAttackEffectDefinition
         float range =
             context.Attack.Range * rangeMultiplier;
 
+        var shared = context.CreateProjectileAttack?.Invoke(new AttackSnapshot(direction, damage, range,
+            maxLifetime, context.Attack.Charge, context.ProjectileSpeedMultiplier));
+        // A bound attack rejected by cancellation or budget limits must never fall back to raw damage.
+        if (context.CreateProjectileAttack != null && shared == null) return;
+
         AttackProjectile projectile =
             Instantiate(
                 projectilePrefab,
@@ -68,7 +73,8 @@ public sealed class ProjectileOnAttackEffectDefinition
             range,
             maxLifetime,
             context.EnemyLayers,
-            context.Owner
+            context.Owner,
+            shared
         );
         context.RegisterProjectile?.Invoke(projectile);
     }

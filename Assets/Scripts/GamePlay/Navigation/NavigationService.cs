@@ -20,6 +20,8 @@ public sealed class NavigationService : MonoBehaviour
 
     private NavigationGrid navigationGrid;
     private FlowField flowField;
+    private ExpeditionMap expeditionMap;
+    private ExpeditionNavigation expeditionNavigation;
 
     private Vector3Int lastTargetCell;
 
@@ -28,7 +30,7 @@ public sealed class NavigationService : MonoBehaviour
 
     private void Awake()
     {
-        BuildNavigation();
+        if (expeditionNavigation == null && navigationGrid == null) BuildNavigation();
     }
 
 
@@ -54,7 +56,8 @@ public sealed class NavigationService : MonoBehaviour
         navigationGrid =
             new NavigationGrid(
                 groundTilemap,
-                obstacleTilemap
+                obstacleTilemap,
+                expeditionMap != null ? expeditionMap.IsTerrainWalkable : null
             );
 
         flowField =
@@ -69,6 +72,11 @@ public sealed class NavigationService : MonoBehaviour
 
     private void UpdateTarget()
     {
+        if (expeditionNavigation != null)
+        {
+            if (target != null) expeditionNavigation.Update(target.position);
+            return;
+        }
         if (target == null ||
             navigationGrid == null ||
             flowField == null)
@@ -121,6 +129,8 @@ public sealed class NavigationService : MonoBehaviour
     public Vector2 GetDirection(
         Vector2 worldPosition)
     {
+        if (expeditionNavigation != null)
+            return target != null ? expeditionNavigation.GetDirection(worldPosition, target.position) : Vector2.zero;
         if (navigationGrid == null ||
             flowField == null ||
             target == null)
@@ -166,6 +176,11 @@ public sealed class NavigationService : MonoBehaviour
 
     public void RefreshGrid()
     {
+        if (expeditionNavigation != null)
+        {
+            expeditionNavigation = new ExpeditionNavigation(expeditionMap);
+            return;
+        }
         if (navigationGrid == null)
             return;
 
@@ -177,8 +192,29 @@ public sealed class NavigationService : MonoBehaviour
         UpdateTarget();
     }
 
+    public bool TryBindExpeditionMap(ExpeditionMap map)
+    {
+        if (map == null || !map.IsReady || map.Ground == null || map.Ground != groundTilemap) return false;
+        if (expeditionMap == map && (navigationGrid != null || expeditionNavigation != null)) return true;
+        expeditionMap = map;
+        if (map.GroundMode == ExpeditionGroundMode.Ellipse)
+        {
+            navigationGrid = null;
+            flowField = null;
+            expeditionNavigation = new ExpeditionNavigation(map);
+        }
+        else
+        {
+            expeditionNavigation = null;
+            BuildNavigation();
+        }
+        UpdateTarget();
+        return true;
+    }
+
     public bool IsWalkable(Vector2 position)
     {
+        if (expeditionNavigation != null) return expeditionNavigation.IsWalkable(position);
         return navigationGrid != null &&
             navigationGrid.TryGetCell(navigationGrid.WorldToCell(position), out var cell) && cell.IsWalkable;
     }

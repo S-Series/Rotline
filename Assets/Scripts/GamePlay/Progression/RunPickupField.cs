@@ -14,16 +14,17 @@ public sealed class RunPickupField : MonoBehaviour
     }
     private readonly List<Drop> active = new();
     private readonly Stack<Drop> pool = new();
-    private Sprite sprite;
-    private Texture2D texture;
+    [SerializeField] private Sprite sprite;
+    [SerializeField] private Color experienceColor = Color.cyan;
+    [SerializeField] private Color healingColor = new Color(1f, 0.3f, 0.4f);
+    [SerializeField] private Color treasureColor = Color.yellow;
+    [SerializeField] private float dropSize = 0.22f;
+    [SerializeField] private float treasureSize = 0.5f;
     private SurvivalRunController run;
     public int ActiveCount => active.Count;
     public void Initialize(SurvivalRunController owner)
     {
         run = owner;
-        texture = new Texture2D(1, 1);
-        texture.SetPixel(0, 0, Color.white); texture.Apply();
-        sprite = Sprite.Create(texture, new Rect(0, 0, 1, 1), Vector2.one * 0.5f, 1);
     }
     public void Spawn(Vector2 position, int kind, float amount)
     {
@@ -48,8 +49,8 @@ public sealed class RunPickupField : MonoBehaviour
         }
         drop.kind = kind; drop.amount = amount; drop.attracted = false;
         drop.view.position = position;
-        drop.view.localScale = Vector3.one * (kind == 2 ? 0.5f : 0.22f);
-        drop.renderer.color = kind == 0 ? Color.cyan : kind == 1 ? new Color(1f, 0.3f, 0.4f) : Color.yellow;
+        drop.view.localScale = Vector3.one * (kind == 2 ? treasureSize : dropSize);
+        drop.renderer.color = kind == 0 ? experienceColor : kind == 1 ? healingColor : treasureColor;
         drop.view.gameObject.SetActive(true); active.Add(drop);
     }
     private void Update()
@@ -68,5 +69,4 @@ public sealed class RunPickupField : MonoBehaviour
             run.Collect(drop.kind, drop.amount);
         }
     }
-    private void OnDestroy() { if (sprite != null) Destroy(sprite); if (texture != null) Destroy(texture); }
 }

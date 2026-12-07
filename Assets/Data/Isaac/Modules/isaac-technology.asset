@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81fe53b2216ee694fb35bd5ca12c5262, type: 3}
+  m_Name: isaac-technology
+  m_EditorClassIdentifier: Assembly-CSharp::IsaacAdvancedAttackModifier
+  id: advanced-Technology
+  priority: 0
+  maximumStacks: 1
+  replaceTrigger: 0
+  trigger: 0
+  shape: {fileID: 0}
+  trajectory: {fileID: 0}
+  scaleRadiusWithCharge: 0
+  extraProjectiles: 0
+  extraSpread: 0
+  damageMultiplier: 1
+  radiusMultiplier: 1
+  replaceTiming: 0
+  chargeSeconds: 1
+  lifetime: 0.5
+  repeatHitSeconds: 0.1
+  triggerModule: {fileID: 0}
+  emission: {fileID: 0}
+  hitPolicy: {fileID: 0}
+  effects: []
+  kind: 3
+  projectile: {fileID: 11400000, guid: a6ea50fa1c18db141a7ba1597face247, type: 2}
+  beam: {fileID: 11400000, guid: 79cfc8be29dc5c341a8671f42bbbbc78, type: 2}
+  ring: {fileID: 11400000, guid: c32c68807b0ef384a9f664eae6f348ce, type: 2}
+  homing: {fileID: 11400000, guid: 58e26f9dbcf0860409222760e625f979, type: 2}
+  linear: {fileID: 11400000, guid: b2ce3ddf118f75144b79d4d630846b91, type: 2}
+  visualPrefab: {fileID: 782372003965070499, guid: aa6195e697726cd41b86e302f1925167, type: 3}
+  patternSeed: 12345

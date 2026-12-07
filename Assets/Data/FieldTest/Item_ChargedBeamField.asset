@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Item_ChargedBeamField
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: field-charged-beam
+  displayName: "\uC751\uCD95\uB41C \uAD11\uC120"
+  description: "\uC88C\uD074\uB9AD\uC73C\uB85C \uCDA9\uC804\uD55C \uB4A4 \uB193\uC544\uC11C
+    0.5\uCD08 \uC720\uC9C0\uB418\uB294 \uBE54\uC744 \uBC1C\uC0AC."
+  rarity: 2
+  icon: {fileID: 21300000, guid: 69e2df619ff1742418f6dcb4607467f7, type: 3}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers:
+  - {fileID: 11400000, guid: 27866c3da896869448e7c7bf66ae04f0, type: 2}
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants: []

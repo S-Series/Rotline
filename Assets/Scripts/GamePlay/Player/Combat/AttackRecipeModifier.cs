@@ -27,6 +27,7 @@ public class AttackRecipeModifier : ScriptableObject
     public string Id => id;
     public int Priority => priority;
     public int MaximumStacks => Mathf.Max(1, maximumStacks);
+    public System.Collections.Generic.IReadOnlyList<CombatEffectDefinition> Effects => effects ?? System.Array.Empty<CombatEffectDefinition>();
 
     public virtual void Apply(AttackRecipe recipe, int stacks)
     {

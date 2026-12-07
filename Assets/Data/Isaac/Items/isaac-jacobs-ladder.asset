@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Jacob's Ladder
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-jacobs-ladder
+  displayName: "\uC57C\uACF1\uC758 \uC0AC\uB2E4\uB9AC"
+  description: "\uBA85\uC911\uD55C \uC801 \uADFC\uCC98\uB85C \uD53C\uD574 \uC808\uBC18\uC758
+    \uC804\uAE30 4\uAC1C\uB97C \uC5F0\uACB0\uD569\uB2C8\uB2E4. \uCD5C\uCD08 \uB300\uC0C1\uC740
+    \uCCAB \uC5F0\uACB0\uC5D0\uC11C \uC81C\uC678\uB429\uB2C8\uB2E4. [\uCD5C\uB300
+    1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers:
+  - {fileID: 11400000, guid: f079b3af35c507a478b454ab57d0ca0e, type: 2}
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants: []

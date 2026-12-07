@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Pyromaniac
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-pyromaniac
+  displayName: "\uD3ED\uBC1C\uAD11"
+  description: "\uD3ED\uBC1C \uD53C\uD574\uB97C \uB9C9\uACE0 \uAC19\uC740 \uD3ED\uBC1C\uB9C8\uB2E4
+    \uCCB4\uB825 6\uC744 \uD55C \uBC88 \uD68C\uBCF5\uD569\uB2C8\uB2E4. \uC9C0\uBA74
+    \uD654\uC5FC \uD53C\uD574\uC5D0\uB3C4 \uBA74\uC5ED\uC785\uB2C8\uB2E4. [\uCD5C\uB300
+    1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers: []
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants:
+  - {fileID: 11400000, guid: 4b1a8eb49c60ad94d8042179fe186059, type: 2}

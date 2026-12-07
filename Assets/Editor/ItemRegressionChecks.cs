@@ -18,7 +18,7 @@ public static class ItemRegressionChecks
             foreach (var name in Names)
             {
                 var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(TemporaryItemAssets.Folder + "/" + name + ".asset");
-                Require(item != null && item.Icon == null, "Item must exist with empty icon: " + name);
+                Require(item != null, "Item asset is missing: " + name);
                 scopes.Add(item.Apply(stats));
             }
             Check(stats.ExperienceGainRate, 1.5f); Check(stats.AttackSpeed, 2.4f);
@@ -29,7 +29,7 @@ public static class ItemRegressionChecks
             foreach (var scope in scopes) scope.Dispose();
             Check(stats.ExperienceGainRate, 1f); Check(stats.AttackSpeed, 2f);
             Check(stats.AttackPower, 10f); Check(stats.Luck, 0f); Check(stats.ProjectileSpeedMultiplier, 1f);
-            Debug.Log("[Items] Five assets, empty icons, modifiers, stacking and removal passed.");
+            Debug.Log("[Items] Five assets, modifiers, stacking and removal passed.");
         }
         finally
         {

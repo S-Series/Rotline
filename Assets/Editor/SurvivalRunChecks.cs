@@ -102,8 +102,11 @@ public static class SurvivalRunChecks
                 run.QueueReward(true);
                 int attackIndex = -1;
                 for (int i = 0; i < run.Choices.Count; i++) if (run.Choices[i].attack != null) { attackIndex = i; break; }
-                Require(attackIndex >= 0 && run.ChooseReward(attackIndex), "Treasure must offer and grant an attack transformation.");
-                Require(run.Player.GetComponent<PlayerCombatController>().HasModularAttack, "Treasure must change the live weapon.");
+                var attack = attackIndex >= 0 ? run.Choices[attackIndex].attack : null;
+                var combat = run.Player.GetComponent<PlayerCombatController>();
+                int attackStacks = combat.CountAttackItem(attack);
+                Require(attackIndex >= 0 && run.ChooseReward(attackIndex), "Treasure must offer and grant a supported attack modifier.");
+                Require(combat.CountAttackItem(attack) == attackStacks + 1, "Treasure must update the live owned attack contribution, including no-shape sword modifiers.");
                 run.Collect(0, 50f);
                 int rewards = 0;
                 while (run.State == SurvivalRunState.ChoosingReward && rewards++ < 32) Require(run.ChooseReward(0), "Overflow rewards must be selectable.");

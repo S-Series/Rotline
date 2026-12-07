@@ -69,6 +69,8 @@ public sealed class EnemySteering
                 ? other.attachedRigidbody.position : (Vector2)other.transform.position;
             Vector2 away = position - otherPosition;
             float distance = away.magnitude;
+            // A collider edge can overlap the query while its center is outside the radius.
+            if (distance >= separationRadius) continue;
             if (distance <= 0.0001f)
             {
                 int sign = self.GetInstanceID() < other.GetInstanceID() ? -1 : 1;

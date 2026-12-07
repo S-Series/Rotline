@@ -9,6 +9,7 @@ public sealed class ComposedWeaponAttackRuntime
 
     private readonly WeaponAttackDefinition settings;
     private readonly AttackRecipe recipe;
+    protected override AttackRecipe Configuration => recipe;
     private readonly AttackTriggerRuntime input;
     private readonly AttackExecutionRuntime execution;
     private AttackExecutionRuntime.AttackContext attackContext;
@@ -18,8 +19,21 @@ public sealed class ComposedWeaponAttackRuntime
 
     private readonly GameObject attackObject;
     private readonly AttackHitbox hitbox;
+    private sealed class Blade
+    {
+        public GameObject Object;
+        public AttackHitbox Hitbox;
+        public AttackSnapshot Shot;
+        public AttackTrajectoryRuntime Trajectory;
+        public AttackExecutionRuntime.ExternalAttack Context;
+    }
+    private readonly System.Collections.Generic.List<Blade> blades = new();
+    public int ActiveBodyCount => execution.ActiveBodyCount;
+    public override AttackExecutionRuntime.ExternalAttack CreateProjectileAttack(AttackSnapshot shot) =>
+        IsAttacking ? execution.CreateExternal(attackContext, shot) : null;
 
     private AttackSnapshot currentAttack;
+    private float layerRange;
 
     private float elapsed;
 
@@ -49,29 +63,19 @@ public sealed class ComposedWeaponAttackRuntime
                 charge = request.Charge;
                 return RequestAttack(request.Direction);
             }, CancelAttack);
-            attackObject = Object.Instantiate(
-                definition.HitboxPrefab,
-                owner
-            );
-
-            attackObject.name = "AttackInstance";
-
-            attackObject.transform.localPosition = Vector3.zero;
-            attackObject.transform.localRotation =
-                Quaternion.identity;
-            attackObject.transform.localScale =
-                Vector3.one;
-
-            Collider2D collider =
-                attackObject.GetComponent<Collider2D>();
-
-            hitbox =
-                attackObject.GetComponent<AttackHitbox>();
-
-            hitbox.Initialize(
-                collider,
-                enemyLayers
-            );
+            for (int i = 0; i < this.recipe.projectileCount; i++)
+            {
+                var body = new Blade { Object = Object.Instantiate(definition.HitboxPrefab, owner) };
+                blades.Add(body);
+                body.Object.name = "AttackInstance";
+                body.Object.transform.localPosition = Vector3.zero;
+                body.Object.transform.localRotation = Quaternion.identity;
+                body.Object.transform.localScale = Vector3.one;
+                body.Hitbox = body.Object.GetComponent<AttackHitbox>();
+                body.Hitbox.Initialize(body.Object.GetComponent<Collider2D>(), enemyLayers);
+            }
+            attackObject = blades[0].Object;
+            hitbox = blades[0].Hitbox;
         }
         catch
         {
@@ -98,9 +102,28 @@ public sealed class ComposedWeaponAttackRuntime
     protected override void StartAttack(
         AttackSnapshot attack)
     {
-        currentAttack = new AttackSnapshot(attack.Direction, attack.Damage * recipe.damageMultiplier,
-            attack.Range, attack.Duration, charge, attack.ProjectileSpeedMultiplier);
+        float scale = recipe.radius / Mathf.Max(.01f, settings.BaseRecipe.radius);
+        layerRange = attack.Range;
+        if (recipe.radiusScalesWithCharge) scale *= Mathf.Max(.05f, charge);
+        currentAttack = new AttackSnapshot(attack.Direction, attack.Damage * recipe.damageMultiplier *
+            (Owner.GetComponent<IsaacPassiveRuntime>()?.OutgoingDamageMultiplier ?? 1f) + recipe.postDamageBonus,
+            attack.Range * scale, attack.Duration, charge, attack.ProjectileSpeedMultiplier,attack.HasAimPosition?attack.AimPosition:(Vector2?)null);
         attackContext = execution.CreateAttack(recipe, currentAttack);
+        var fan = new System.Collections.Generic.List<AttackEmission>();
+        AttackEmissionDefinition.Fan(recipe, fan);
+        for (int i = 0; i < blades.Count; i++)
+        {
+            var body = blades[i];
+            Vector2 direction = Quaternion.Euler(0, 0, fan[i].Angle) * attack.Direction;
+            body.Shot = new AttackSnapshot(direction, currentAttack.Damage, currentAttack.Range,
+                currentAttack.Duration, charge, attack.ProjectileSpeedMultiplier,attack.HasAimPosition?attack.AimPosition:(Vector2?)null);
+            body.Context = execution.CreateExternal(attackContext, body.Shot, false);
+            body.Context?.BindCancel(body.Hitbox.End);
+            body.Trajectory = recipe.trajectory?.CreateRuntime(Owner, EnemyLayers, Owner.position,
+                direction, recipe.speed * attack.ProjectileSpeedMultiplier);
+            body.Hitbox.End();
+            body.Object.transform.localScale = Vector3.one * currentAttack.Range;
+        }
 
         elapsed = 0f;
         activationNotified = false;
@@ -117,14 +140,7 @@ public sealed class ComposedWeaponAttackRuntime
             reverseCurrentAttack = false;
         }
 
-        hitbox.End();
-
-        // 프리팹은 반지름 1 기준.
-        // 최종 AttackRange를 반영한다.
-        attackObject.transform.localScale =
-            Vector3.one * attack.Range;
-
-        ApplyProgress(0f);
+        ApplyProgress(0f, 0f);
     }
 
 
@@ -132,10 +148,11 @@ public sealed class ComposedWeaponAttackRuntime
         float deltaTime)
     {
         float duration = currentAttack.Duration;
+        var context = attackContext;
 
         if (duration <= 0f)
         {
-            hitbox.End();
+            foreach (var body in blades) body.Hitbox.End();
             return false;
         }
 
@@ -194,20 +211,34 @@ public sealed class ComposedWeaponAttackRuntime
             if (newlyActivated)
             {
                 // 공격 시작 자세를 먼저 적용한다.
-                ApplyProgress(fromProgress);
+                ApplyProgress(fromProgress, fromTime);
 
-                hitbox.Begin(new DamageContext(Owner, currentAttack.Damage, currentAttack.Direction),
-                    recipe.CreateHitPolicy(), target => execution.Hit(attackContext, target));
+                foreach (var body in blades)
+                {
+                    var handle = body.Context;
+                    if (handle == null || !handle.IsAlive) continue;
+                    body.Hitbox.Begin(new DamageContext(Owner, body.Shot.Damage, body.Shot.Direction),
+                        recipe.CreateHitPolicy(), target => handle.Hit(target));
+                }
 
                 activationNotified = true;
                 execution.Activate(attackContext, Owner.position);
+                if (!IsAttacking || IsDisposed || attackContext != context) return false;
+                execution.EmitLayers(attackContext, Owner.position, layerRange);
+                if (!IsAttacking || IsDisposed || attackContext != context) return false;
+                foreach (var body in blades)
+                {
+                    body.Context?.Emit(body.Object.transform.position);
+                    if (!IsAttacking || IsDisposed || attackContext != context) return false;
+                }
 
                 // 검기는 공격당 정확히 한 번 발사한다.
+                PublishBundle(execution.CaptureBasicBundle(attackContext,Owner.position,settings,layerRange));
                 NotifyAttackActiveStarted(currentAttack);
 
                 // 유물 효과 실행 도중 공격이 취소되거나
                 // 소유자가 비활성화됐을 수 있다.
-                if (!IsAttacking || IsDisposed)
+                if (!IsAttacking || IsDisposed || attackContext != context)
                 {
                     return false;
                 }
@@ -222,6 +253,10 @@ public sealed class ComposedWeaponAttackRuntime
                     FullSweepSampleCount
                 )
             );
+            foreach (var body in blades)
+                if (body.Trajectory != null) steps = Mathf.Max(steps, Mathf.CeilToInt(
+                    (toTime - fromTime) * body.Trajectory.MaximumSpeed / Mathf.Max(.05f, currentAttack.Range * .1f)));
+            steps = Mathf.Min(2048, steps);
 
             // 첫 활성화 시에는 시작 지점도 검사.
             // 계속 진행 중이었다면 지난 프레임의
@@ -230,7 +265,7 @@ public sealed class ComposedWeaponAttackRuntime
 
             for (int i = firstStep; i <= steps; i++)
             {
-                if (!IsAttacking || IsDisposed)
+                if (!IsAttacking || IsDisposed || attackContext != context)
                 {
                     return false;
                 }
@@ -244,9 +279,13 @@ public sealed class ComposedWeaponAttackRuntime
                     interpolation
                 );
 
-                ApplyProgress(progress);
-
-                hitbox.Scan(Mathf.Lerp(fromTime, toTime, interpolation));
+                float age = Mathf.Lerp(fromTime, toTime, interpolation);
+                ApplyProgress(progress, age);
+                foreach (var body in blades)
+                {
+                    body.Hitbox.Scan(age);
+                    if (!IsAttacking || IsDisposed || attackContext != context) return false;
+                }
             }
         }
 
@@ -254,11 +293,19 @@ public sealed class ComposedWeaponAttackRuntime
         // 위의 경로 검사를 끝낸 뒤 Collider 종료.
         if (elapsed >= activeEnd)
         {
-            hitbox.End();
+            foreach (var body in blades) body.Hitbox.End();
         }
 
         // 공격 전체 시간이 끝났는지 검사.
-        if (elapsed >= duration) execution.Complete(attackContext, Owner.position);
+        if (elapsed >= duration)
+        {
+            foreach (var body in blades)
+            {
+                body.Context?.End(body.Object.transform.position, true);
+                if (!IsAttacking || IsDisposed || attackContext != context) return false;
+            }
+            context.Finished = true;
+        }
         return elapsed < duration;
     }
 
@@ -276,34 +323,41 @@ public sealed class ComposedWeaponAttackRuntime
         input?.Cancel();
         execution?.Cancel();
 
-        hitbox?.End();
+        foreach (var body in blades) body.Hitbox?.End();
     }
 
 
     protected override void ReleaseAttack()
     {
         execution?.Dispose();
-        hitbox?.End();
-
-        if (attackObject != null)
+        foreach (var body in blades)
         {
-            if (Application.isPlaying) Object.Destroy(attackObject);
-            else Object.DestroyImmediate(attackObject);
+            body.Hitbox?.End();
+            if (body.Object == null) continue;
+            if (Application.isPlaying) Object.Destroy(body.Object);
+            else Object.DestroyImmediate(body.Object);
         }
     }
 
 
-    private void ApplyProgress(float progress)
+    private void ApplyProgress(float progress, float age)
     {
         // 역방향 공격에서는 진행도만 반전한다.
         float motionProgress = reverseCurrentAttack
             ? 1f - progress
             : progress;
 
-        settings.Motion.ApplyPose(
-            attackObject.transform,
-            currentAttack,
-            motionProgress
-        );
+        foreach (var body in blades)
+        {
+            settings.Motion.ApplyPose(body.Object.transform, body.Shot, motionProgress);
+            if (body.Trajectory != null)
+            {
+                var pose = body.Trajectory.Evaluate(age);
+                body.Object.transform.position += (Vector3)pose.Position - Owner.position;
+                float aim = Mathf.Atan2(body.Shot.Direction.y, body.Shot.Direction.x) * Mathf.Rad2Deg;
+                body.Object.transform.rotation = pose.Rotation * Quaternion.Euler(0, 0, -aim) * body.Object.transform.rotation;
+            }
+            body.Context?.UpdateMotion(age, body.Object.transform.position);
+        }
     }
 }

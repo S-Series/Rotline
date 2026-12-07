@@ -9,6 +9,8 @@ public readonly struct AttackSnapshot
     public readonly float Duration;
     public readonly float Charge;
     public readonly float ProjectileSpeedMultiplier;
+    public readonly Vector2 AimPosition;
+    public readonly bool HasAimPosition;
 
     public AttackSnapshot(
         Vector2 direction,
@@ -16,7 +18,7 @@ public readonly struct AttackSnapshot
         float range,
         float duration,
         float charge = 1f,
-        float projectileSpeedMultiplier = 1f)
+        float projectileSpeedMultiplier = 1f, Vector2? aimPosition = null)
     {
         Direction = direction;
         Damage = damage;
@@ -24,6 +26,7 @@ public readonly struct AttackSnapshot
         Duration = duration;
         Charge = charge;
         ProjectileSpeedMultiplier = projectileSpeedMultiplier;
+        AimPosition = aimPosition ?? Vector2.zero; HasAimPosition = aimPosition.HasValue;
     }
 }
 
@@ -37,21 +40,30 @@ public abstract class WeaponAttackRuntime : IDisposable
     private readonly bool ownsEffectStates;
 
     private readonly ModifierScope weaponModifiers;
+    internal void StageModifierRemoval() => weaponModifiers.StageRemoval();
 
     private float nextAttackTime;
 
     private bool attacking;
     private bool disposed;
+    private int attackVersion;
 
     public bool IsAttacking => attacking && !disposed;
     public bool IsDisposed => disposed;
     public float NextAttackTime { get => nextAttackTime; set => nextAttackTime = Mathf.Max(nextAttackTime, value); }
     public virtual bool IsCharging => false;
     public virtual bool RequiresChargeInput => false;
+    public bool CanBeginChargeInput => RequiresChargeInput && CanStart;
+    protected virtual AttackRecipe Configuration => null;
+    private Vector2? currentAimPoint;
+    public virtual void SetAimPoint(Vector2 point) { if(float.IsFinite(point.x)&&float.IsFinite(point.y)) currentAimPoint=point; }
+    public event Action<AttackEmissionBundle> EmissionBundleReady;
+    protected void PublishBundle(AttackEmissionBundle bundle) { if(!disposed&&bundle!=null) EmissionBundleReady?.Invoke(bundle); }
     protected bool CanStart => !disposed && !attacking && Time.time >= nextAttackTime;
     public virtual void PrimaryStarted(Vector2 direction) => RequestAttack(direction);
     public virtual void PrimaryHeld(Vector2 direction) => RequestAttack(direction);
     public virtual void PrimaryReleased(Vector2 direction) { }
+    public virtual AttackExecutionRuntime.ExternalAttack CreateProjectileAttack(AttackSnapshot shot) => null;
 
     // 실제 공격 판정이 활성화될 때 발생.
     public event Action<AttackSnapshot> AttackActiveStarted;
@@ -107,9 +119,10 @@ public abstract class WeaponAttackRuntime : IDisposable
             direction.sqrMagnitude < 0.0001f)
             return false;
 
-        float attackSpeed = Stats.AttackSpeed;
+        float attackSpeed = Stats.AttackSpeed * (Configuration?.attackSpeedMultiplier ?? 1f);
+        if(Configuration!=null&&Configuration.attackSpeedCap>0)attackSpeed=Mathf.Min(attackSpeed,Configuration.attackSpeedCap);
         float range = Stats.AttackRange;
-        float damage = Stats.AttackPower;
+        float damage = Stats.AttackPower + (Configuration?.flatDamageBonus ?? 0f);
 
         if (!IsPositiveFinite(attackSpeed) ||
             !IsPositiveFinite(range) ||
@@ -129,12 +142,14 @@ public abstract class WeaponAttackRuntime : IDisposable
             range,
             duration,
             1f,
-            Stats.ProjectileSpeedMultiplier
+            Stats.ProjectileSpeedMultiplier * (Configuration?.projectileSpeedMultiplier ?? 1f) *
+                (Owner.GetComponent<IsaacPassiveRuntime>()?.SnapshotProjectileSpeedMultiplier ?? 1f), currentAimPoint
         );
 
         // 공격 준비 과정에서 재진입해도
         // 중복 공격이 시작되지 않도록 먼저 상태를 변경.
         attacking = true;
+        attackVersion++;
         nextAttackTime = Time.time + duration;
 
         try
@@ -162,12 +177,13 @@ public abstract class WeaponAttackRuntime : IDisposable
             return;
 
         bool stillAttacking;
+        int version = attackVersion;
 
         try
         {
             EffectStates.Advance(deltaTime);
             TickPersistent(deltaTime);
-            if (disposed || !attacking) return;
+            if (disposed || !attacking || attackVersion != version) return;
             stillAttacking = UpdateAttack(deltaTime);
         }
         catch
@@ -180,7 +196,7 @@ public abstract class WeaponAttackRuntime : IDisposable
 
         // UpdateAttack 내부의 이벤트 콜백이
         // CancelAttack 또는 Dispose를 실행했을 수 있다.
-        if (disposed || !attacking)
+        if (disposed || !attacking || attackVersion != version)
             return;
 
         if (!stillAttacking)
@@ -209,6 +225,7 @@ public abstract class WeaponAttackRuntime : IDisposable
         // 같은 공격이 재진입하지 않게 상태를 먼저 종료.
         attacking = false;
 
+        attackVersion++;
         CancelCurrentAttack();
     }
 
@@ -244,6 +261,7 @@ public abstract class WeaponAttackRuntime : IDisposable
                 finally
                 {
                     AttackActiveStarted = null;
+                    EmissionBundleReady = null;
                     if (ownsEffectStates) EffectStates.Dispose();
                 }
             }

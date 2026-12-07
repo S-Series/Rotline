@@ -20,6 +20,7 @@ public sealed class AttackProjectile : MonoBehaviour
     private bool launched;
     private Transform owner;
     private bool hasOwner;
+    private AttackExecutionRuntime.ExternalAttack sharedAttack;
 
 
     private void Awake()
@@ -37,10 +38,12 @@ public sealed class AttackProjectile : MonoBehaviour
         float maxDistance,
         float maxLifetime,
         LayerMask enemyLayers,
-        Transform source = null)
+        Transform source = null,
+        AttackExecutionRuntime.ExternalAttack shared = null)
     {
         owner = source;
         hasOwner = source != null;
+        sharedAttack = shared;
         if (hitCircle == null) hitCircle = GetComponent<CircleCollider2D>();
         direction = launchDirection.normalized;
 
@@ -69,9 +72,17 @@ public sealed class AttackProjectile : MonoBehaviour
             remainingLifetime > 0f;
 
         hitCircle.enabled = launched;
+        if (launched && sharedAttack != null)
+        {
+            sharedAttack.BindCancel(Finish);
+            if (launched) sharedAttack.Emit(transform.position);
+        }
 
         if (!launched)
+        {
+            sharedAttack?.End(transform.position);
             Destroy(gameObject);
+        }
     }
 
 
@@ -79,6 +90,7 @@ public sealed class AttackProjectile : MonoBehaviour
     {
         if (!launched)
             return;
+        if (sharedAttack != null && !sharedAttack.IsAlive) { Finish(); return; }
         if (hasOwner && (owner == null || !owner.gameObject.activeInHierarchy))
         {
             Finish();
@@ -93,14 +105,14 @@ public sealed class AttackProjectile : MonoBehaviour
         if (remainingLifetime <= 0f ||
             remainingDistance <= 0f)
         {
-            Finish();
+            FinishNatural();
             return;
         }
         dt = Mathf.Min(dt, remainingLifetime);
         remainingLifetime -= dt;
 
         float movementDistance = Mathf.Min(
-            speed * dt,
+            speed * dt * (owner != null ? owner.GetComponent<IsaacPassiveRuntime>()?.LiveProjectileTimeFactor ?? 1f : 1f),
             remainingDistance
         );
 
@@ -148,9 +160,14 @@ public sealed class AttackProjectile : MonoBehaviour
             transform.position =
                 origin + direction * hit.distance;
 
-            enemy.TakeDamage(new DamageContext(owner, damage, direction));
-
-            Finish();
+            // Reserve the single-use projectile before callbacks can clear/reuse its owner.
+            launched = false; hitCircle.enabled = false;
+            try
+            {
+                if (sharedAttack != null) sharedAttack.Hit(enemy, true);
+                else enemy.TakeDamage(new DamageContext(owner, damage, direction));
+            }
+            finally { sharedAttack?.End(transform.position); Destroy(gameObject); }
             return;
         }
 
@@ -160,7 +177,7 @@ public sealed class AttackProjectile : MonoBehaviour
         remainingDistance -= movementDistance;
 
         if (remainingDistance <= 0f || remainingLifetime <= 0f)
-            Finish();
+            FinishNatural();
     }
 
 
@@ -171,7 +188,16 @@ public sealed class AttackProjectile : MonoBehaviour
 
         launched = false;
         hitCircle.enabled = false;
+        sharedAttack?.End(transform.position);
 
         Destroy(gameObject);
     }
+    private void FinishNatural()
+    {
+        if (!launched) return;
+        launched = false; hitCircle.enabled = false;
+        try { sharedAttack?.End(transform.position, true); }
+        finally { Destroy(gameObject); }
+    }
+    private void OnDestroy() => sharedAttack?.End(transform.position);
 }

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Cricket's Head
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-crickets-head
+  displayName: "\uD06C\uB9AC\uCF13\uC758 \uBA38\uB9AC"
+  description: "\uACF5\uACA9\uB825 +0.5\uC640 \uD53C\uD574 1.5\uBC30\uB97C \uC5BB\uC2B5\uB2C8\uB2E4.
+    [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers:
+  - {fileID: 11400000, guid: 50638ca03de3d774dba0b8f9ba803542, type: 2}
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants: []

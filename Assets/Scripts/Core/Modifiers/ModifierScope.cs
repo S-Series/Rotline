@@ -15,6 +15,18 @@ public sealed class ModifierScope : IDisposable
 
     public int Count => handles.Count;
 
+    // Inventory uses a surrounding PlayerStats transaction so a failed removal is all-or-nothing.
+    internal void StageRemoval()
+    {
+        if (!stats.HasOpenTransaction) throw new InvalidOperationException("Removal needs a stat transaction.");
+        foreach (var handle in handles) stats.RemoveModifier(handle.Stat, handle.Id);
+    }
+    internal void CompleteRemoval()
+    {
+        handles.Clear();
+        disposed = disposeStarted = true;
+    }
+
 
     public ModifierScope(PlayerStats stats)
     {

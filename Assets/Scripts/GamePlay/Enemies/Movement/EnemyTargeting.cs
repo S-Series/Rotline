@@ -24,10 +24,11 @@ public sealed class EnemyTargeting
         float distance = toTarget.magnitude;
         if (distance <= 0.0001f)
             return MinimumDistance > 0f ? Vector2.right : Vector2.zero;
+        // Aim inside the band and keep corrections above steering's small-vector cutoff.
         if (distance > MaximumDistance)
-            return toTarget / distance * Mathf.Clamp01((distance - MaximumDistance) / 0.5f);
+            return toTarget / distance * Mathf.Clamp((distance - PreferredDistance) / 0.5f, 0.02f, 1f);
         if (distance < MinimumDistance)
-            return -toTarget / distance * Mathf.Clamp01((MinimumDistance - distance) / 0.5f);
+            return -toTarget / distance * Mathf.Clamp((PreferredDistance - distance) / 0.5f, 0.02f, 1f);
         return Vector2.zero;
     }
 

@@ -1,0 +1,714 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a999d83fc905478c99ddb46f35aa4c15, type: 3}
+  m_Name: IsaacCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::ItemCatalog
+  entries:
+  - item: {fileID: 11400000, guid: 3acb58c4d940b8143b51492fb88421fe, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: 20/20
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/20/20
+    originalEffect: "\uD0C4\uD658 \uC218\uB97C \uB298\uB9AC\uB294 \uB2E4\uC911 \uBC1C\uC0AC
+      \uD6A8\uACFC."
+    adaptation: "\uD0C4\uD658\uC774 \uC911\uCCA9\uB9C8\uB2E4 1\uBC1C \uB298\uACE0
+      \uD53C\uD574\uAC00 \uD55C \uBC88\uB9CC 0.8\uBC30\uAC00 \uB429\uB2C8\uB2E4.
+      \uB2E8\uC810: \uBC1C\uB2F9 \uD53C\uD574 20% \uAC10\uC18C. \uC911\uCCA9: 3\uC911\uCCA9
+      \uD55C\uB3C4. \uD53C\uD574 \uAC10\uC18C\uB294 \uC911\uCCA9\uD558\uC9C0 \uC54A\uC74C."
+    verificationFamily: factors/emission
+  - item: {fileID: 11400000, guid: 1984a1a6fb7072d47a9118b85f96ede1, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Mutant Spider
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Quad_shot
+    originalEffect: "\uB113\uAC8C \uD37C\uC9C0\uB294 \uB2E4\uC911 \uBC1C\uC0AC \uD6A8\uACFC."
+    adaptation: "\uC911\uCCA9\uB9C8\uB2E4 \uD0C4\uD658 3\uBC1C\uC744 \uCD94\uAC00\uD558\uACE0
+      \uBC1C\uC0AC \uC18D\uB3C4\uB97C 0.42\uBC30\uB85C \uB0AE\uCDA5\uB2C8\uB2E4.
+      \uD655\uC0B0\uC740 \uCD5C\uC18C 45\uB3C4\uC785\uB2C8\uB2E4. \uB2E8\uC810: \uC911\uCCA9\uB9C8\uB2E4
+      \uACF5\uACA9 \uC18D\uB3C4 58% \uAC10\uC18C. \uC911\uCCA9: 2\uC911\uCCA9 \uD55C\uB3C4.
+      \uD0C4\uD658\uC740 \uD569\uC0B0, \uC18D\uB3C4 \uAC10\uC18C\uB294 \uACF1\uC5F0\uC0B0."
+    verificationFamily: factors/emission
+  - item: {fileID: 11400000, guid: 05bd45c8f33b1534892ac991e297925f, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Spoon Bender
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Spoon_Bender
+    originalEffect: "\uACF5\uACA9\uC774 \uAC00\uAE4C\uC6B4 \uC801\uC744 \uCD94\uC801\uD558\uB294
+      \uD6A8\uACFC."
+    adaptation: "\uBC18\uACBD 6 \uC548\uC758 \uC801\uC744 \uCD08\uB2F9 \uCD5C\uB300
+      180\uB3C4 \uBC29\uD5A5 \uC804\uD658\uC73C\uB85C \uCD94\uC801\uD569\uB2C8\uB2E4.
+      \uADFC\uC811 \uBB34\uAE30\uC5D0\uB294 \uCD94\uC801 \uBCF4\uC870\uD0C4\uC744
+      \uB354\uD569\uB2C8\uB2E4. \uB2E8\uC810: \uC5C6\uC74C. \uC911\uCCA9: 1\uAC1C
+      \uD55C\uB3C4. \uB2E4\uB978 \uC720\uB3C4 \uD6A8\uACFC\uC640 \uC911\uBCF5 \uBC29\uD5A5
+      \uBCF4\uC815\uD558\uC9C0 \uC54A\uC74C."
+    verificationFamily: trajectory
+  - item: {fileID: 11400000, guid: 0ce6f3711a448b14889b4c2d84f6be9f, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Death's Touch
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Death%27s_Touch
+    originalEffect: "\uB0AB \uBAA8\uC591 \uAD00\uD1B5 \uACF5\uACA9\uACFC \uACF5\uACA9\uB825
+      \uC99D\uAC00."
+    adaptation: "\uACF5\uACA9\uB825 +1.5, \uACF5\uACA9 \uC18D\uB3C4 0.9\uBC30. \uD070
+      \uB0AB \uD0C4\uD658\uC774 \uC801\uC744 \uAD00\uD1B5\uD569\uB2C8\uB2E4. \uADFC\uC811
+      \uACF5\uACA9\uC740 \uC720\uC9C0\uB429\uB2C8\uB2E4. \uB2E8\uC810: \uACF5\uACA9
+      \uC18D\uB3C4 10% \uAC10\uC18C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uC77C\uBC18
+      \uC644\uC804 \uAD00\uD1B5\uC740 \uD3F4\uB9AC\uD398\uBB34\uC2A4 \uC794\uC5EC
+      \uD53C\uD574\uBCF4\uB2E4 \uC6B0\uC120."
+    verificationFamily: factors/body
+  - item: {fileID: 11400000, guid: 0143adc8a05f48942a5bd9cc2c3abfb5, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: A Lump of Coal
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/A_Lump_of_Coal
+    originalEffect: "\uBA40\uB9AC \uC774\uB3D9\uD55C \uACF5\uACA9\uC758 \uD53C\uD574\uAC00
+      \uC99D\uAC00\uD558\uB294 \uD6A8\uACFC."
+    adaptation: "\uC774\uB3D9 \uD0C4\uD658\uC740 \uC2E4\uC81C \uC774\uB3D9 \uAC70\uB9AC
+      1\uB9C8\uB2E4 \uD53C\uD574\uB97C 0.5 \uCD94\uAC00\uD569\uB2C8\uB2E4. \uBE54\uC740
+      \uBC1C\uC0AC \uC6D0\uC810\uBD80\uD130 \uBA85\uC911\uC810\uAE4C\uC9C0\uC758
+      \uAC70\uB9AC\uC5D0 \uAC19\uC740 \uBCF4\uB108\uC2A4\uB97C \uC801\uC6A9\uD569\uB2C8\uB2E4.
+      \uC774\uB3D9 \uD0C4\uD658\uC758 \uACF5\uAC04 \uC774\uB3D9 \uAC70\uB9AC\uB294
+      \uC81C\uC678\uD569\uB2C8\uB2E4. \uB2E8\uC810: \uC5C6\uC74C. \uC911\uCCA9: 1\uAC1C
+      \uD55C\uB3C4. \uC774\uB3D9 \uD0C4\uD658\uC740 \uC2E4\uC81C \uC774\uB3D9 \uAC70\uB9AC,
+      \uBE54\uC740 \uBC1C\uC0AC \uC6D0\uC810\uBD80\uD130 \uBA85\uC911\uC810\uAE4C\uC9C0\uC758
+      \uAC70\uB9AC\uB97C \uAE30\uC900\uC73C\uB85C \uBCF4\uB108\uC2A4 \uACC4\uC0B0."
+    verificationFamily: kinematics
+  - item: {fileID: 11400000, guid: 7bebec0cf613a034baa98eb015b2d08e, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Proptosis
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Proptosis
+    originalEffect: "\uAC00\uAE4C\uC6B4 \uAC70\uB9AC\uC5D0\uC11C \uAC15\uD558\uACE0
+      \uC2DC\uAC04\uC774 \uC9C0\uB098\uBA74 \uC57D\uD574\uC9C0\uB294 \uACF5\uACA9."
+    adaptation: "\uACF5\uACA9\uB825 +0.5. \uD070 \uD0C4\uD658\uC758 \uD53C\uD574\uAC00
+      \uCC98\uC74C 3\uBC30\uC5D0\uC11C 0.8\uCD08 \uB3D9\uC548 0\uAE4C\uC9C0 \uC904\uC5B4\uB4ED\uB2C8\uB2E4.
+      \uB2E8\uC810: \uB2A6\uAC8C \uB9DE\uB294 \uACF5\uACA9\uC740 \uC57D\uD574\uC9C0\uBA70
+      0.8\uCD08 \uC774\uD6C4 \uD53C\uD574\uAC00 \uC0AC\uB77C\uC9D0. \uC911\uCCA9:
+      1\uAC1C \uD55C\uB3C4. \uB2E4\uB978 \uD53C\uD574 \uBC30\uC728 \uB4A4\uC5D0 \uB098\uC774
+      \uAC10\uC1E0 \uC801\uC6A9."
+    verificationFamily: kinematics
+  - item: {fileID: 11400000, guid: 7c1d39cec9b386443816e56adc26e3f2, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Polyphemus
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Polyphemus
+    originalEffect: "\uAC15\uD55C \uB300\uD615 \uACF5\uACA9\uACFC \uCC98\uCE58 \uB4A4
+      \uC794\uC5EC \uD53C\uD574 \uAD00\uD1B5."
+    adaptation: "\uACF5\uACA9\uB825 +4, \uD53C\uD574 2\uBC30, \uACF5\uACA9 \uC18D\uB3C4
+      0.42\uBC30. \uC801\uC744 \uCC98\uCE58\uD558\uBA74 \uB0A8\uC740 \uD53C\uD574\uB97C
+      \uB2E4\uC74C \uC801\uC5D0\uAC8C \uC804\uB2EC\uD569\uB2C8\uB2E4. \uB2E8\uC810:
+      \uACF5\uACA9 \uC18D\uB3C4 58% \uAC10\uC18C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4.
+      \uC644\uC804 \uAD00\uD1B5\uACFC \uC870\uD569\uD558\uBA74 \uAC01 \uC801\uC5D0\uAC8C
+      \uC6D0\uB798 \uD53C\uD574 \uC801\uC6A9."
+    verificationFamily: damage-result/body
+  - item: {fileID: 11400000, guid: 9b002249bd8c0634fbb1624ac620ce91, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Sacred Heart
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Sacred_Heart
+    originalEffect: "\uAC15\uD55C \uC720\uB3C4 \uACF5\uACA9\uACFC \uCCB4\uB825 \uD68C\uBCF5."
+    adaptation: "\uACF5\uACA9 \uD53C\uD574\uB97C 2.3\uBC30\uB85C \uB9CC\uB4E0 \uB4A4
+      +1. \uCD5C\uB300 \uCCB4\uB825 +12\uC640 \uC989\uC2DC \uC644\uC804 \uD68C\uBCF5\uC744
+      \uC5BB\uC2B5\uB2C8\uB2E4. \uACF5\uACA9\uC740 \uC801\uC744 \uCD94\uC801\uD569\uB2C8\uB2E4.
+      \uB2E8\uC810: \uACF5\uACA9 \uC18D\uB3C4 20%, \uD0C4\uC18D 25% \uAC10\uC18C.
+      \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uC7AC\uD65C\uC131\uD654\uB85C \uD68C\uBCF5\uC744
+      \uB2E4\uC2DC \uC9C0\uAE09\uD558\uC9C0 \uC54A\uC74C."
+    verificationFamily: factors/trajectory/grants
+  - item: {fileID: 11400000, guid: faff2cbbf1293f248a27a8474f5410cd, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Magic Mushroom
+    sourceUrl: https://bindingofisaacrebirth.fandom.com/wiki/Magic_Mushroom
+    originalEffect: "\uC5EC\uB7EC \uB2A5\uB825\uCE58\uB97C \uC62C\uB9AC\uACE0 \uCCB4\uB825\uC744
+      \uD68C\uBCF5\uD558\uB294 \uD6A8\uACFC."
+    adaptation: "\uACF5\uACA9\uB825 +0.3, \uD53C\uD574 1.5\uBC30, \uCD5C\uB300 \uCCB4\uB825
+      +12, \uC774\uB3D9 \uC18D\uB3C4 +0.3, \uC0AC\uAC70\uB9AC +2.5\uC640 \uC644\uC804
+      \uD68C\uBCF5\uC744 \uC5BB\uC2B5\uB2C8\uB2E4. \uB2E8\uC810: \uC5C6\uC74C. \uC911\uCCA9:
+      1\uAC1C \uD55C\uB3C4. \uD06C\uB9AC\uCF13\uC758 \uBA38\uB9AC\uC640 \uD53C\uD574
+      1.5\uBC30 \uADF8\uB8F9\uC740 \uD55C \uBC88\uB9CC \uC801\uC6A9."
+    verificationFamily: factors/grants
+  - item: {fileID: 11400000, guid: bd0e567486c011642a3e703259237936, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Cricket's Head
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Cricket%27s_Head
+    originalEffect: "\uACF5\uACA9\uB825\uACFC \uD53C\uD574 \uBC30\uC728 \uC99D\uAC00."
+    adaptation: "\uACF5\uACA9\uB825 +0.5\uC640 \uD53C\uD574 1.5\uBC30\uB97C \uC5BB\uC2B5\uB2C8\uB2E4.
+      \uB2E8\uC810: \uC5C6\uC74C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uB9C8\uBC95
+      \uBC84\uC12F\uACFC \uD53C\uD574 1.5\uBC30 \uADF8\uB8F9\uC740 \uD55C \uBC88\uB9CC
+      \uC801\uC6A9."
+    verificationFamily: factors
+  - item: {fileID: 11400000, guid: b95b1e82d3866d04ebdbd316131127c7, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Brimstone
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Brimstone
+    originalEffect: "\uCDA9\uC804 \uD6C4 \uC801\uC744 \uAD00\uD1B5\uD558\uB294 \uC9C0\uC18D
+      \uAD11\uC120."
+    adaptation: "\uC644\uC804\uD788 \uCDA9\uC804\uD558\uBA74 \uAD00\uD1B5 \uAD11\uC120\uC744
+      \uBC1C\uC0AC\uD569\uB2C8\uB2E4. \uD55C \uC801\uC5D0\uAC8C \uCD5C\uB300 9\uD68C
+      \uBA85\uC911\uD558\uBA70 \uB2E4\uB978 \uACF5\uACA9 \uD615\uD0DC\uC640 \uD568\uAED8
+      \uBC1C\uC0AC\uB429\uB2C8\uB2E4. \uB2E8\uC810: \uCDA9\uC804\uC774 \uB05D\uB098\uAE30
+      \uC804\uC5D0\uB294 \uC720\uD669\uBD88 \uAD11\uC120\uC774 \uBC1C\uC0AC\uB418\uC9C0
+      \uC54A\uC74C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uB2E4\uB978 \uD615\uD0DC\uB294
+      \uD615\uC81C \uACF5\uACA9\uCCB4\uB85C \uC720\uC9C0."
+    verificationFamily: charge/beam
+  - item: {fileID: 11400000, guid: 6cad01534e39c3647981b0930460aa4e, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Tech X
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Tech_X
+    originalEffect: "\uCDA9\uC804\uB7C9\uC5D0 \uB530\uB77C \uD06C\uAE30\uC640 \uD53C\uD574\uAC00
+      \uB2EC\uB77C\uC9C0\uB294 \uACE0\uB9AC \uAD11\uC120."
+    adaptation: "\uCDA9\uC804\uB7C9\uC5D0 \uB530\uB77C \uBC18\uACBD 0.3~1.5, \uD53C\uD574
+      0.25~1\uBC30\uC778 \uC774\uB3D9 \uACE0\uB9AC\uB97C \uBC1C\uC0AC\uD569\uB2C8\uB2E4.
+      \uACE0\uB9AC \uB458\uB808\uAC00 \uC801\uC744 \uB54C\uB9BD\uB2C8\uB2E4. \uB2E8\uC810:
+      \uB0AE\uC740 \uCDA9\uC804\uC5D0\uC11C\uB294 \uACE0\uB9AC\uAC00 \uC791\uACE0
+      \uD53C\uD574\uAC00 \uB0AE\uC74C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uACE0\uB9AC
+      \uC911\uC2EC\uC740 \uBA85\uC911 \uD310\uC815\uC5D0\uC11C \uC81C\uC678."
+    verificationFamily: charge/ring
+  - item: {fileID: 11400000, guid: c880e9c3bb0477a4fa32f9f86ba9a828, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Mom's Knife
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Moms_Knife
+    originalEffect: "\uB4E4\uACE0 \uC788\uB294 \uB3D9\uC548 \uC811\uCD09 \uD53C\uD574\uB97C
+      \uC8FC\uACE0 \uB358\uC84C\uB2E4 \uB3CC\uC544\uC624\uB294 \uCE7C."
+    adaptation: "\uCDA9\uC804 \uC911 \uCE7C\uC740 \uD53C\uD574 2\uBC30. \uB358\uC9C8
+      \uB54C \uCDA9\uBD84\uD788 \uCDA9\uC804\uD558\uBA74 \uC804\uC9C4 \uD53C\uD574
+      6\uBC30, \uADC0\uD658 \uD53C\uD574 2\uBC30\uC785\uB2C8\uB2E4. \uB2E8\uC810:
+      \uCDA9\uC804\uACFC \uD22C\uCC99\uC744 \uC9C1\uC811 \uC870\uC791\uD574\uC57C
+      \uD568. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uB204\uB974\uAE30\uC640 \uB193\uAE30\uB294
+      \uD55C \uACF5\uACA9 \uB8E8\uD2B8 \uACF5\uC720."
+    verificationFamily: charge/returning-body
+  - item: {fileID: 11400000, guid: 3ef0e47d4f7c59b42a43ce26b2d81918, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Technology
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Technology
+    originalEffect: "\uC989\uC2DC \uC801\uC744 \uAD00\uD1B5\uD558\uB294 \uB808\uC774\uC800."
+    adaptation: "\uAE30\uBCF8 \uD53C\uD574\uB85C \uC9C1\uC120 \uAD00\uD1B5 \uB808\uC774\uC800\uB97C
+      \uBC1C\uC0AC\uD569\uB2C8\uB2E4. \uAE30\uC874 \uACF5\uACA9 \uD615\uD0DC\uB3C4
+      \uD568\uAED8 \uC720\uC9C0\uB429\uB2C8\uB2E4. \uB2E8\uC810: \uC5C6\uC74C. \uC911\uCCA9:
+      1\uAC1C \uD55C\uB3C4. \uB808\uC774\uC800 \uBA85\uC911\uC740 \uBCC4\uB3C4 \uACF5\uACA9
+      \uC2DC\uC791\uC73C\uB85C \uC138\uC9C0 \uC54A\uC74C."
+    verificationFamily: beam
+  - item: {fileID: 11400000, guid: 74a39c85efe4c9046a0042c05e82050f, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Technology 2
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Technology_2
+    originalEffect: "\uC77C\uBC18 \uACF5\uACA9\uACFC \uD568\uAED8 \uC9C0\uC18D\uB418\uB294
+      \uC57D\uD55C \uB808\uC774\uC800."
+    adaptation: "\uC120\uD0DD\uB41C \uACF5\uACA9 \uBAA8\uB4DC\uC5D0\uC11C \uD53C\uD574
+      13%\uC758 \uB808\uC774\uC800\uB97C \uC9C0\uC18D \uBC1C\uC0AC\uD569\uB2C8\uB2E4.
+      \uB2E4\uB978 \uACF5\uACA9 \uC18D\uB3C4\uB294 2/3\uBC30\uAC00 \uB429\uB2C8\uB2E4.
+      \uB2E8\uC810: \uB2E4\uB978 \uACF5\uACA9\uC758 \uACF5\uACA9 \uC18D\uB3C4 1/3
+      \uAC10\uC18C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uD2F1\uC740 OnAttack\uC744
+      \uCD94\uAC00 \uBC1C\uC0DD\uC2DC\uD0A4\uC9C0 \uC54A\uC74C."
+    verificationFamily: secondary-emitter
+  - item: {fileID: 11400000, guid: 677fa6e8b0576f34baaba54284d4ca27, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Monstro's Lung
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Monstro%27s_Lung
+    originalEffect: "\uC644\uC804 \uCDA9\uC804 \uD6C4 \uC5EC\uB7EC \uD0C4\uD658\uC744
+      \uD769\uBFCC\uB9AC\uB294 \uACF5\uACA9."
+    adaptation: "\uC644\uC804 \uCDA9\uC804 \uB4A4 \uAE30\uBCF8 \uBC1C\uC0AC \uC218\uB9C8\uB2E4
+      14\uAC1C \uD0C4\uD658\uC744 60\uB3C4 \uBC94\uC704\uC5D0 \uD769\uBFCC\uB9BD\uB2C8\uB2E4.
+      \uBC1C\uC0AC \uC218\uB294 \uC548\uC804 \uC0C1\uD55C\uC744 \uB530\uB985\uB2C8\uB2E4.
+      \uB2E8\uC810: \uC644\uC804 \uCDA9\uC804\uC774 \uD544\uC694\uD558\uBA70 \uCDA9\uC804
+      \uC2DC\uAC04\uC774 \uC77C\uBC18 \uCDA9\uC804\uC758 4.3\uBC30 \uAE30\uC900.
+      \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uB2E4\uB978 \uCDA9\uC804 \uD615\uD0DC\uC640
+      \uAC19\uC740 \uC785\uB825\uC744 \uACF5\uC720."
+    verificationFamily: charge/emission
+  - item: {fileID: 11400000, guid: 7172a02f1b17872428093d8f366f40d5, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Chocolate Milk
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Chocolate_Milk
+    originalEffect: "\uCDA9\uC804\uB7C9\uC5D0 \uB530\uB77C \uBC1C\uC0AC \uD53C\uD574\uAC00
+      \uB2EC\uB77C\uC9C0\uB294 \uACF5\uACA9."
+    adaptation: "\uCDA9\uC804\uB7C9\uC5D0 \uB530\uB77C \uD53C\uD574\uAC00 0.1~4\uBC30\uAC00
+      \uB429\uB2C8\uB2E4. \uD14C\uD06C\uB180\uB85C\uC9C0 2 \uBCF4\uC870 \uAD11\uC120\uC740
+      \uC774 \uBC30\uC728\uC5D0\uC11C \uC81C\uC678\uB429\uB2C8\uB2E4. \uB2E8\uC810:
+      \uB0AE\uC740 \uCDA9\uC804\uC740 \uD53C\uD574\uAC00 \uAC10\uC18C. \uC911\uCCA9:
+      1\uAC1C \uD55C\uB3C4. \uC6B0\uC720 \uACC4\uC5F4 \uC790\uB3D9\uD654\uC640 \uD568\uAED8
+      \uBCF4\uC720 \uAC00\uB2A5."
+    verificationFamily: charge/factors
+  - item: {fileID: 11400000, guid: 3e3a0213f6831aa4da70fd974fd51c3f, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Soy Milk
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Soy_Milk
+    originalEffect: "\uBE60\uB974\uAC8C \uBC1C\uC0AC\uD558\uC9C0\uB9CC \uAC1C\uBCC4
+      \uD53C\uD574\uC640 \uBC00\uCE58\uAE30\uAC00 \uC57D\uD55C \uACF5\uACA9."
+    adaptation: "\uD53C\uD574 0.2\uBC30, \uACF5\uACA9 \uC18D\uB3C4 5.5\uBC30, \uBC00\uCE58\uAE30
+      0.2\uBC30. \uCDA9\uC804 \uD615\uD0DC\uB3C4 \uC790\uB3D9 \uBC1C\uC0AC\uD558\uBA70
+      \uCD08\uB2F9 \uCD5C\uB300 30\uD68C\uC785\uB2C8\uB2E4. \uB2E8\uC810: \uBC1C\uB2F9
+      \uD53C\uD574 80%, \uBC00\uCE58\uAE30 80% \uAC10\uC18C. \uC911\uCCA9: 1\uAC1C
+      \uD55C\uB3C4. \uC544\uBAAC\uB4DC \uC6B0\uC720\uC640 \uD568\uAED8 \uC788\uC73C\uBA74
+      \uC544\uBAAC\uB4DC \uC6B0\uC720 \uC218\uCE58 \uC6B0\uC120."
+    verificationFamily: trigger/factors
+  - item: {fileID: 11400000, guid: f1b19084c8f34694da349c79391484c9, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Almond Milk
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Almond_Milk
+    originalEffect: "\uB2E4\uC591\uD55C \uADA4\uB3C4\uB85C \uBE60\uB974\uAC8C \uBC1C\uC0AC\uD558\uB294
+      \uC6B0\uC720 \uD6A8\uACFC."
+    adaptation: "\uD53C\uD574 0.3\uBC30, \uACF5\uACA9 \uC18D\uB3C4 4\uBC30, \uBC00\uCE58\uAE30
+      0.2\uBC30. \uC790\uB3D9 \uBC1C\uC0AC \uD0C4\uD658\uC774 \uC5EC\uC12F \uADA4\uB3C4
+      \uC720\uD615\uC744 \uC0AC\uC6A9\uD558\uBA70 \uCD08\uB2F9 \uCD5C\uB300 30\uD68C\uC785\uB2C8\uB2E4.
+      \uB2E8\uC810: \uBC1C\uB2F9 \uD53C\uD574 70%, \uBC00\uCE58\uAE30 80% \uAC10\uC18C.
+      \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uB450\uC720 \uC218\uCE58\uC640 \uACF1\uD558\uC9C0
+      \uC54A\uC74C."
+    verificationFamily: trigger/trajectory
+  - item: {fileID: 11400000, guid: 5d10034a10bb77d48b13a760de9d15a4, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: C Section
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/C_Section
+    originalEffect: "\uC801\uC744 \uCD94\uC801\uD558\uBA70 \uBAB8\uC18D\uC5D0\uC11C
+      \uBC18\uBCF5 \uD53C\uD574\uB97C \uC8FC\uB294 \uBC1C\uC0AC\uCCB4."
+    adaptation: "\uC790\uB3D9 \uCDA9\uC804 \uB4A4 \uC801\uC744 \uCD94\uC801\uD558\uB294
+      \uD0DC\uC544\uB97C \uBC1C\uC0AC\uD569\uB2C8\uB2E4. \uD53C\uD574\uB294 0.75\uBC30\uC774\uBA70
+      \uC801\uACFC \uACB9\uCE58\uB294 \uB3D9\uC548 \uC57D 0.267\uCD08\uB9C8\uB2E4
+      \uBA85\uC911\uD569\uB2C8\uB2E4. \uB2E8\uC810: \uBC1C\uC0AC \uC804 \uC790\uB3D9
+      \uCDA9\uC804 \uB300\uAE30. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uAE30\uBCF8
+      \uACF5\uACA9\xB7\uB2E4\uB978 \uD615\uD0DC\uC640 \uD55C \uB8E8\uD2B8 \uACF5\uC720."
+    verificationFamily: homing/repeat-hit
+  - item: {fileID: 11400000, guid: e887514fbcd334e4ca18279e635ebd70, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Ipecac
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Ipecac
+    originalEffect: "\uB3C5\uC744 \uB0A8\uAE30\uB294 \uD3ED\uBC1C\uC131 \uD3EC\uBB3C\uC120
+      \uACF5\uACA9."
+    adaptation: "\uD53C\uD574\uC5D0 +40\uC744 \uB354\uD55C \uD3ED\uBC1C \uD3EC\uBB3C\uC120\uC744
+      \uCD94\uAC00\uD569\uB2C8\uB2E4. \uD3ED\uBC1C\uC740 \uB3C5\uC744 \uB0A8\uAE30\uBA70
+      \uC790\uC2E0\uB3C4 \uBC18\uACBD \uC548\uC5D0\uC11C \uD53C\uD574 6\uC744 \uBC1B\uC2B5\uB2C8\uB2E4.
+      \uB2E8\uC810: \uACF5\uACA9 \uC18D\uB3C4 1/3\uBC30, \uD0C4\uC18D 0.8\uBC30\uC640
+      \uD3ED\uBC1C \uC790\uD574 6. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uD3ED\uBC1C
+      \uBA74\uC5ED\xB7\uD68C\uBCF5 \uBCC0\uD658\uC740 \uD604\uC7AC \uBC29\uC5B4 \uC0C1\uD0DC\uB85C
+      \uD310\uC815."
+    verificationFamily: arc/explosion/status
+  - item: {fileID: 11400000, guid: d32192f0e23820346ba8a69fa84454e8, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Godhead
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Godhead
+    originalEffect: "\uC720\uB3C4 \uD0C4\uD658\uACFC \uC8FC\uBCC0 \uC9C0\uC18D \uD53C\uD574."
+    adaptation: "\uACF5\uACA9\uB825 +0.5\uC640 \uC720\uB3C4\uB97C \uC5BB\uC2B5\uB2C8\uB2E4.
+      \uD0C4\uD658 \uC8FC\uC704 \uC801\uC5D0\uAC8C 0.1\uCD08 \uAC04\uACA9\uC73C\uB85C
+      \uACE0\uC815 \uD53C\uD574 2\uB97C \uC90D\uB2C8\uB2E4. \uB2E8\uC810: \uACF5\uACA9
+      \uC18D\uB3C4 10%, \uD0C4\uC18D 30% \uAC10\uC18C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4.
+      \uC624\uB77C \uACE0\uC815 \uD53C\uD574\uB294 \uCE58\uBA85\uD0C0\uB97C \uB2E4\uC2DC
+      \uAD74\uB9AC\uC9C0 \uC54A\uC74C."
+    verificationFamily: homing/aura
+  - item: {fileID: 11400000, guid: e9199bd0577f96a4a92d5f220511f7dd, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: The Parasite
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/The_Parasite
+    originalEffect: "\uBD80\uB52A\uD78C \uD0C4\uD658\uC774 \uB450 \uBC29\uD5A5\uC73C\uB85C
+      \uBD84\uC5F4\uD558\uB294 \uD6A8\uACFC."
+    adaptation: "\uCDA9\uB3CC \uC2DC \uC218\uC9C1 \uB450 \uBC29\uD5A5\uC73C\uB85C
+      \uD53C\uD574 \uC808\uBC18\uC758 \uD0C4\uD658\uC774 \uAC08\uB77C\uC9D1\uB2C8\uB2E4.
+      \uC790\uC2DD\uC740 \uBD80\uBAA8\uC758 \uB0A8\uC740 \uC0AC\uAC70\uB9AC\uC640
+      \uC218\uBA85\uC758 \uC808\uBC18\uC744 \uC0AC\uC6A9\uD569\uB2C8\uB2E4. \uB2E8\uC810:
+      \uBD84\uC5F4 \uD0C4\uD658\uC758 \uD53C\uD574\xB7\uB0A8\uC740 \uC0AC\uAC70\uB9AC\xB7\uB0A8\uC740
+      \uC218\uBA85 \uAC10\uC18C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uC7AC\uBD84\uC5F4\uC740
+      \uAC19\uC740 \uB8E8\uD2B8\uC758 \uAE4A\uC774\xB7\uC608\uC0B0 \uC0C1\uD55C \uACF5\uC720."
+    verificationFamily: split
+  - item: {fileID: 11400000, guid: 32eaa3902818d674eb48218524b0fe70, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Haemolacria
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Haemolacria
+    originalEffect: "\uD070 \uD3EC\uBB3C\uC120 \uD0C4\uD658\uC774 \uC5EC\uB7EC \uC791\uC740
+      \uD0C4\uD658\uC73C\uB85C \uD130\uC9C0\uB294 \uD6A8\uACFC."
+    adaptation: "\uACF5\uACA9\uB825 +1, \uD53C\uD574 1.5\uBC30, \uACF5\uACA9 \uC18D\uB3C4
+      0.4\uBC30. \uCDA9\uB3CC\xB7\uC218\uBA85 \uC885\uB8CC \uB54C 6~11\uAC1C \uD0C4\uD658\uC73C\uB85C
+      \uAC08\uB77C\uC9D1\uB2C8\uB2E4. \uB2E8\uC810: \uACF5\uACA9 \uC18D\uB3C4 60%
+      \uAC10\uC18C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uCDE8\uC18C\uB294 \uBD84\uC5F4\uC744
+      \uBC1C\uC0DD\uC2DC\uD0A4\uC9C0 \uC54A\uC74C."
+    verificationFamily: arc/split
+  - item: {fileID: 11400000, guid: 9ae83ca91aa148247a70f359bf149b40, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Dr. Fetus
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Dr._Fetus
+    originalEffect: "\uBC1C\uC0AC \uD6C4 \uC77C\uC815 \uC2DC\uAC04\uC774 \uC9C0\uB098
+      \uD3ED\uBC1C\uD558\uB294 \uD3ED\uD0C4 \uACF5\uACA9."
+    adaptation: "1\uCD08 \uB4A4 \uD3ED\uBC1C\uD558\uB294 \uD3ED\uD0C4\uC744 \uCD94\uAC00\uD569\uB2C8\uB2E4.
+      \uD53C\uD574 D\uAC00 6 \uC774\uD558\uBA74 10D, \uCD08\uACFC\uBA74 5D+30\uC785\uB2C8\uB2E4.
+      \uC790\uC2E0\uB3C4 \uBC18\uACBD \uC548\uC5D0\uC11C \uD53C\uD574 6\uC744 \uBC1B\uC2B5\uB2C8\uB2E4.
+      \uB2E8\uC810: \uACF5\uACA9 \uC18D\uB3C4 60% \uAC10\uC18C\uC640 \uD3ED\uBC1C
+      \uC790\uD574 6. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uD3ED\uBC1C \uC2E4\uD589
+      \uACF5\uAC04\uC740 \uBCF5\uC81C\uBCF4\uB2E4 \uBA3C\uC800 \uC608\uC57D."
+    verificationFamily: bomb/explosion
+  - item: {fileID: 11400000, guid: dfa2447bc829d6d4a925fb94ad0b7139, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Epic Fetus
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Epic_Fetus
+    originalEffect: "\uC870\uC900 \uC704\uCE58\uB97C \uC9C0\uC5F0 \uD3ED\uACA9\uD558\uB294
+      \uACF5\uACA9."
+    adaptation: "\uBC1C\uC0AC \uB54C \uB9C8\uC6B0\uC2A4\uB85C \uAC00\uB9AC\uD0A8
+      \uC704\uCE58\uC5D0 1.5\uCD08 \uB4A4 \uD53C\uD574 20\uBC30\uC758 \uD3ED\uACA9\uC744
+      \uAC00\uD569\uB2C8\uB2E4. \uC790\uC2E0\uB3C4 \uD3ED\uBC1C \uBC18\uACBD \uC548\uC5D0\uC11C
+      \uD53C\uD574 12\uB97C \uBC1B\uC2B5\uB2C8\uB2E4. \uB2E8\uC810: \uD3ED\uACA9
+      \uC9C0\uC5F0\uACFC \uD3ED\uBC1C \uC790\uD574 12. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4.
+      \uCDE8\uC18C\xB7\uBD80\uD65C\xB7\uBAA8\uB4DC \uBCC0\uACBD\uC740 \uB300\uAE30
+      \uD3ED\uACA9\uC744 \uC81C\uAC70."
+    verificationFamily: airstrike
+  - item: {fileID: 11400000, guid: 426a3e2ba2fa24140b52606ffd74f9ee, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Cricket's Body
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Cricket%27s_Body
+    originalEffect: "\uD0C4\uD658 \uC885\uB8CC \uC2DC \uB124 \uAC08\uB798 \uD0C4\uD658\uC744
+      \uB0A8\uAE30\uB294 \uD6A8\uACFC."
+    adaptation: "\uD0C4\uD658 \uCDA9\uB3CC\xB7\uC790\uC5F0 \uC885\uB8CC \uB54C \uD53C\uD574
+      \uC808\uBC18\uC758 \uD0C4\uD658 4\uAC1C\uAC00 \uD37C\uC9D1\uB2C8\uB2E4. \uCDE8\uC18C\uB41C
+      \uACF5\uACA9\uC740 \uD130\uC9C0\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uB2E8\uC810:
+      \uBD84\uC5F4 \uD0C4\uD658\uC758 \uD53C\uD574\uC640 \uD06C\uAE30 \uAC10\uC18C.
+      \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uC790\uC2DD\uC740 \uAC19\uC740 \uC885\uB8CC
+      \uBD84\uC5F4\uC744 \uB2E4\uC2DC \uBC18\uBCF5\uD558\uC9C0 \uC54A\uC74C."
+    verificationFamily: split
+  - item: {fileID: 11400000, guid: b1d3fbc742761e145993109df5bc8cd3, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Rubber Cement
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Rubber_Cement
+    originalEffect: "\uD0C4\uD658\uC774 \uBCBD\uACFC \uC801\uC5D0\uAC8C \uD295\uAE30\uB294
+      \uD6A8\uACFC."
+    adaptation: "\uD0C4\uD658\uC774 \uBCBD\uC5D0\uC11C \uBC18\uC0AC\uB418\uACE0 \uC801\uACFC
+      \uBD80\uB52A\uD788\uBA74 \uBC29\uD5A5\uC744 \uBC14\uAFB8\uC5B4 \uACC4\uC18D
+      \uC774\uB3D9\uD569\uB2C8\uB2E4. \uB2E8\uC810: \uD295\uAE34 \uBC29\uD5A5\uC740
+      \uCD08\uAE30 \uC870\uC900 \uBC29\uD5A5\uACFC \uB2EC\uB77C\uC9C8 \uC218 \uC788\uC74C.
+      \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uACF5\uAC04 \uC21C\uD658\uACFC \uC870\uD569\uD558\uBA74
+      \uCDA9\uB3CC \uBC18\uC0AC \uC6B0\uC120."
+    verificationFamily: bounce
+  - item: {fileID: 11400000, guid: af28c124608f9eb4eb54b90fc8dcdfcf, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Jacob's Ladder
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Jacob%27s_Ladder
+    originalEffect: "\uBA85\uC911 \uC9C0\uC810\uC5D0\uC11C \uC8FC\uBCC0 \uC801\uC5D0\uAC8C
+      \uC804\uAE30\uAC00 \uD37C\uC9C0\uB294 \uD6A8\uACFC."
+    adaptation: "\uBA85\uC911\uD55C \uC801 \uADFC\uCC98\uB85C \uD53C\uD574 \uC808\uBC18\uC758
+      \uC804\uAE30 4\uAC1C\uB97C \uC5F0\uACB0\uD569\uB2C8\uB2E4. \uCD5C\uCD08 \uB300\uC0C1\uC740
+      \uCCAB \uC5F0\uACB0\uC5D0\uC11C \uC81C\uC678\uB429\uB2C8\uB2E4. \uB2E8\uC810:
+      \uC5C6\uC74C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uC804\uAE30\uB294 \uB2E4\uC2DC
+      \uAC19\uC740 \uC5F0\uC1C4\uB97C \uBC1C\uB3D9\uD558\uC9C0 \uC54A\uC74C."
+    verificationFamily: chain
+  - item: {fileID: 11400000, guid: c864b07587550db4e8f0eec9a0d5b4df, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Continuum
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Continuum
+    originalEffect: "\uACBD\uACC4\uB97C \uD1B5\uACFC\uD55C \uD0C4\uD658\uC774 \uBC18\uB300\uD3B8\uC73C\uB85C
+      \uC774\uC5B4\uC9C0\uB294 \uD6A8\uACFC."
+    adaptation: "\uC0AC\uAC70\uB9AC +3. \uD0C4\uD658\uC774 \uBC29 \uACBD\uACC4\uB97C
+      \uB118\uC73C\uBA74 \uBC18\uB300\uCABD\uC5D0\uC11C \uC774\uC5B4\uC9D1\uB2C8\uB2E4.
+      \uACBD\uACC4 \uC774\uB3D9 \uAC70\uB9AC\uB294 \uD53C\uD574\uC6A9 \uC774\uB3D9
+      \uAC70\uB9AC\uC5D0 \uB354\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uB2E8\uC810:
+      \uC5C6\uC74C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uBC18\uC0AC\uC640 \uC870\uD569\uD558\uBA74
+      \uBC18\uC0AC\uAC00 \uC6B0\uC120."
+    verificationFamily: wrap
+  - item: {fileID: 11400000, guid: e36edbb1ec023664abee57d02b5c9084, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Holy Mantle
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Holy_Mantle
+    originalEffect: "\uC804\uD22C \uAD6C\uAC04\uB9C8\uB2E4 \uCCAB \uC720\uD6A8 \uD53C\uD574\uB97C
+      \uB9C9\uB294 \uBCF4\uD638\uB9C9."
+    adaptation: "\uC804\uD22C \uAD6C\uAC04\uB9C8\uB2E4 \uC591\uC218\uB85C \uB0A8\uC740
+      \uCCAB \uD53C\uD574 1\uD68C\uB97C \uB9C9\uC2B5\uB2C8\uB2E4. \uBA74\uC5ED\uC73C\uB85C
+      \uB9C9\uD78C \uD53C\uD574\uB294 \uBCF4\uD638\uB9C9\uC744 \uC18C\uBAA8\uD558\uC9C0
+      \uC54A\uC2B5\uB2C8\uB2E4. \uB2E8\uC810: \uC18C\uBAA8 \uD6C4 \uB2E4\uC74C \uC804\uD22C
+      \uAD6C\uAC04\uAE4C\uC9C0 \uC7AC\uC0DD\uC131\uB418\uC9C0 \uC54A\uC74C. \uC911\uCCA9:
+      1\uAC1C \uD55C\uB3C4. \uC7AC\uD65C\uC131\uD654\uB85C \uC18C\uBAA8 \uC0C1\uD0DC\uB97C
+      \uCD08\uAE30\uD654\uD558\uC9C0 \uC54A\uC74C."
+    verificationFamily: damage-filter
+  - item: {fileID: 11400000, guid: 1af6169d1a3194d4982eac4c8973336a, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: The Wafer
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/The_Wafer
+    originalEffect: "\uD55C \uBC88\uC5D0 \uBC1B\uB294 \uD53C\uD574\uC758 \uC0C1\uD55C\uC744
+      \uB0AE\uCD94\uB294 \uD6A8\uACFC."
+    adaptation: "\uD55C \uD53C\uD574 \uC694\uCCAD\uC758 \uCD5C\uC885 \uD53C\uD574\uB97C
+      \uCD5C\uB300 6\uC73C\uB85C \uC81C\uD55C\uD569\uB2C8\uB2E4. \uB2E8\uC810: \uC5C6\uC74C.
+      \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uAC10\uC18C\xB7\uC0C1\uD55C \uC774\uD6C4\uC5D0
+      \uB9DD\uD1A0\uC640 \uBCF4\uD638 \uCCB4\uB825 \uC801\uC6A9."
+    verificationFamily: damage-filter
+  - item: {fileID: 11400000, guid: 8c67f336ac94be94db8998fe5b7c24ec, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Pyromaniac
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Pyromaniac
+    originalEffect: "\uD3ED\uBC1C \uD53C\uD574\uB97C \uD68C\uBCF5\uC73C\uB85C \uBC14\uAFB8\uB294
+      \uD6A8\uACFC."
+    adaptation: "\uD3ED\uBC1C \uD53C\uD574\uB97C \uB9C9\uACE0 \uAC19\uC740 \uD3ED\uBC1C\uB9C8\uB2E4
+      \uCCB4\uB825 6\uC744 \uD55C \uBC88 \uD68C\uBCF5\uD569\uB2C8\uB2E4. \uC9C0\uBA74
+      \uD654\uC5FC \uD53C\uD574\uC5D0\uB3C4 \uBA74\uC5ED\uC785\uB2C8\uB2E4. \uB2E8\uC810:
+      \uC5C6\uC74C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uB3D9\uC77C ExplosionId\uB294
+      \uC911\uBCF5 \uD68C\uBCF5\uD558\uC9C0 \uC54A\uC74C."
+    verificationFamily: damage-conversion
+  - item: {fileID: 11400000, guid: 507a028bc06d19f48b8c4c6a5d9479e7, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Host Hat
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Host_Hat
+    originalEffect: "\uD3ED\uBC1C\uACFC \uB099\uD558\uD0C4 \uBC29\uC5B4 \uBC0F \uD0C4\uD658
+      \uBC18\uACA9."
+    adaptation: "\uD3ED\uBC1C\xB7\uB099\uD558\uD0C4\uC5D0 \uBA74\uC5ED\uC785\uB2C8\uB2E4.
+      \uC77C\uBC18 \uC801 \uD0C4\uD658\uC744 20% \uD655\uB960\uB85C \uB9C9\uACE0
+      \uAE30\uBCF8 \uD53C\uD574\uC758 \uBC18\uACA9\uD0C4 3\uBC1C\uC744 \uBC1C\uC0AC\uD569\uB2C8\uB2E4.
+      \uB2E8\uC810: \uB808\uC774\uC800\uC640 \uC811\uCD09 \uD53C\uD574\uB294 \uD655\uB960
+      \uBC29\uC5B4 \uB300\uC0C1\uC5D0\uC11C \uC81C\uC678. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4.
+      \uC778\uD37C\uBBF8 \uBC29\uC5B4 \uC131\uACF5 \uC2DC \uBC18\uACA9 \uD655\uB960\uC744
+      \uB2E4\uC2DC \uAD74\uB9AC\uC9C0 \uC54A\uC74C."
+    verificationFamily: damage-filter/counter
+  - item: {fileID: 11400000, guid: b9202e690ab0f494099680c8d0757b9d, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Infamy
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Infamy
+    originalEffect: "\uC77C\uBC18 \uC801 \uD0C4\uD658\uC744 \uD655\uB960\uB85C \uB9C9\uB294
+      \uD6A8\uACFC."
+    adaptation: "\uC77C\uBC18 \uC801 \uD0C4\uD658\uC744 50% \uD655\uB960\uB85C \uB9C9\uC2B5\uB2C8\uB2E4.
+      \uC811\uCD09\xB7\uD3ED\uBC1C\xB7\uB808\uC774\uC800\xB7\uB099\uD558\uD0C4\uC5D0\uB294
+      \uC801\uC6A9\uB418\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uB2E8\uC810: \uC77C\uBC18
+      \uD0C4\uD658\uB9CC \uBC29\uC5B4\uD558\uBA70 \uC2E4\uD328\uD560 \uC218 \uC788\uC74C.
+      \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uAE30\uC0DD \uBAA8\uC790\uC758 \uD655\uB960
+      \uBC29\uC5B4\uBCF4\uB2E4 \uBA3C\uC800 \uD310\uC815."
+    verificationFamily: damage-filter
+  - item: {fileID: 11400000, guid: 2c77b4c09ae104b408baec9b8d6c914e, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Stop Watch
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Stopwatch
+    originalEffect: "\uC801\uACFC \uD0C4\uD658\uC744 \uB290\uB9AC\uAC8C \uB9CC\uB4DC\uB294
+      \uD6A8\uACFC."
+    adaptation: "\uC801 \uC774\uB3D9\xB7\uACF5\uACA9 \uC2DC\uAC04\uACFC \uC801\xB7\uD50C\uB808\uC774\uC5B4
+      \uC774\uB3D9 \uD0C4\uD658 \uC2DC\uAC04\uC744 0.8\uBC30\uB85C \uB0AE\uCDA5\uB2C8\uB2E4.
+      \uC774\uB3D9 \uC18D\uB3C4 +0.3\uC744 \uC5BB\uC2B5\uB2C8\uB2E4. \uB2E8\uC810:
+      \uC790\uC2E0\uC758 \uC774\uB3D9 \uD0C4\uD658\uB3C4 20% \uB290\uB824\uC9D0.
+      \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uC804\uC5ED \uC2DC\uAC04 \uBC30\uC728\uC744
+      \uBC14\uAFB8\uC9C0 \uC54A\uC74C."
+    verificationFamily: time-factors
+  - item: {fileID: 11400000, guid: 2fd6fb5be4dbeac4ab5c3c12ef4aa859, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Gnawed Leaf
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Gnawed_Leaf
+    originalEffect: "\uAC00\uB9CC\uD788 \uC788\uC73C\uBA74 \uBB34\uC801 \uC0C1\uD0DC\uAC00
+      \uB418\uB294 \uD6A8\uACFC."
+    adaptation: "1\uCD08 \uB3D9\uC548 \uC6C0\uC9C1\uC774\uC9C0 \uC54A\uC73C\uBA74
+      \uC11D\uC0C1\uC774 \uB418\uC5B4 \uD53C\uD574\uB97C \uB9C9\uACE0 \uBCF8\uCCB4
+      \uACF5\uACA9\xB7\uC815\uD654\uB97C \uBA48\uCDA5\uB2C8\uB2E4. \uC720\uD6A8 \uCDA9\uC804
+      \uC2DC\uC791\uC774\uB098 \uC774\uB3D9\uC73C\uB85C \uAE68\uC5B4\uB0A9\uB2C8\uB2E4.
+      \uB2E8\uC810: \uC11D\uC0C1 \uB3D9\uC548 \uBCF8\uCCB4 \uACF5\uACA9\uACFC \uC815\uD654\uAC00
+      \uC911\uB2E8\uB428. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uC2E4\uC81C \uCDA9\uC804
+      \uC720\uC9C0 \uC911\uC5D0\uB294 \uC11D\uC0C1\uC774 \uB418\uC9C0 \uC54A\uC74C."
+    verificationFamily: passive-state
+  - item: {fileID: 11400000, guid: 18021f99bb4aedf46941d7405c31cdbe, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Dead Cat
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Dead_Cat
+    originalEffect: "\uCCB4\uB825 \uD55C\uB3C4\uB97C \uD06C\uAC8C \uB0AE\uCD94\uACE0
+      \uC5EC\uB7EC \uBC88 \uBD80\uD65C\uD558\uB294 \uD6A8\uACFC."
+    adaptation: "\uD68D\uB4DD \uC2DC \uCD5C\uB300 \uCCB4\uB825\uC744 12\uB85C \uB9DE\uCD94\uACE0
+      9\uD68C \uBD80\uD65C\uC744 \uC5BB\uC2B5\uB2C8\uB2E4. \uBD80\uD65C\uD560 \uB54C
+      \uCD5C\uB300\xB7\uD604\uC7AC \uCCB4\uB825\uC740 12\uAC00 \uB418\uBA70 \uB300\uAE30
+      \uACF5\uACA9\uC774 \uCDE8\uC18C\uB429\uB2C8\uB2E4. \uB2E8\uC810: \uCD5C\uB300
+      \uCCB4\uB825\uC774 12\uB85C \uC904\uBA70 \uD604\uC7AC \uCCB4\uB825 \uC190\uC2E4\uB3C4
+      \uBCF5\uAD6C\uB418\uC9C0 \uC54A\uC74C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4.
+      \uC81C\uAC70 \uC2DC \uBBF8\uC0AC\uC6A9 \uBAA9\uC228 \uD68C\uC218; \uC18C\uBAA8
+      \uBAA9\uC228\xB7\uD68C\uBCF5 \uD658\uAE09 \uC5C6\uC74C."
+    verificationFamily: grants/revive
+  - item: {fileID: 11400000, guid: 905e6c4209a2c884ebded2d1a9668361, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Bloody Lust
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Bloody_Lust
+    originalEffect: "\uD53C\uD574\uB97C \uBC1B\uC740 \uAD6C\uAC04 \uB3D9\uC548 \uACF5\uACA9\uB825\uC774
+      \uB204\uC801\uB418\uB294 \uD6A8\uACFC."
+    adaptation: "\uD53C\uD574\uB97C \uBC1B\uC744 \uB54C \uACF5\uACA9\uB825\uC774
+      \uCC28\uB840\uB85C +0.5/+0.7/+0.9/+1.1/+1.3/+1.5 \uC99D\uAC00\uD569\uB2C8\uB2E4.
+      \uD569\uACC4 \uCD5C\uB300 +6\uC774\uBA70 \uB2E4\uC74C \uCE35\uC5D0\uC11C \uCD08\uAE30\uD654\uB429\uB2C8\uB2E4.
+      \uB2E8\uC810: \uBCF4\uB108\uC2A4\uB294 \uAD6C\uAC04\uC774 \uBC14\uB00C\uBA74
+      \uC0AC\uB77C\uC9D0. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uB9C9\uD78C \uD53C\uD574\uB294
+      \uB204\uC801\uD558\uC9C0 \uC54A\uACE0 \uBCF4\uD638 \uCCB4\uB825 \uD53C\uD574\uB294
+      \uB204\uC801."
+    verificationFamily: damage-signal/growth
+  - item: {fileID: 11400000, guid: a5f3ef0ab37e3074ba31621514c03307, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Psy Fly
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Psy_Fly
+    originalEffect: "\uC801 \uD0C4\uD658\uC744 \uAC00\uB85C\uCC44\uB294 \uBC29\uC5B4
+      \uC18C\uD658\uC218."
+    adaptation: "\uBC18\uACBD 2.5\uC758 \uC801 \uD0C4\uD658\uC744 \uCD94\uC801\uD574
+      \uAC00\uB85C\uCC55\uB2C8\uB2E4. 5\uD68C \uC694\uACA9 \uB4A4 3\uCD08 \uB3D9\uC548
+      \uCD94\uC801\uB9CC \uBA48\uCD94\uBA70 \uC811\uCD09\uD55C \uD0C4\uC740 \uACC4\uC18D
+      \uC81C\uAC70\uD569\uB2C8\uB2E4. \uC811\uCD09 \uD53C\uD574\uB294 1\uC785\uB2C8\uB2E4.
+      \uB2E8\uC810: \uC694\uACA9 \uB4A4 \uCD94\uC801 \uC7AC\uC0AC\uC6A9 \uB300\uAE30.
+      \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uAC15\uD654\uB294 \uC811\uCD09 \uD53C\uD574\uC5D0\uB9CC
+      \uC801\uC6A9."
+    verificationFamily: companion/intercept
+  - item: {fileID: 11400000, guid: 37308423fb6044e43af98c436d7b31d7, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Infestation 2
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Infestation_2
+    originalEffect: "\uCC98\uCE58\uD55C \uC801\uC5D0\uC11C \uACF5\uACA9\uC6A9 \uAC70\uBBF8\uB97C
+      \uC18C\uD658\uD558\uB294 \uD6A8\uACFC."
+    adaptation: "\uCC98\uCE58 \uB54C \uD53C\uD574 3\uBC30\uC758 \uC811\uCD09 \uACF5\uACA9
+      \uAC70\uBBF8\uB97C \uB9CC\uB4ED\uB2C8\uB2E4. \uAC70\uBBF8\uB294 1\uD68C \uACF5\uACA9\uD558\uAC70\uB098
+      10\uCD08 \uB4A4 \uC0AC\uB77C\uC9C0\uBA70 \uCD5C\uB300 16\uB9C8\uB9AC\uC785\uB2C8\uB2E4.
+      \uB2E8\uC810: \uC5C6\uC74C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uAC70\uBBF8
+      \uCC98\uCE58 \uC5F0\uC1C4\uB3C4 \uC6D0\uB798 \uB8E8\uD2B8\uC758 \uAE4A\uC774\xB7\uC608\uC0B0
+      \uACF5\uC720."
+    verificationFamily: companion
+  - item: {fileID: 11400000, guid: c764d79e28e1a834c9221ab6c5d96308, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Fruit Cake
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Fruitcake
+    originalEffect: "\uBC1C\uC0AC\uB9C8\uB2E4 \uC784\uC2DC \uACF5\uACA9 \uD6A8\uACFC\uAC00
+      \uB2EC\uB77C\uC9C0\uB294 \uD6A8\uACFC."
+    adaptation: "\uC720\uB3C4\xB7\uAD00\uD1B5\xB7\uBC18\uC0AC\xB7\uBD84\uC5F4\xB7\uC5F0\uC1C4\xB7\uB3C5\xB7\uD654\uC0C1\xB7\uD3ED\uBC1C
+      \uC911 \uD558\uB098\uB97C \uD0C4\uD658\uB9C8\uB2E4 \uC801\uC6A9\uD569\uB2C8\uB2E4.
+      \uD3ED\uBC1C\uC740 \uC790\uC2E0\uC5D0\uAC8C\uB3C4 \uD53C\uD574 6\uC744 \uC90D\uB2C8\uB2E4.
+      \uB2E8\uC810: \uC608\uCE21\uD558\uAE30 \uC5B4\uB824\uC6B4 \uBC1C\uC0AC \uD6A8\uACFC\uC640
+      \uD3ED\uBC1C \uC790\uD574 6. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uC784\uC2DC
+      \uD6A8\uACFC\uB294 \uBCF4\uC720 \uC544\uC774\uD15C \uBAA9\uB85D\uC744 \uBCC0\uACBD\uD558\uC9C0
+      \uC54A\uC74C."
+    verificationFamily: shot-effects
+  - item: {fileID: 11400000, guid: d8c462c861174934ca768f9e9f456e13, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Incubus
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Incubus
+    originalEffect: "\uD50C\uB808\uC774\uC5B4 \uACF5\uACA9\uC744 \uD568\uAED8 \uBC1C\uC0AC\uD558\uB294
+      \uC18C\uD658\uC218."
+    adaptation: "\uD50C\uB808\uC774\uC5B4\uAC00 \uC2B9\uC778\uD55C \uBC1C\uC0AC \uBB36\uC74C\uC744
+      \uD53C\uD574 0.75\uBC30\uB85C \uD55C \uBC88 \uBCF5\uC81C\uD569\uB2C8\uB2E4.
+      \uD0C4\uD658 \uC218\uC640 \uACF5\uACA9 \uD615\uD0DC\uB97C \uB2E4\uC2DC \uACC4\uC0B0\uD558\uC9C0
+      \uC54A\uC2B5\uB2C8\uB2E4. \uB2E8\uC810: \uC5C6\uC74C. \uC911\uCCA9: 1\uAC1C
+      \uD55C\uB3C4. \uD2B8\uC704\uC2A4\uD2F0\uB4DC \uD398\uC5B4\uC640 \uAC19\uC740
+      \uB2E8\uACC4 \uBCF5\uC81C\uB97C \uADF8\uB8F9 \uC81C\uCD9C."
+    verificationFamily: companion/emitter
+  - item: {fileID: 11400000, guid: b50497f0b1e161841bfabfc64dba35d0, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Twisted Pair
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Twisted_Pair
+    originalEffect: "\uC591\uC606\uC5D0\uC11C \uACF5\uACA9\uC744 \uBCF5\uC81C\uD558\uB294
+      \uB450 \uC18C\uD658\uC218."
+    adaptation: "\uB450 \uC18C\uD658\uC218\uAC00 \uAC01\uAC01 \uC2B9\uC778\uB41C
+      \uBC1C\uC0AC \uBB36\uC74C\uC744 \uD53C\uD574 0.375\uBC30\uB85C \uBCF5\uC81C\uD569\uB2C8\uB2E4.
+      \uB2E8\uC810: \uC5C6\uC74C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uC778\uD050\uBC84\uC2A4\uC640
+      \uACF5\uC720 \uC608\uC0B0\xB7\uACF5\uD3C9\uD55C \uADF8\uB8F9 \uBC30\uC815 \uC801\uC6A9."
+    verificationFamily: companion/emitter
+  - item: {fileID: 11400000, guid: 4e310e8d51b94934ba93d0bdd32b678a, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Succubus
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Succubus
+    originalEffect: "\uC6C0\uC9C1\uC774\uB294 \uD53C\uD574 \uC624\uB77C\uC640 \uC8FC\uBCC0
+      \uACF5\uACA9\uB825 \uC99D\uAC00."
+    adaptation: "\uBC18\uACBD 1.5\uC758 \uC624\uB77C\uAC00 0.25\uCD08\uB9C8\uB2E4
+      \uACE0\uC815 \uD53C\uD574 2.5\uB97C \uC90D\uB2C8\uB2E4. \uC624\uB77C \uC548\uC758
+      \uBCF8\uCCB4 \uBC1C\uC0AC \uD53C\uD574\uB294 1.5\uBC30\uAC00 \uB429\uB2C8\uB2E4.
+      \uB2E8\uC810: \uC5C6\uC74C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. BFFS\uB294
+      \uC624\uB77C \uBC18\uACBD\uC744 2\uB85C \uB113\uD788\uBA70 \uACE0\uC815 \uD53C\uD574
+      \uBC30\uC728\uACFC \uBD84\uB9AC."
+    verificationFamily: companion/aura
+  - item: {fileID: 11400000, guid: f0f9a151f6c53b84883ecc89fb86b780, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: BFFS!
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/BFFS
+    originalEffect: "\uC18C\uD658\uC218\uC758 \uACF5\uACA9\uACFC \uC77C\uBD80 \uBC94\uC704\uB97C
+      \uAC15\uD654\uD558\uB294 \uD6A8\uACFC."
+    adaptation: "\uD30C\uB9AC\xB7\uB3D9\uD589 \uC18C\uD658\uC218\uC758 \uBC1C\uC0AC\xB7\uC811\uCD09
+      \uD53C\uD574\uB97C 2\uBC30, \uD06C\uAE30\uB97C 1.25\uBC30\uB85C \uB9CC\uB4ED\uB2C8\uB2E4.
+      \uAC70\uBBF8\uB294 \uC81C\uC678\uD558\uBA70 \uC11C\uD050\uBC84\uC2A4\uB294
+      \uC624\uB77C \uBC18\uACBD\uC774 2\uAC00 \uB429\uB2C8\uB2E4. \uB2E8\uC810: \uC5C6\uC74C.
+      \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uD30C\uB9AC\uC758 \uD558\uC774\uBE0C \uB9C8\uC778\uB4DC\uC640
+      \uAC19\uC740 \uD53C\uD574 \uADF8\uB8F9\uC740 \uC911\uBCF5 \uC99D\uD3ED\uD558\uC9C0
+      \uC54A\uC74C."
+    verificationFamily: companion-factors
+  - item: {fileID: 11400000, guid: 196c375f6060aee458d4443349088481, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Hive Mind
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Hive_Mind
+    originalEffect: "\uD30C\uB9AC\uC640 \uAC70\uBBF8 \uACC4\uC5F4 \uC18C\uD658\uC218\uB97C
+      \uAC15\uD654\uD558\uB294 \uD6A8\uACFC."
+    adaptation: "\uD50C\uB808\uC774\uC5B4\uAC00 \uC18C\uD658\uD55C \uD30C\uB9AC\xB7\uAC70\uBBF8
+      \uD53C\uD574\uB97C 2\uBC30\uB85C \uB9CC\uB4ED\uB2C8\uB2E4. \uB2E8\uC810: \uC5C6\uC74C.
+      \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4. \uAC19\uC740 \uAC15\uD654 \uADF8\uB8F9\uC758
+      BFFS\uC640 \uACF1\uD558\uC5EC 4\uBC30\uB85C \uB9CC\uB4E4\uC9C0 \uC54A\uC74C."
+    verificationFamily: companion-factors
+  - item: {fileID: 11400000, guid: 011589ce001d6364b978d6773ab8b8d0, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Crown of Light
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Crown_Of_Light
+    originalEffect: "\uCCB4\uB825\uC774 \uAC00\uB4DD \uCC28 \uC788\uC744 \uB54C \uAC15\uD574\uC9C0\uB294
+      \uACF5\uACA9\uACFC \uBCF4\uD638 \uCCB4\uB825."
+    adaptation: "\uD68D\uB4DD \uC2DC \uBCF4\uD638 \uCCB4\uB825 24\uB97C \uC5BB\uC2B5\uB2C8\uB2E4.
+      \uCD5C\uB300 \uCCB4\uB825\uC774\uBA70 \uD574\uB2F9 \uC804\uD22C \uAD6C\uAC04\uC5D0\uC11C
+      \uD53C\uACA9\uB418\uC9C0 \uC54A\uC558\uB2E4\uBA74 \uD53C\uD574 2\uBC30, \uD0C4\uC18D
+      0.7\uBC30\uC785\uB2C8\uB2E4. \uB2E8\uC810: \uD53C\uD574\uB97C \uBC1B\uC73C\uBA74
+      \uAD6C\uAC04\uC774 \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uACF5\uACA9 \uBCF4\uB108\uC2A4
+      \uC911\uB2E8. \uD0C4\uC18D 30% \uAC10\uC18C. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4.
+      \uC7AC\uD65C\uC131\uD654\uB85C \uBCF4\uD638 \uCCB4\uB825\uC774\uB098 \uC870\uAC74
+      \uBCF4\uB108\uC2A4\uB97C \uC0C8\uB85C \uC9C0\uAE09\uD558\uC9C0 \uC54A\uC74C."
+    verificationFamily: grants/conditional-factors
+  - item: {fileID: 11400000, guid: 1518ebf49b05c56409262e2781ebc971, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Steam Sale
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Steam_Sale
+    originalEffect: "\uC0C1\uC810 \uAC00\uACA9\uC744 \uB0AE\uCD94\uB294 \uD6A8\uACFC."
+    adaptation: "\uC0C1\uC810 \uAC00\uACA9\uC744 \uC808\uBC18\uC73C\uB85C \uB0B4\uB9BC
+      \uACC4\uC0B0\uD558\uBA70 \uCD5C\uC18C \uAC00\uACA9\uC740 1\uC785\uB2C8\uB2E4.
+      \uD45C\uC2DC \uAC00\uACA9\uACFC \uC2E4\uC81C \uC9C0\uBD88 \uAC00\uACA9\uC774
+      \uD568\uAED8 \uBC14\uB01D\uB2C8\uB2E4. \uB2E8\uC810: \uC5C6\uC74C. \uC911\uCCA9:
+      1\uAC1C \uD55C\uB3C4. \uBCF4\uC0C1 \uAC00\uC911\uCE58\xB7\uC0C1\uC810 \uACE0\uC815
+      \uC544\uC774\uD15C \uC778\uB371\uC2A4\uB294 \uC720\uC9C0."
+    verificationFamily: economy
+  - item: {fileID: 11400000, guid: 9a4e10ace7890ff4a985b995c249b6ec, type: 2}
+    rewardPools: 2
+    requiresModularAttack: 0
+    originalEnglishName: Contract From Below
+    sourceUrl: https://bindingofisaacrebirth.wiki.gg/wiki/Contract_From_Below
+    originalEffect: "\uCC98\uCE58 \uBCF4\uC0C1\uC744 \uB298\uB9AC\uAC70\uB098 \uC5C6\uC560\uB294
+      \uD6A8\uACFC."
+    adaptation: "\uCC98\uCE58 \uC2DC \uACBD\uD5D8\uCE58\xB7\uCF54\uC778\xB7\uAE30\uBCF8
+      \uD68C\uBCF5 \uB4DC\uB86D \uBB36\uC74C\uC774 2/3 \uD655\uB960\uB85C \uB450
+      \uBC30, 1/3 \uD655\uB960\uB85C 0\uC774 \uB429\uB2C8\uB2E4. \uCC98\uCE58 \uC9C4\uD589\uB3C4\uC640
+      \uBCF4\uBB3C \uC9C0\uAE09 \uD69F\uC218\uB294 \uADF8\uB300\uB85C\uC785\uB2C8\uB2E4.
+      \uB2E8\uC810: 1/3 \uD655\uB960\uB85C \uD574\uB2F9 \uCC98\uCE58\uC758 \uACBD\uD5D8\uCE58\xB7\uCF54\uC778\xB7\uAE30\uBCF8
+      \uD68C\uBCF5 \uB4DC\uB86D\uC774 \uC0AC\uB77C\uC9D0. \uC911\uCCA9: 1\uAC1C \uD55C\uB3C4.
+      \uCC98\uCE58 \uC218\xB7\uC9C4\uD589\uB3C4\xB7\uC77C\uD68C\uC131 \uBCF4\uC0C1\uC740
+      \uBCF5\uC81C\uD558\uC9C0 \uC54A\uC74C."
+    verificationFamily: economy/reward

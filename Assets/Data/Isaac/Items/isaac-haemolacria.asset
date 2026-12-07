@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Haemolacria
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-haemolacria
+  displayName: "\uD608\uB8E8\uC99D"
+  description: "\uACF5\uACA9\uB825 +1, \uD53C\uD574 1.5\uBC30, \uACF5\uACA9 \uC18D\uB3C4
+    0.4\uBC30. \uCDA9\uB3CC\xB7\uC218\uBA85 \uC885\uB8CC \uB54C 6~11\uAC1C \uD0C4\uD658\uC73C\uB85C
+    \uAC08\uB77C\uC9D1\uB2C8\uB2E4. \uB2E8\uC810: \uACF5\uACA9 \uC18D\uB3C4 60% \uAC10\uC18C.
+    [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers:
+  - {fileID: 11400000, guid: e151b3faaf1f19d45ba5d8ec2830a254, type: 2}
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants: []

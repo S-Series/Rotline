@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Rubber Cement
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-rubber-cement
+  displayName: "\uACE0\uBB34 \uC2DC\uBA58\uD2B8"
+  description: "\uD0C4\uD658\uC774 \uBCBD\uC5D0\uC11C \uBC18\uC0AC\uB418\uACE0 \uC801\uACFC
+    \uBD80\uB52A\uD788\uBA74 \uBC29\uD5A5\uC744 \uBC14\uAFB8\uC5B4 \uACC4\uC18D \uC774\uB3D9\uD569\uB2C8\uB2E4.
+    \uB2E8\uC810: \uD295\uAE34 \uBC29\uD5A5\uC740 \uCD08\uAE30 \uC870\uC900 \uBC29\uD5A5\uACFC
+    \uB2EC\uB77C\uC9C8 \uC218 \uC788\uC74C. [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers:
+  - {fileID: 11400000, guid: 0dc5e24906900f64c9e5a55f1ed2d90d, type: 2}
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants: []

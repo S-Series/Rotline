@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Incubus
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-incubus
+  displayName: "\uC778\uD050\uBC84\uC2A4"
+  description: "\uD50C\uB808\uC774\uC5B4\uAC00 \uC2B9\uC778\uD55C \uBC1C\uC0AC \uBB36\uC74C\uC744
+    \uD53C\uD574 0.75\uBC30\uB85C \uD55C \uBC88 \uBCF5\uC81C\uD569\uB2C8\uB2E4. \uD0C4\uD658
+    \uC218\uC640 \uACF5\uACA9 \uD615\uD0DC\uB97C \uB2E4\uC2DC \uACC4\uC0B0\uD558\uC9C0
+    \uC54A\uC2B5\uB2C8\uB2E4. [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers: []
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants:
+  - {fileID: 11400000, guid: cfe9c01986cd871499c1fcf02d31a767, type: 2}

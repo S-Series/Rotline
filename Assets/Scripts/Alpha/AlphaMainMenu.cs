@@ -18,6 +18,10 @@ public sealed class AlphaMainMenu : MonoBehaviour
     [SerializeField] private Text[] characterLabels;
     [SerializeField] private string[] characterDescriptions;
     [SerializeField] private Text modeLabel;
+    [Header("Oval expedition seed")]
+    [SerializeField] private GameObject expeditionSeedControls;
+    [SerializeField] private InputField expeditionSeedInput;
+    [SerializeField] private Text expeditionSeedError;
     [Header("Upgrades")]
     [SerializeField] private Button[] upgradeButtons;
     [SerializeField] private Text[] upgradeLabels;
@@ -29,7 +33,8 @@ public sealed class AlphaMainMenu : MonoBehaviour
     [SerializeField] private Text volumeLabel;
     [SerializeField] private Text fullscreenLabel;
     private int selected;
-    private bool expedition;
+    private enum Mode { Survival, LegacyExpedition, OvalExpedition }
+    private Mode mode;
     private float retryAt;
 
     private void Start()
@@ -38,6 +43,7 @@ public sealed class AlphaMainMenu : MonoBehaviour
         AlphaSession.Profile.RetryPendingSettlements();
         retryAt = Time.unscaledTime + 2f;
         if (AppRoot.Instance != null) AppRoot.Instance.Input.SetGameplayEnabled(false);
+        if (expeditionSeedInput != null) expeditionSeedInput.onValueChanged.AddListener(OnSeedInputChanged);
         Show("main");
     }
     private void Update()
@@ -52,6 +58,7 @@ public sealed class AlphaMainMenu : MonoBehaviour
         mainPage.SetActive(next == "main"); selectPage.SetActive(next == "select");
         upgradesPage.SetActive(next == "upgrades"); collectionPage.SetActive(next == "collection");
         settingsPage.SetActive(next == "settings");
+        SetSeedError(null);
         Refresh();
     }
     private void Refresh()
@@ -69,7 +76,13 @@ public sealed class AlphaMainMenu : MonoBehaviour
             characterLabels[i].transform.parent.gameObject.SetActive(available);
             if (available) characterLabels[i].text = (selected == i ? "✓ " : "") + catalog.characters[i].DisplayName + "\n" + characterDescriptions[i];
         }
-        modeLabel.text = expedition ? "모드: 무작위 방 탐험  /  5개 구역 + 최종 보스" : "모드: Gameplay 필드  /  10분 생존";
+        modeLabel.text = mode switch
+        {
+            Mode.LegacyExpedition => "모드: 무작위 방 탐험  /  5개 구역 + 최종 보스",
+            Mode.OvalExpedition => "모드: 타원 전장 답사  /  둥지 4곳",
+            _ => "모드: Gameplay 필드  /  10분 생존"
+        };
+        if (expeditionSeedControls != null) expeditionSeedControls.SetActive(mode == Mode.OvalExpedition);
         for (int i = 0; i < upgradeButtons.Length; i++)
         {
             int level = profile.UpgradeLevel(i);
@@ -96,7 +109,18 @@ public sealed class AlphaMainMenu : MonoBehaviour
         fullscreenLabel.text = profile.Data.fullscreen ? "화면: 전체 화면" : "화면: 창 모드";
     }
     public void SelectCharacter(int index) { selected = index; AlphaAudio.Play(600); Refresh(); }
-    public void ToggleMode() { expedition = !expedition; AlphaAudio.Play(600); Refresh(); }
+    public void ToggleMode()
+    {
+        mode = mode switch
+        {
+            Mode.Survival => Mode.LegacyExpedition,
+            Mode.LegacyExpedition => Mode.OvalExpedition,
+            _ => Mode.Survival
+        };
+        SetSeedError(null);
+        AlphaAudio.Play(600);
+        Refresh();
+    }
     public void BuyUpgrade(int index) { AlphaSession.Profile.BuyUpgrade(index); AlphaAudio.Play(600); Refresh(); }
     public void CycleVolume()
     {
@@ -115,6 +139,37 @@ public sealed class AlphaMainMenu : MonoBehaviour
     public void Quit() => Application.Quit();
     public void Launch()
     {
-        AlphaSession.Begin(selected, expedition); SceneManager.LoadScene("Gameplay");
+        if (mode != Mode.OvalExpedition)
+        {
+            AlphaSession.Begin(selected, mode == Mode.LegacyExpedition);
+            SceneManager.LoadScene("Gameplay");
+            return;
+        }
+
+        string code = expeditionSeedInput != null ? expeditionSeedInput.text : null;
+        if (string.IsNullOrEmpty(code)) AlphaSession.BeginWithRandomSeedCode(selected, false);
+        else if (!AlphaSession.TryBeginWithSeedCode(selected, false, code))
+        {
+            SetSeedError("영문 A–Z와 숫자 0–9로 시드를 6자리 입력하세요.");
+            return;
+        }
+
+        if (expeditionSeedInput != null) expeditionSeedInput.SetTextWithoutNotify(AlphaSession.SeedCode);
+        SetSeedError(null);
+        SceneManager.LoadScene(ExpeditionScene.SceneName);
+    }
+
+    private void OnSeedInputChanged(string _) => SetSeedError(null);
+
+    private void SetSeedError(string message)
+    {
+        if (expeditionSeedError == null) return;
+        expeditionSeedError.text = message ?? "";
+        expeditionSeedError.gameObject.SetActive(!string.IsNullOrEmpty(message));
+    }
+
+    private void OnDestroy()
+    {
+        if (expeditionSeedInput != null) expeditionSeedInput.onValueChanged.RemoveListener(OnSeedInputChanged);
     }
 }

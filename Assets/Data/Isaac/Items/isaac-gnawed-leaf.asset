@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Gnawed Leaf
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-gnawed-leaf
+  displayName: "\uAC09\uC544\uBA39\uD78C \uC78E"
+  description: "1\uCD08 \uB3D9\uC548 \uC6C0\uC9C1\uC774\uC9C0 \uC54A\uC73C\uBA74
+    \uC11D\uC0C1\uC774 \uB418\uC5B4 \uD53C\uD574\uB97C \uB9C9\uACE0 \uBCF8\uCCB4
+    \uACF5\uACA9\xB7\uC815\uD654\uB97C \uBA48\uCDA5\uB2C8\uB2E4. \uC720\uD6A8 \uCDA9\uC804
+    \uC2DC\uC791\uC774\uB098 \uC774\uB3D9\uC73C\uB85C \uAE68\uC5B4\uB0A9\uB2C8\uB2E4.
+    \uB2E8\uC810: \uC11D\uC0C1 \uB3D9\uC548 \uBCF8\uCCB4 \uACF5\uACA9\uACFC \uC815\uD654\uAC00
+    \uC911\uB2E8\uB428. [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers: []
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants:
+  - {fileID: 11400000, guid: 2fe223c21c43aed4b9b038e527db5ecd, type: 2}

@@ -10,6 +10,60 @@ public sealed class PlayerStats : MonoBehaviour
 
     private int nextModifierHandleId = 1;
     public event Action<StatKey> StatChanged;
+    private ChangeTransaction transaction;
+    private readonly List<Func<bool>> retainedCleanup = new();
+    private float cleanupRetryAt;
+    public bool HasOpenTransaction => transaction != null;
+    // If only an inventory component is destroyed, its failed release must still have an owner.
+    internal void RetainCleanup(Func<bool> cleanup) => retainedCleanup.Add(cleanup);
+    private void Update()
+    {
+        if (retainedCleanup.Count == 0 || transaction != null || Time.unscaledTime < cleanupRetryAt) return;
+        cleanupRetryAt = Time.unscaledTime + 2f;
+        for (int i = retainedCleanup.Count - 1; i >= 0; i--)
+            if (retainedCleanup[i]()) retainedCleanup.RemoveAt(i);
+    }
+
+    // Scope a whole acquisition/removal. Observers only see the committed final values.
+    public ChangeTransaction BeginChange()
+    {
+        if (transaction != null) throw new InvalidOperationException("A stat change is already being prepared.");
+        return transaction = new ChangeTransaction(this);
+    }
+
+    public sealed class ChangeTransaction : IDisposable
+    {
+        private PlayerStats owner;
+        private readonly Dictionary<StatKey, ModifierCollection> before = new();
+        private readonly Dictionary<int, (StatKey Stat, int LocalId)> handles;
+        internal readonly HashSet<StatKey> Changed = new();
+        internal ChangeTransaction(PlayerStats owner)
+        {
+            this.owner = owner;
+            foreach (var entry in owner.stats) before.Add(entry.Key, entry.Value.Copy());
+            handles = new Dictionary<int, (StatKey Stat, int LocalId)>(owner.modifierHandles);
+        }
+        public void Commit()
+        {
+            if (owner == null) throw new ObjectDisposedException(nameof(ChangeTransaction));
+            var target = owner;
+            owner = null;
+            target.transaction = null;
+            foreach (var key in Changed)
+                if (before[key].Value != target.GetValue(key)) target.NotifyStatChanged(key);
+        }
+        public void Dispose()
+        {
+            if (owner == null) return;
+            owner.stats.Clear();
+            foreach (var entry in before) owner.stats.Add(entry.Key, entry.Value);
+            owner.modifierHandles.Clear();
+            foreach (var entry in handles) owner.modifierHandles.Add(entry.Key, entry.Value);
+            // Never reuse externally visible handles from an abandoned preparation.
+            owner.transaction = null;
+            owner = null;
+        }
+    }
 
     // Survival
     public float MaxHealth => GetValue(StatKey.MaxHealth);
@@ -59,6 +113,7 @@ public sealed class PlayerStats : MonoBehaviour
 
     public void Initialize(CharacterStats baseStats)
     {
+        if (transaction != null) throw new InvalidOperationException("Cannot initialize stats during a prepared change.");
         // 모든 Collection 생성이 성공한 뒤 한꺼번에 교체한다.
         var newStats = new Dictionary<StatKey, ModifierCollection>();
 
@@ -235,6 +290,7 @@ public sealed class PlayerStats : MonoBehaviour
 
     private void NotifyStatChanged(StatKey stat)
     {
+        if (transaction != null) { transaction.Changed.Add(stat); return; }
         if (StatChanged == null) return;
         // Notification failures must not hide an already registered modifier handle.
         foreach (Action<StatKey> observer in StatChanged.GetInvocationList())

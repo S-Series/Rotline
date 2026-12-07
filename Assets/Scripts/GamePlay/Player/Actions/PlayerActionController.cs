@@ -7,6 +7,8 @@ public sealed class PlayerActionController : MonoBehaviour
     [SerializeField]
     private bool debugLog = true;
 
+    [SerializeField] private RectTransform[] primaryInputBlockedAreas;
+
     private InputReader inputReader;
     private PlayerModeController modeController;
 
@@ -84,6 +86,7 @@ public sealed class PlayerActionController : MonoBehaviour
         // 새로운 PrimaryAction 시작
         if (!primaryActive && inputReader.PrimaryPressed)
         {
+            if (PrimaryPointerIsOverUI()) return;
             primaryActive = true;
             activePrimaryMode = modeController.CurrentMode;
 
@@ -118,6 +121,19 @@ public sealed class PlayerActionController : MonoBehaviour
 
             Log($"Primary Released: {completedMode}");
         }
+    }
+
+    private bool PrimaryPointerIsOverUI()
+    {
+        if (primaryInputBlockedAreas == null) return false;
+        foreach (var area in primaryInputBlockedAreas)
+        {
+            if (area == null || !area.gameObject.activeInHierarchy) continue;
+            var canvas = area.GetComponentInParent<Canvas>();
+            var camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            if (RectTransformUtility.RectangleContainsScreenPoint(area, inputReader.AimPosition, camera)) return true;
+        }
+        return false;
     }
 
 

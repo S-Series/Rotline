@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b54ae0dc62637f4ea1cc8a60b9d3983, type: 3}
+  m_Name: Crown of Light
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  id: isaac-crown-of-light
+  displayName: "\uBE5B\uC758 \uC655\uAD00"
+  description: "\uD68D\uB4DD \uC2DC \uBCF4\uD638 \uCCB4\uB825 24\uB97C \uC5BB\uC2B5\uB2C8\uB2E4.
+    \uCD5C\uB300 \uCCB4\uB825\uC774\uBA70 \uD574\uB2F9 \uC804\uD22C \uAD6C\uAC04\uC5D0\uC11C
+    \uD53C\uACA9\uB418\uC9C0 \uC54A\uC558\uB2E4\uBA74 \uD53C\uD574 2\uBC30, \uD0C4\uC18D
+    0.7\uBC30\uC785\uB2C8\uB2E4. \uB2E8\uC810: \uD53C\uD574\uB97C \uBC1B\uC73C\uBA74
+    \uAD6C\uAC04\uC774 \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uACF5\uACA9 \uBCF4\uB108\uC2A4
+    \uC911\uB2E8. \uD0C4\uC18D 30% \uAC10\uC18C. [\uCD5C\uB300 1\uC911\uCCA9]"
+  icon: {fileID: 0}
+  modifiers: []
+  maximumStacks: 1
+  attackModifiers: []
+  combatEffects: []
+  attackEffects: []
+  acquisitionGrants:
+  - {fileID: 11400000, guid: 33bb01a2ba0295244ba054bdc25ac987, type: 2}

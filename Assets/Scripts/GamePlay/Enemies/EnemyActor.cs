@@ -13,6 +13,8 @@ public sealed class EnemyActor : MonoBehaviour
     private bool isDead;
     private PlayerHealth targetHealth;
     private float contactMultiplier = 1f;
+    private bool stationaryTarget;
+    public bool GrantsCombatKillEffects { get; private set; } = true;
     private Collider2D bodyCollider;
     private Collider2D targetCollider;
     private float knockbackUntil;
@@ -22,6 +24,39 @@ public sealed class EnemyActor : MonoBehaviour
     public float CurrentHealth => currentHealth;
     public float MaximumHealth { get; private set; }
     public bool IsDead => isDead;
+    public float SpawnDamageMultiplier => contactMultiplier;
+    public float SpawnMovementMultiplier { get; private set; } = 1f;
+    public int ExpeditionSpawnPhase { get; private set; }
+    private ExpeditionMovementLease expeditionMovement;
+
+    private sealed class ExpeditionMovementLease : IDisposable
+    {
+        internal readonly EnemyActor Actor;
+        internal readonly uint Version;
+        internal readonly float Factor;
+        internal readonly Func<bool> Eligible;
+        internal ExpeditionMovementLease(EnemyActor actor, uint version, float factor, Func<bool> eligible)
+        { Actor = actor; Version = version; Factor = factor; Eligible = eligible; }
+        public void Dispose() { if (ReferenceEquals(Actor.expeditionMovement, this)) Actor.expeditionMovement = null; }
+    }
+
+    public float ExpeditionMovementModifier => expeditionMovement != null && !IsDead && isActiveAndEnabled &&
+        expeditionMovement.Version == SpawnVersion && expeditionMovement.Eligible() ? expeditionMovement.Factor : 1f;
+
+    internal IDisposable RegisterExpeditionMovement(uint version, float factor, Func<bool> eligible)
+    {
+        if (expeditionMovement != null || version != SpawnVersion || IsDead || !isActiveAndEnabled ||
+            definition == null || !float.IsFinite(factor) || factor < 1f || eligible == null) return null;
+        return expeditionMovement = new ExpeditionMovementLease(this, version, factor, eligible);
+    }
+
+    internal bool HealFromExpedition(float amount, uint version)
+    {
+        if (version != SpawnVersion || IsDead || !isActiveAndEnabled || definition == null || !float.IsFinite(amount) ||
+            amount <= 0 || currentHealth >= MaximumHealth) return false;
+        currentHealth = Mathf.Min(MaximumHealth, currentHealth + amount);
+        return true;
+    }
 
     // 사망한 적과 사망 위치를 전달한다.
     public event Action<EnemyActor, Vector2> Died;
@@ -40,12 +75,21 @@ public sealed class EnemyActor : MonoBehaviour
         EnemyDefinition definition,
         Transform target,
         NavigationService navigation)
+        => Initialize(definition, target, navigation, 1f, 1f, 1f, 0);
+
+    internal void Initialize(EnemyDefinition definition, Transform target, NavigationService navigation,
+        float health, float damage, float movement, int expeditionPhase)
     {
         this.definition = definition;
+        expeditionMovement = null;
         targetHealth = target != null ? target.GetComponent<PlayerHealth>() : null;
         bodyCollider = GetComponent<Collider2D>();
         targetCollider = target != null ? target.GetComponent<Collider2D>() : null;
-        contactMultiplier = 1f;
+        stationaryTarget = false;
+        GrantsCombatKillEffects = true;
+        contactMultiplier = damage;
+        SpawnMovementMultiplier = movement;
+        ExpeditionSpawnPhase = expeditionPhase;
         knockbackUntil = 0f;
         if (movementMotor == null) movementMotor = GetComponent<EnemyMovementMotor>();
 
@@ -68,16 +112,14 @@ public sealed class EnemyActor : MonoBehaviour
         }
 
         // 풀에서 재사용할 때마다 체력과 사망 상태 초기화.
-        currentHealth = MaximumHealth = Mathf.Max(0.01f, definition.MaxHealth);
+        currentHealth = MaximumHealth = Mathf.Max(0.01f, definition.MaxHealth) * health;
         isDead = false;
         SpawnVersion++;
         if (AlphaSession.Active)
         {
-            transform.localScale = Vector3.one * definition.size;
-            foreach (var renderer in GetComponentsInChildren<SpriteRenderer>()) { renderer.color = definition.tint; renderer.sprite = AlphaVisuals.Square; }
+            GetComponent<AlphaEnemyPresentation>()?.Apply(definition);
             var offense = GetComponent<AlphaEnemyOffense>();
-            if (offense == null) offense = gameObject.AddComponent<AlphaEnemyOffense>();
-            offense.Initialize(this, targetHealth);
+            if (offense != null) offense.Initialize(this, targetHealth);
         }
 
         EnemyMovementContext context =
@@ -87,11 +129,23 @@ public sealed class EnemyActor : MonoBehaviour
                 movementMotor,
                 navigation,
                 definition,
-                bodyCollider
+                bodyCollider,
+                SpawnMovementMultiplier
             );
 
         movementRuntime =
             definition.Movement.CreateRuntime(context);
+    }
+
+    public void InitializeStationaryTarget(float health, bool grantsCombatKillEffects = true)
+    {
+        if (SpawnVersion != 0 || !float.IsFinite(health) || health <= 0)
+            throw new InvalidOperationException("A stationary target can be initialized once with finite positive health.");
+        movementMotor = GetComponent<EnemyMovementMotor>();
+        stationaryTarget = true;
+        GrantsCombatKillEffects = grantsCombatKillEffects;
+        currentHealth = MaximumHealth = health;
+        SpawnVersion++;
     }
 
 
@@ -121,7 +175,7 @@ public sealed class EnemyActor : MonoBehaviour
                 distanceSquared <= definition.MeleeAttackRange * definition.MeleeAttackRange;
             if (inMeleeRange || (distanceSquared < 9f &&
                 bodyCollider.Distance(targetCollider).distance <= 0.04f))
-                targetHealth.TakeDamage(definition.ContactDamage * contactMultiplier);
+                targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * contactMultiplier, PlayerDamageKind.EnemyContact, this));
         }
     }
 
@@ -139,7 +193,7 @@ public sealed class EnemyActor : MonoBehaviour
     {
         if (isDead || definition == null || targetHealth == null) return;
         if (collider.GetComponentInParent<PlayerHealth>() == targetHealth)
-            targetHealth.TakeDamage(definition.ContactDamage * contactMultiplier);
+            targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * contactMultiplier, PlayerDamageKind.EnemyContact, this));
     }
 
 
@@ -151,7 +205,7 @@ public sealed class EnemyActor : MonoBehaviour
     public DamageResult TakeDamage(DamageContext context)
     {
         float damage = context.Amount;
-        if (isDead || definition == null)
+        if (isDead || (definition == null && !stationaryTarget))
             return default;
 
         if (float.IsNaN(damage) ||
@@ -162,25 +216,27 @@ public sealed class EnemyActor : MonoBehaviour
         }
 
         PlayerStats sourceStats = context.Source != null ? context.Source.GetComponent<PlayerStats>() : null;
-        if (sourceStats != null && !context.IsCritical && UnityEngine.Random.value < sourceStats.CriticalChance)
+        if (sourceStats != null && context.CriticalPolicy == DamageCriticalPolicy.Live && !context.IsCritical && UnityEngine.Random.value < sourceStats.CriticalChance)
         {
             damage *= sourceStats.CriticalDamage > 0f ? Mathf.Max(1f, sourceStats.CriticalDamage) : 1.5f;
-            context = new DamageContext(context.Source, damage, context.Direction, true, context.ChainDepth, context.AttackId, context.RootAttackId);
+            context = new DamageContext(context.Source, damage, context.Direction, true, context.ChainDepth, context.AttackId, context.RootAttackId, context.CriticalPolicy,context.KnockbackMultiplier);
         }
+        if (!float.IsFinite(damage) || damage <= 0f) return default;
+        float healthBefore = currentHealth;
         float applied = Mathf.Min(currentHealth, damage);
         currentHealth =
             Mathf.Max(0f, currentHealth - damage);
         bool killed = currentHealth <= 0f;
-        if (!killed && sourceStats != null && sourceStats.KnockbackPower > 0f)
+        if (!stationaryTarget && !killed && sourceStats != null && sourceStats.KnockbackPower > 0f)
         {
             Vector2 direction = context.Direction.sqrMagnitude > 0f ? context.Direction.normalized : ((Vector2)transform.position - (Vector2)context.Source.position).normalized;
-            knockbackVelocity = direction * sourceStats.KnockbackPower;
+            knockbackVelocity = direction * sourceStats.KnockbackPower * context.KnockbackMultiplier;
             knockbackUntil = Time.time + 0.15f;
         }
         if (context.Source != null && context.Source.TryGetComponent<PlayerCharacter>(out var source) &&
             source.AbilityRuntime is BerserkAbilityRuntime berserk && berserk.ActiveLifeStealFraction > 0f)
             source.GetComponent<PlayerHealth>()?.Heal(applied * berserk.ActiveLifeStealFraction);
-        var result = new DamageResult(applied, killed);
+        var result = new DamageResult(applied, killed, damage, healthBefore, context.IsCritical);
         // Lock death before callbacks; a listener may deal damage recursively.
         if (killed) isDead = true;
         try
@@ -210,9 +266,15 @@ public sealed class EnemyActor : MonoBehaviour
 
     public void ResetActor()
     {
+        expeditionMovement = null;
         movementRuntime = null;
         definition = null;
         targetHealth = null;
+        stationaryTarget = false;
+        GrantsCombatKillEffects = true;
+        contactMultiplier = 1f;
+        SpawnMovementMultiplier = 1f;
+        ExpeditionSpawnPhase = 0;
 
         currentHealth = 0f;
         isDead = false;
