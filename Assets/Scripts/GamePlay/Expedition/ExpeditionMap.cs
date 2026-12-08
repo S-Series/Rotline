@@ -156,7 +156,7 @@ public sealed class ExpeditionMap : MonoBehaviour
         sourceTerrain = new ExpeditionTerrain(ground, fixedObstacles, boundary, pathClearance, groundMode);
         return new ExpeditionLayoutSelector(transform, sourceTerrain, boundary, seed, layoutVersion,
             start, returnPoint, shop, ground, fixedObstacles, nests, slots, hubRadius, coreCombatClearance, slotSpacing, challengeMinRadius,
-            volcano != null, volcano != null && volcano.UsesClippedFootprint);
+            volcano != null);
     }
 
     private void ValidateSettings()

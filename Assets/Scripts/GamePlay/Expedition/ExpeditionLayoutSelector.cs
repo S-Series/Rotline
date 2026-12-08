@@ -67,7 +67,7 @@ internal sealed class ExpeditionLayoutSelector
     internal ExpeditionLayoutSelector(Transform owner, ExpeditionTerrain terrain, ExpeditionBoundary boundary, int seed, int version,
         Transform start, Transform returnPoint, Transform shop, Tilemap ground, Tilemap fixedObstacles, ExpeditionNestAuthoring[] nests,
         ExpeditionSlotAuthoring[] authoredSlots, float hubRadius, float combatClearance, float slotSpacing, float challengeMinRadius,
-        bool generatedVolcano, bool clippedVolcano)
+        bool generatedVolcano)
     {
         this.owner = owner;
         this.terrain = terrain;
@@ -85,7 +85,7 @@ internal sealed class ExpeditionLayoutSelector
         RequireOwned(shop, "shop");
         if (Vector2.Distance(start.position, returnPoint.position) > hubRadius || Vector2.Distance(start.position, shop.position) > hubRadius)
             throw new ArgumentException("Return and shop anchors must be inside the central hub radius.");
-        ReadRegions(nests, fixedObstacles, generatedVolcano, clippedVolcano);
+        ReadRegions(nests, fixedObstacles, generatedVolcano);
         if (UnderPattern(ground.transform) != null || (fixedObstacles != null && UnderPattern(fixedObstacles.transform) != null))
             throw new ArgumentException("The shared ground and fixed obstacles must be outside the selectable variants.");
         ReadSlots(authoredSlots, fixedObstacles);
@@ -94,7 +94,7 @@ internal sealed class ExpeditionLayoutSelector
                 throw new ArgumentException("The central anchors must be outside all variants with active parents.");
     }
 
-    private void ReadRegions(ExpeditionNestAuthoring[] authored, Tilemap fixedObstacles, bool generatedVolcano, bool clippedVolcano)
+    private void ReadRegions(ExpeditionNestAuthoring[] authored, Tilemap fixedObstacles, bool generatedVolcano)
     {
         if (authored == null || authored.Length != regions.Length)
             throw new ArgumentException("Author each of the four nest IDs exactly once.");
@@ -106,7 +106,7 @@ internal sealed class ExpeditionLayoutSelector
             if (!float.IsFinite(nest.size.x) || !float.IsFinite(nest.size.y) || nest.size.x <= 0 || nest.size.y <= 0)
                 throw new ArgumentException($"{nest.id} has invalid bounds.");
             var bounds = new Rect((Vector2)nest.center.position - nest.size * .5f, nest.size);
-            bool clipped = clippedVolcano && nest.id == ExpeditionNestId.Volcano;
+            bool clipped = generatedVolcano && nest.id == ExpeditionNestId.Volcano;
             if (clipped)
             {
                 Vector2 center = nest.center.position;
@@ -170,7 +170,7 @@ internal sealed class ExpeditionLayoutSelector
             region.Patterns = patterns.OrderBy(p => p.Authored.fallback).ThenBy(p => Rank("pattern", (int)nest.id, p.Authored.id))
                 .ThenBy(p => p.Authored.id, StringComparer.Ordinal).ToArray();
         }
-        if (clippedVolcano)
+        if (generatedVolcano)
         {
             var volcano = regions[(int)ExpeditionNestId.Volcano - 1];
             foreach (var region in regions)
