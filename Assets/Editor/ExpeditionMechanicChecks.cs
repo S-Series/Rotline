@@ -117,11 +117,12 @@ public static class ExpeditionMechanicChecks
         Tick(run, 2.3f);
         Need(shots.ActiveCount == 1, "Keep a ranged support projectile in flight for terminal cleanup.");
 
+        // Start the meteor first: it keeps falling after the player leaves, while maze stacks decay outside the maze.
+        AwaitMeteorWarning(run, volcano);
         Need(run.Expedition.Map.TryGetNest(ExpeditionNestId.Maze, out var mazeNest), "Find live maze for terminal test.");
         Move(run, mazeNest.Entry);
         Tick(run, 2.01f);
         Need(maze.Stacks > 0, "Maze has a live damage stack before death.");
-        for (int i = 0; i < 3 && volcano.Phase is not (ExpeditionMeteorPhase.Warning or ExpeditionMeteorPhase.Falling); i++) Tick(run, 5);
         Need(volcano.Phase is ExpeditionMeteorPhase.Warning or ExpeditionMeteorPhase.Falling, "Meteor is pending when the run ends.");
         var field = run.GetComponent<ExpeditionScene>().Corruption;
         Need(run.Expedition.Map.TryGetNest(ExpeditionNestId.Flood, out var floodNest), "Find live flood for terminal test.");
@@ -429,7 +430,7 @@ public static class ExpeditionMechanicChecks
         var warning = (Transform)Read(volcano, "warning");
         var meteor = (Transform)Read(volcano, "meteor");
         var impact = (Transform)Read(volcano, "impact");
-        Tick(run, 5);
+        AwaitMeteorWarning(run, volcano);
         Need(volcano.Phase == ExpeditionMeteorPhase.Warning && warning.gameObject.activeInHierarchy && !meteor.gameObject.activeSelf, "Warning is visible before the meteor falls.");
         Move(run, volcano.StrikePosition);
         float before = run.Health.Current;
@@ -476,6 +477,23 @@ public static class ExpeditionMechanicChecks
             run.Expedition.IsCoreAlive(ExpeditionNestId.Maze) && field.CorruptedCellCount > 0, "Another core and existing corruption survive the cancellation.");
         volcano.enabled = false;
         Need(!volcano.IsBound && !impact.gameObject.activeSelf, "Disable releases subscriptions and visuals.");
+    }
+
+    // A generated volcano only starts a meteor in the room the player stands in; saved patterns strike anywhere.
+    private static void AwaitMeteorWarning(SurvivalRunController run, ExpeditionVolcano volcano)
+    {
+        Need(run.Expedition.Map.TryGetNest(ExpeditionNestId.Volcano, out var nest), "Find the live volcano.");
+        if (!nest.PatternRoot.TryGetComponent<VolcanoRuntimeTerrain>(out var terrain) || !terrain.HasNestLayout)
+        {
+            Tick(run, 5);
+            return;
+        }
+        foreach (var socket in terrain.MeteorSockets)
+        {
+            Move(run, socket.Position);
+            Tick(run, 5);
+            if (volcano.Phase != ExpeditionMeteorPhase.Idle) return;
+        }
     }
 
     private static void Tick(SurvivalRunController run, float delta)

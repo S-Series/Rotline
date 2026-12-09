@@ -29,6 +29,10 @@ AGENTS.md에 넣기엔 긴 참고 자료. 사실이 바뀌면 이 파일을 고�
 
 `RunBatch`가 없는 파일은 다른 검사가 호출하는 보조 검사일 수 있다. 돌리기 전에 해당 클래스에 `RunBatch`가 있는지 확인한다.
 
+`ExpeditionMechanicChecks`에는 `RunBatch`가 없다. `RunShop`, `RunIntegrated`, `RunVolcano`, `RunMaze`, `RunFlood`, `RunColony`를 따로 실행한다.
+
+`ExpeditionSceneChecks.RunBatch`는 현재 씬에서 실패한다(2026-12-09 확인). 패턴 조합 81개, 경계 100×60 같은 옛 맵 가정으로 쓰였고, 실제 씬은 화산이 생성형 패턴 하나라 조합이 27개다. `ExpeditionMapChecks`에도 같은 81 가정이 있다(실행해 보지는 않았다). 전장 지형을 교체할 때 다시 쓴다.
+
 저작·셋업 도구(검사 아님, 실행 전 사용자 확인): `AlphaSetup`, `AlphaSceneAuthoring`, `RunUISceneAuthoring`, `RunUIRepair`, `SurvivalRunSetup`, `CombatExampleAssets`, `TemporaryItemAssets`, `IsaacContentAuthoring`, `VolcanoTerrainBaker`.
 
 ## 저장 데이터
