@@ -15,9 +15,10 @@ public sealed class ExpeditionRunSettings : ScriptableObject
     [Min(0)] public float warningSeconds = 30;
     [Min(1)] public float coreHealth = 100;
     [Min(0.1f)] public float pickupRadius = 1;
-    [Min(0.1f)] public float returnRadius = 1.7f;
+    [Min(0.1f)] public float returnRadius = 6; // hold zone around the return anchor
     [Min(0.1f)] public float shopRadius = 3;
-    [Min(0.1f)] public float returnSeconds = 3;
+    [Min(0.1f)] public float returnSeconds = 30;
+    [Min(1)] public float returnSpawnRate = 2; // field spawn multiplier while holding
     [Min(0.5f)] public float reinforcementInterval = 6;
     [Min(0)] public float reinforcementPlayerClearance = 2;
     [Min(2)] public int initialNestEnemies = 4;
@@ -28,7 +29,7 @@ public sealed class ExpeditionRunSettings : ScriptableObject
     internal bool IsValid()
     {
         if (!Positive(phaseSeconds) || !float.IsFinite(warningSeconds) || warningSeconds < 0 || warningSeconds >= phaseSeconds ||
-            !Positive(coreHealth) || !Positive(pickupRadius) || !Positive(returnRadius) || !Positive(shopRadius) || !Positive(returnSeconds) ||
+            !Positive(coreHealth) || !Positive(pickupRadius) || !Positive(returnRadius) || !Positive(shopRadius) || !Positive(returnSeconds) || !Positive(returnSpawnRate) ||
             !Positive(reinforcementInterval) || !float.IsFinite(reinforcementPlayerClearance) || reinforcementPlayerClearance < 0 ||
             initialNestEnemies < 2 || maximumNestEnemies < initialNestEnemies || maximumEnemies <= 4L * maximumNestEnemies ||
             maximumEnemies > 512 || phases == null || phases.Length == 0) return false;

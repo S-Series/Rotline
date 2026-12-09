@@ -30,6 +30,7 @@ public static class ExpeditionMechanicChecks
     public static void RunIntegrated() => Begin("integrated");
     public static void RunShop() => Begin("shop");
     public static void RunSettlement() => Begin("settlement");
+    public static void RunReturn() => Begin("return");
 
     private static void Begin(string mode) => BatchCheckGuard.Run(Key, 110, () =>
     {
@@ -72,6 +73,7 @@ public static class ExpeditionMechanicChecks
                 case "colony": Colony(run); break;
                 case "shop": Shop(run); break;
                 case "settlement": Settlement(run); break;
+                case "return": ReturnHold(run); break;
                 case "integrated":
                     EndAndRestart(run);
                     return;
@@ -212,6 +214,69 @@ public static class ExpeditionMechanicChecks
         Need(run.State == SurvivalRunState.Lost && alpha.EarnedShards == expected && profile.Data.shards == shards + expected,
             "A failed expedition pays five shards for its collected core on top of kills.");
         Need(profile.Data.bestCores == 1 && profile.Data.fastestExpeditionWin == 0, "The profile records cores but no win time for a loss.");
+    }
+    private static void ReturnHold(SurvivalRunController run)
+    {
+        var expedition = run.Expedition;
+        var map = expedition.Map;
+        var settings = (ExpeditionRunSettings)Read(expedition, "settings");
+        var spawner = Object.FindFirstObjectByType<SpawnDirector>();
+        Vector2 anchor = map.ReturnAnchor.position;
+        Move(run, anchor);
+        Interact(run);
+        Need(!expedition.Returning, "The hold cannot start before every core piece is collected.");
+        foreach (ExpeditionNestId id in Enum.GetValues(typeof(ExpeditionNestId)))
+        {
+            Need(map.TryGetNest(id, out var nest), "Selected nest exists.");
+            KillCore(run, id);
+            Move(run, nest.SafeDrop);
+            Interact(run);
+        }
+        Need(run.IsRunning && expedition.CollectedCount == expedition.RequiredCount, "All four core pieces are collected.");
+
+        Move(run, anchor + Vector2.right * (settings.returnRadius + 1));
+        Interact(run);
+        Need(!expedition.Returning, "The hold starts only inside the return zone.");
+        Move(run, anchor);
+        Interact(run);
+        Need(expedition.Returning && expedition.ReturnProgress == 0, "F at the saved return anchor starts the hold.");
+
+        Move(run, anchor + Vector2.right * (settings.returnRadius - .5f));
+        Advance(run, 5);
+        Hit(run, 5);
+        Need(expedition.Returning && Mathf.Approximately(expedition.ReturnSecondsLeft, settings.returnSeconds - 5),
+            "Moving inside the zone and taking damage keep the hold.");
+        run.TogglePause();
+        Advance(run, 20);
+        run.TogglePause();
+        Need(run.IsRunning && expedition.Returning && Mathf.Approximately(expedition.ReturnSecondsLeft, settings.returnSeconds - 5),
+            "A pause neither advances nor resets the hold.");
+
+        // Park the field spawn timer so the rate can be read without spawning anything.
+        spawner.SuspendSpawning = false;
+        Set(spawner, "spawnTimer", 100f);
+        Advance(run, 1);
+        Need(Mathf.Approximately((float)Read(spawner, "spawnTimer"), 100 - settings.returnSpawnRate) && settings.returnSpawnRate > 1,
+            "Field spawning runs at the return rate while holding.");
+
+        Move(run, anchor + Vector2.right * (settings.returnRadius + 1));
+        Advance(run, 1);
+        Need(run.IsRunning && !expedition.Returning && expedition.ReturnProgress == 0 &&
+            Mathf.Approximately((float)Read(spawner, "spawnTimer"), 99 - settings.returnSpawnRate),
+            "Leaving the zone resets the hold and restores the normal spawn rate.");
+        spawner.SuspendSpawning = true;
+        Move(run, anchor);
+        Advance(run, 5);
+        Need(!expedition.Returning, "Re-entering the zone does not resume the hold without F.");
+
+        Interact(run);
+        Advance(run, settings.returnSeconds - 1);
+        Need(run.IsRunning && expedition.Returning, "The run continues until the full hold time has passed.");
+        Advance(run, 1.01f);
+        var profile = AlphaSession.Profile.Data;
+        Need(run.State == SurvivalRunState.Won && !expedition.Returning, "Holding the zone for the full time wins the expedition.");
+        Need(profile.wins == 1 && profile.bestCores == expedition.RequiredCount && profile.fastestExpeditionWin > 0,
+            "The win settles with all cores and records its time.");
     }
     private static void Interact(SurvivalRunController run)
         => typeof(ExpeditionRun).GetMethod("OnInteract", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(run.Expedition, null);

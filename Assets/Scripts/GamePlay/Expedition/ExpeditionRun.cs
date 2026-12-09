@@ -30,7 +30,6 @@ public sealed class ExpeditionRun : MonoBehaviour
     private SpawnDirector spawner;
     private PlayerActionController actions;
     private ExpeditionRandom fieldRandom;
-    private Vector2 returnStart;
     private float returnElapsed;
     private int warnedPhase;
     private bool winning;
@@ -46,6 +45,7 @@ public sealed class ExpeditionRun : MonoBehaviour
     public int RequiredCount => NestIds.Length;
     public bool Returning { get; private set; }
     public float ReturnProgress => Returning ? Mathf.Clamp01(returnElapsed / settings.returnSeconds) : 0;
+    public float ReturnSecondsLeft => Returning ? Mathf.Max(0, settings.returnSeconds - returnElapsed) : 0;
     public bool NearShop => IsReady && Within(Map.ShopPosition, settings.shopRadius);
     internal int ReservedNestCapacity
     {
@@ -114,8 +114,6 @@ public sealed class ExpeditionRun : MonoBehaviour
         scene.Corruption.BindExpeditionPressure(this);
         actions.InteractRequested += OnInteract;
         survival.StateChanged += OnRunState;
-        survival.Health.Damaged += OnPlayerDamaged;
-        survival.Health.Revived += OnPlayerRevived;
         IsReady = true;
         error = null;
         return true;
@@ -144,7 +142,7 @@ public sealed class ExpeditionRun : MonoBehaviour
 
     private void OnInteract()
     {
-        if (!IsActivePlay || Returning) return;
+        if (!IsActivePlay) return;
         foreach (var id in NestIds)
         {
             var nest = nests[id];
@@ -156,9 +154,8 @@ public sealed class ExpeditionRun : MonoBehaviour
             CoreDropCollected?.Invoke(id);
             return;
         }
-        if (CollectedCount == RequiredCount && Within(Map.ReturnAnchor.position, settings.returnRadius))
+        if (!Returning && CollectedCount == RequiredCount && Within(Map.ReturnAnchor.position, settings.returnRadius))
         {
-            returnStart = survival.Player.transform.position;
             returnElapsed = 0;
             Returning = true;
             return;
@@ -186,7 +183,8 @@ public sealed class ExpeditionRun : MonoBehaviour
 
         var table = settings.phases[Mathf.Min(Phase, settings.phases.Length) - 1];
         foreach (var id in NestIds) TickNest(nests[id], id, table, deltaTime);
-        spawner.TickExpeditionField(deltaTime, table, ref fieldRandom);
+        // Holding the return zone speeds up the same seeded field spawns.
+        spawner.TickExpeditionField(Returning ? deltaTime * settings.returnSpawnRate : deltaTime, table, ref fieldRandom);
         ActiveTick?.Invoke(deltaTime);
     }
 
@@ -219,9 +217,8 @@ public sealed class ExpeditionRun : MonoBehaviour
     private void TickReturn(float deltaTime)
     {
         if (!Returning) return;
-        var input = AppRoot.Instance != null ? AppRoot.Instance.Input : null;
-        if (!Within(Map.ReturnAnchor.position, settings.returnRadius) || !Within(returnStart, .08f) ||
-            (input != null && input.Move.sqrMagnitude > .01f))
+        // The player may move and fight inside the zone. Leaving it resets the hold.
+        if (!Within(Map.ReturnAnchor.position, settings.returnRadius))
         {
             CancelReturn();
             return;
@@ -234,9 +231,8 @@ public sealed class ExpeditionRun : MonoBehaviour
     }
 
     private void CancelReturn() { Returning = false; returnElapsed = 0; }
-    private void OnPlayerDamaged(PlayerDamageResult result) => CancelReturn();
-    private void OnPlayerRevived(PlayerRevival result) => CancelReturn();
-    private void OnRunState() { if (!survival.IsRunning) CancelReturn(); }
+    // Pauses and reward choices keep the hold; only the end of the run clears it.
+    private void OnRunState() { if (survival.State is SurvivalRunState.Won or SurvivalRunState.Lost) CancelReturn(); }
 
     public string ObjectiveText
     {
@@ -246,9 +242,9 @@ public sealed class ExpeditionRun : MonoBehaviour
             string progress = $"핵 조각 {CollectedCount}/{RequiredCount} · " +
                 $"좌상 화산 {NestLabel(ExpeditionNestId.Volcano)} · 우상 미로 {NestLabel(ExpeditionNestId.Maze)}\n" +
                 $"좌하 범람 {NestLabel(ExpeditionNestId.Flood)} · 우하 군체 {NestLabel(ExpeditionNestId.Colony)}";
-            string hint = Returning ? $"귀환 중 {ReturnProgress:P0} · 움직이면 취소" : CollectedCount == RequiredCount ?
-                "중앙 귀환 지점에서 F" : "핵을 파괴하고 가까이에서 F로 조각 수집";
-            if (!Returning && NearShop) hint += " · F: 상점";
+            string hint = Returning ? $"귀환 버티는 중 {Mathf.CeilToInt(ReturnSecondsLeft)}초 · 구역을 벗어나면 취소" : CollectedCount == RequiredCount ?
+                $"귀환 지점에서 F · {settings.returnSeconds:0}초 버티기" : "핵을 파괴하고 가까이에서 F로 조각 수집";
+            if (NearShop) hint += " · F: 상점";
             if (PhaseWarningActive) hint += $" · {Mathf.CeilToInt(SecondsToPhase)}초 후 페이즈 {Phase + 1}";
             return progress + "\n" + hint;
         }
@@ -266,11 +262,6 @@ public sealed class ExpeditionRun : MonoBehaviour
         if (!IsReady) return;
         if (actions != null) actions.InteractRequested -= OnInteract;
         if (survival != null) survival.StateChanged -= OnRunState;
-        if (survival != null && survival.Health != null)
-        {
-            survival.Health.Damaged -= OnPlayerDamaged;
-            survival.Health.Revived -= OnPlayerRevived;
-        }
         IsReady = false;
     }
 }

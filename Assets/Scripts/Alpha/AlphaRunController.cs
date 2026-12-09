@@ -101,7 +101,7 @@ public sealed class AlphaRunController : MonoBehaviour
         if (Room == 1 && !treasureTaken) { treasureTaken = true; ClearRoom(); run.QueueReward(true); }
         else if (Room == 3) OpenPage("shop");
     }
-    // ExpeditionRun has already ruled out core pickup, return and an active return channel.
+    // ExpeditionRun has already handled core pickup and starting the return hold.
     private void OnExpeditionInteract() { if (expedition.NearShop) OpenPage("shop"); }
     private void OnExpeditionPhase(int phase) => purchases.Clear();
     public void OpenPage(string page)

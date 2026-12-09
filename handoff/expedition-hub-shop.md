@@ -1,6 +1,6 @@
 ---
 owner: claude
-status: done
+status: review
 branch: main
 updated: 2026-12-09
 ---
@@ -37,7 +37,8 @@ updated: 2026-12-09
 - 기존 검사 실패 두 건을 따로 조사한다(화산 미로 생성기 교체 `60d66b1`, 노이즈 화산 `1a6f088` 이후 검사가 따라오지 못한 것으로 보이나 확인하지 않았다).
 - 배치 검사를 돌리면 `ProjectSettings/TimeManager.asset`이 새 직렬화 형식으로 바뀐다. 이번에는 git에서 되돌렸다.
 - 상점 화면 문구 "각 물품은 한 번씩 구입할 수 있습니다."는 원정에서는 "페이즈마다 한 번씩"이 맞다. `AlphaSystemView.Refresh`에 있고 이번에는 건드리지 않았다.
-- 2단계 나머지: 원정 정산(조각 수 반영), 귀환 버티기. `Docs/Expedition.md` 참고.
+- 직접 플레이 확인: 상점 앵커에서 F로 열리는지, 페이즈가 바뀐 뒤 다시 살 수 있는지, 목표 문구의 "F: 상점"이 보이는지.
+- 2단계 나머지(정산, 귀환 버티기)는 `expedition-settlement.md`, `expedition-return-hold.md`로 이어졌다.
 
 ## Blockers
 

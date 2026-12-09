@@ -16,8 +16,8 @@ MonoBehaviour:
   warningSeconds: 30
   coreHealth: 100
   pickupRadius: 1
-  returnRadius: 1.7
-  returnSeconds: 3
+  returnRadius: 6
+  returnSeconds: 30
   reinforcementInterval: 6
   reinforcementPlayerClearance: 2
   initialNestEnemies: 4
