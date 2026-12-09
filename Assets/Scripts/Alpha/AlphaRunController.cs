@@ -152,7 +152,8 @@ public sealed class AlphaRunController : MonoBehaviour
     private void TrySettle()
     {
         if (settled || run == null || (run.State != SurvivalRunState.Won && run.State != SurvivalRunState.Lost)) return;
-        int result = AlphaSession.Profile.Settle(runId, run.State == SurvivalRunState.Won, run.Kills, run.Elapsed);
+        int result = AlphaSession.Profile.Settle(runId, run.State == SurvivalRunState.Won, run.Kills, run.Elapsed,
+            expedition != null ? expedition.CollectedCount : 0);
         if (result < 0) return;
         EarnedShards = result;
         settled = true;

@@ -99,7 +99,29 @@ public static class AlphaPersistenceChecks
         healthy.Data.shards = 140;
         Require(healthy.Save() && new AlphaProfileStore(path + ".bak").Data.shards == 129,
             "Later normal saves must rotate the repaired healthy primary.");
+        CheckExpeditionSettlement(path + ".expedition");
         Debug.Log("[AlphaPersistence] Store rollback, pending results, discovery and recovery backup checks passed.");
+    }
+
+    private static void CheckExpeditionSettlement(string path)
+    {
+        File.WriteAllText(path, "{\"version\":1,\"shards\":7}");
+        var store = new AlphaProfileStore(path);
+        Require(store.Data.shards == 7 && store.Data.bestCores == 0 && store.Data.fastestExpeditionWin == 0,
+            "A profile saved before expedition records must load with empty records.");
+        Require(store.Settle("lost", false, 20, 900, 3) == 19 && store.Data.shards == 26 && store.Data.bestCores == 3 &&
+            store.Data.fastestExpeditionWin == 0, "A failed expedition pays kills plus five per collected core.");
+        Require(store.Settle("lost", false, 20, 900, 4) == 0 && store.Data.shards == 26 && store.Data.bestCores == 3,
+            "A settled expedition must not pay or record again.");
+        Require(store.Settle("won", true, 0, 1200, 4) == 45 && store.Data.bestCores == 4 && store.Data.fastestExpeditionWin == 1200,
+            "An expedition win pays the bonus plus all cores and records its time.");
+        Require(store.Settle("slower", true, 0, 1500, 4) == 45 && store.Settle("faster", true, 0, 1100, 4) == 45 &&
+            store.Data.fastestExpeditionWin == 1100, "Only a faster expedition win replaces the record.");
+        Require(store.Settle("survival", true, 20, 600) == 29 && store.Data.bestCores == 4 && store.Data.fastestExpeditionWin == 1100,
+            "A run without cores keeps its old reward and leaves expedition records alone.");
+        var reload = new AlphaProfileStore(path);
+        Require(reload.Data.shards == 190 && reload.Data.bestCores == 4 && reload.Data.fastestExpeditionWin == 1100,
+            "Expedition rewards and records must survive a disk reload.");
     }
 
     private static void Update()

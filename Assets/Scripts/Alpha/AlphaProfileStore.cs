@@ -15,6 +15,8 @@ public sealed class AlphaProfile
     public int wins;
     public int bestKills;
     public float bestSeconds;
+    public int bestCores;
+    public float fastestExpeditionWin; // 0 until the first expedition win
     public float volume = 0.6f;
     public bool fullscreen;
     public List<string> discoveries = new();
@@ -33,8 +35,9 @@ public sealed class AlphaProfileStore
         public readonly bool Won;
         public readonly int Kills;
         public readonly float Seconds;
-        public int Reward => (Kills > 0 ? Mathf.Max(1, Kills / 5) : 0) + (Won ? 25 : 0);
-        public Settlement(bool won, int kills, float seconds) { Won = won; Kills = kills; Seconds = seconds; }
+        public readonly int Cores;
+        public int Reward => (Kills > 0 ? Mathf.Max(1, Kills / 5) : 0) + (Won ? 25 : 0) + Cores * 5;
+        public Settlement(bool won, int kills, float seconds, int cores) { Won = won; Kills = kills; Seconds = seconds; Cores = Mathf.Max(0, cores); }
     }
     public AlphaProfile Data { get; private set; }
     public string Error { get; private set; }
@@ -54,6 +57,7 @@ public sealed class AlphaProfileStore
         Data.shards = Mathf.Max(0, Data.shards);
         Data.vitality = Mathf.Clamp(Data.vitality, 0, 5); Data.power = Mathf.Clamp(Data.power, 0, 5); Data.magnet = Mathf.Clamp(Data.magnet, 0, 5);
         Data.volume = Mathf.Clamp01(Data.volume);
+        Data.bestCores = Mathf.Max(0, Data.bestCores); Data.fastestExpeditionWin = Mathf.Max(0, Data.fastestExpeditionWin);
     }
     private AlphaProfile Read(string filename)
     {
@@ -80,6 +84,10 @@ public sealed class AlphaProfileStore
             Data.shards += result.Reward; Data.runs++; if (result.Won) Data.wins++;
             Data.bestKills = Mathf.Max(Data.bestKills, result.Kills);
             Data.bestSeconds = Mathf.Max(Data.bestSeconds, result.Seconds);
+            Data.bestCores = Mathf.Max(Data.bestCores, result.Cores);
+            // Only an expedition can win while holding cores.
+            if (result.Won && result.Cores > 0 && (Data.fastestExpeditionWin <= 0 || result.Seconds < Data.fastestExpeditionWin))
+                Data.fastestExpeditionWin = result.Seconds;
             Data.settledRuns.Add(entry.Key);
         }
         foreach (string id in pendingDiscoveries)
@@ -115,11 +123,12 @@ public sealed class AlphaProfileStore
         if (Save()) return true;
         Data = JsonUtility.FromJson<AlphaProfile>(before); return false;
     }
-    public int Settle(string runId, bool won, int kills, float seconds)
+    // cores: expedition core pieces collected, 0 outside the expedition.
+    public int Settle(string runId, bool won, int kills, float seconds, int cores = 0)
     {
         if (string.IsNullOrEmpty(runId) || Data.settledRuns.Contains(runId)) return 0;
         // First terminal result wins even if a caller retries with different arguments.
-        if (!pendingSettlements.ContainsKey(runId)) pendingSettlements.Add(runId, new Settlement(won, kills, seconds));
+        if (!pendingSettlements.ContainsKey(runId)) pendingSettlements.Add(runId, new Settlement(won, kills, seconds, cores));
         int reward = pendingSettlements[runId].Reward;
         return Save() ? reward : -1;
     }

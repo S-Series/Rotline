@@ -114,8 +114,11 @@ public sealed class SurvivalRunHUD : MonoBehaviour
         statusPanel.SetActive(run.IsRunning);
         inventory.gameObject.SetActive(run.IsRunning);
         hints.SetActive(run.IsRunning);
-        heading.text = choosing ? "성장의 선택" : paused ? "잠시 쉬어가기" : run.State == SurvivalRunState.Won ? "생존 성공" : "이번 여정은 여기까지";
+        heading.text = choosing ? "성장의 선택" : paused ? "잠시 쉬어가기" : run.Expedition != null ? (run.State == SurvivalRunState.Won ? "귀환 성공" : "원정 실패") :
+            run.State == SurvivalRunState.Won ? "생존 성공" : "이번 여정은 여기까지";
         details.text = choosing ? "하나의 보상을 선택하세요. 선택하는 동안 시간은 멈춥니다.\n같은 능력치 아이템을 다시 얻으면 효과가 중첩됩니다." : $"생존 {(int)run.Elapsed / 60}분 {(int)run.Elapsed % 60}초 · 처치 {run.Kills} · 레벨 {run.Experience.Level} · 획득 보상 {run.Acquired.Count}개";
+        if (terminal && run.Expedition != null && run.Expedition.IsReady)
+            details.text += $" · 핵 조각 {run.Expedition.CollectedCount}/{run.Expedition.RequiredCount}";
         if (AlphaSession.Active && alpha != null && terminal)
             details.text += alpha.SettlementFailed
                 ? "\n보상 저장 실패 · 저장 경로를 확인한 뒤 메뉴로 돌아가 재시도하세요."

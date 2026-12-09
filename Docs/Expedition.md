@@ -14,7 +14,7 @@
 | 성장 | 처치 경험치로 레벨업, 25킬마다 보물, 허브 상점 | 슬롯 보상 추가 |
 | 둥지 공략 | 기믹을 버티며 핵(체력 100, 고정)을 파괴하고 F로 조각 수집 | 핵 수호자 추가 (4단계) |
 | 귀환 | 조각 4개를 모아 중앙에서 F, 3초 정지 | 귀환 버티기로 교체 |
-| 정산 | `처치 / 5`, 승리 시 +25 정수 | 조각 수 반영 |
+| 정산 | `처치 / 5` + 조각당 5, 승리 시 +25 정수. 결과 화면에 "핵 조각 n/4" | 메뉴에 원정 기록 표시 |
 
 ## 결정 (2026-12-09)
 
@@ -29,7 +29,7 @@
 ### 2단계: 흐름 닫기
 
 - **허브 상점 (연결됨).** `ExpeditionMap.ShopPosition`에서 `ExpeditionRunSettings.shopRadius`(기본 3) 안에 서서 F를 누르면 기존 상점 화면(`AlphaSystemView`)이 열린다. 조각 수집과 귀환이 F를 먼저 가져가고, 귀환 중에는 열리지 않는다. 물품 3종은 페이즈마다 한 번씩 살 수 있다(`ExpeditionRun.PhaseChanged`에서 재고 초기화). 근처에 서면 목표 문구에 "F: 상점"이 붙는다.
-- **원정 정산.** `AlphaProfileStore.Settle`에 수집 조각 수를 넘기고 프로필에 원정 기록(최다 조각, 최단 승리)을 추가한다. 프로필 버전 처리 필요.
+- **원정 정산 (연결됨).** `AlphaRunController.TrySettle`이 수집 조각 수를 `AlphaProfileStore.Settle`에 넘긴다. 조각 하나당 정수 5를 승패와 무관하게 받고, 처치 보상과 승리 보너스 25는 그대로다. 프로필에 `bestCores`(최다 조각)와 `fastestExpeditionWin`(최단 승리 초, 승리 전에는 0)을 저장한다. 없는 필드는 0으로 읽히므로 프로필 `version`은 1 그대로다. 기록을 보여 주는 메뉴 UI는 아직 없다.
 - **귀환 클라이맥스.** `ExpeditionRunSettings.returnSeconds`와 `ExpeditionRun.TickReturn`을 버티기 구간으로 바꾼다.
 
 세 작업은 서로 독립이다.

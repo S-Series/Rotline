@@ -29,6 +29,7 @@ public static class ExpeditionMechanicChecks
     public static void RunColony() => Begin("colony");
     public static void RunIntegrated() => Begin("integrated");
     public static void RunShop() => Begin("shop");
+    public static void RunSettlement() => Begin("settlement");
 
     private static void Begin(string mode) => BatchCheckGuard.Run(Key, 110, () =>
     {
@@ -70,6 +71,7 @@ public static class ExpeditionMechanicChecks
                 case "flood": Flood(run); break;
                 case "colony": Colony(run); break;
                 case "shop": Shop(run); break;
+                case "settlement": Settlement(run); break;
                 case "integrated":
                     EndAndRestart(run);
                     return;
@@ -194,6 +196,23 @@ public static class ExpeditionMechanicChecks
         alpha.ClosePage();
     }
 
+    private static void Settlement(SurvivalRunController run)
+    {
+        var alpha = run.GetComponent<AlphaRunController>();
+        var profile = AlphaSession.Profile;
+        int shards = profile.Data.shards;
+        Need(run.Expedition.Map.TryGetNest(ExpeditionNestId.Maze, out var nest), "Pick a saved nest to clear.");
+        KillCore(run, ExpeditionNestId.Maze);
+        Move(run, nest.SafeDrop);
+        Interact(run);
+        Need(run.Expedition.CollectedCount == 1, "The dropped core piece is collected.");
+        ResetImmunity(run);
+        run.Health.TakeDamage(new PlayerDamageContext(100000, PlayerDamageKind.Environment));
+        int expected = (run.Kills > 0 ? Mathf.Max(1, run.Kills / 5) : 0) + 5;
+        Need(run.State == SurvivalRunState.Lost && alpha.EarnedShards == expected && profile.Data.shards == shards + expected,
+            "A failed expedition pays five shards for its collected core on top of kills.");
+        Need(profile.Data.bestCores == 1 && profile.Data.fastestExpeditionWin == 0, "The profile records cores but no win time for a loss.");
+    }
     private static void Interact(SurvivalRunController run)
         => typeof(ExpeditionRun).GetMethod("OnInteract", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(run.Expedition, null);
 

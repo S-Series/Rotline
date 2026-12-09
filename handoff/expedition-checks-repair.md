@@ -38,9 +38,8 @@ updated: 2026-12-09
 
 ## Next
 
-- 사용자: 커밋 (아직 안 함)
-  - `test: 화산 운석 검사를 방 단위 발동에 맞춤` — `Assets/Editor/ExpeditionMechanicChecks.cs`, `handoff/expedition-checks-repair.md`
-- `ExpeditionSceneChecks` 방향 결정:
+- 화산 검사 수정은 `248eabd`로 커밋했다.
+- `ExpeditionSceneChecks`는 지금은 그대로 둔다(아래 3번). `Docs/SPEC.md`에 실패 사실을 적어 두었다. 검토한 선택지:
   1. 큰 맵 기준으로 다시 쓴다. 조합 27, 경계 1000×600으로 맞추고 물리 감사는 화산을 뺀 세 둥지(27조합)와 허브 앵커만 본다. 화산 내부 도달성은 생성기 쪽 검증에 맡긴다.
   2. 입력·UI·캡처 부분(`CheckInputAndUI`, `CaptureTours`)만 남기고 맵 감사는 `ExpeditionMapChecks`로 넘긴다.
   3. 전장을 무작위 지형으로 바꿀 때까지 그대로 둔다. 그때 어차피 다시 써야 한다.
