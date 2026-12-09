@@ -37,7 +37,7 @@ AGENTS.md에 넣기엔 긴 참고 자료. 사실이 바뀌면 이 파일을 고�
 
 ## 문서화되지 않은 시스템 (2026-12-08 기준)
 
-- 원정 모드 (`OvalExpedition`, 둥지·코어·페이즈·귀환)
+- 원정 모드: 한 판의 흐름과 작업 순서는 [Expedition.md](Expedition.md). 둥지 기믹·코어·페이즈 수치의 세부는 아직 문서가 없다.
 - Isaac 기반 아이템 50종 (`Assets/Data/Isaac`, `IsaacPassiveRuntime`, 동료)
 
 이 영역을 고치는 에이전트는 이해한 내용을 `Docs/`에 새 문서로 남긴다.
