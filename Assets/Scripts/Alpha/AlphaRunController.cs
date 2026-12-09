@@ -9,6 +9,7 @@ public sealed class AlphaRunController : MonoBehaviour
     private SpawnDirector spawner;
     private AlphaArena arena;
     private ExpeditionScene expeditionScene;
+    private ExpeditionRun expedition;
     [SerializeField] private AlphaSystemView ui;
     private int roomKills;
     private bool cleared;
@@ -50,6 +51,13 @@ public sealed class AlphaRunController : MonoBehaviour
         run.Player.GetComponent<PlayerActionController>().InteractRequested += Interact;
         run.Player.GetComponent<PlayerHealth>().Changed += OnHealthChanged;
         lastHealth = run.Player.GetComponent<PlayerHealth>().Current;
+        // Same component the run binds; it only raises these after a successful bind.
+        expedition = GetComponent<ExpeditionRun>();
+        if (expedition != null)
+        {
+            expedition.FieldInteractRequested += OnExpeditionInteract;
+            expedition.PhaseChanged += OnExpeditionPhase;
+        }
         if (expeditionScene == null && AlphaSession.Expedition)
         {
             run.Player.transform.position = arena.Centers[0] + Vector2.one * 0.5f;
@@ -93,6 +101,9 @@ public sealed class AlphaRunController : MonoBehaviour
         if (Room == 1 && !treasureTaken) { treasureTaken = true; ClearRoom(); run.QueueReward(true); }
         else if (Room == 3) OpenPage("shop");
     }
+    // ExpeditionRun has already ruled out core pickup, return and an active return channel.
+    private void OnExpeditionInteract() { if (expedition.NearShop) OpenPage("shop"); }
+    private void OnExpeditionPhase(int phase) => purchases.Clear();
     public void OpenPage(string page)
     {
         if (run.State != SurvivalRunState.Running && run.State != SurvivalRunState.Paused && run.State != SurvivalRunState.SystemMenu) return;
@@ -163,6 +174,11 @@ public sealed class AlphaRunController : MonoBehaviour
     {
         if (!settled) TrySettle();
         if (spawner != null) spawner.EnemyKilled -= OnKill;
+        if (expedition != null)
+        {
+            expedition.FieldInteractRequested -= OnExpeditionInteract;
+            expedition.PhaseChanged -= OnExpeditionPhase;
+        }
         if (run != null)
         {
             run.StateChanged -= OnState;

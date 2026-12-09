@@ -28,6 +28,7 @@ public static class ExpeditionMechanicChecks
     public static void RunFlood() => Begin("flood");
     public static void RunColony() => Begin("colony");
     public static void RunIntegrated() => Begin("integrated");
+    public static void RunShop() => Begin("shop");
 
     private static void Begin(string mode) => BatchCheckGuard.Run(Key, 110, () =>
     {
@@ -68,6 +69,7 @@ public static class ExpeditionMechanicChecks
                 case "maze": Maze(run); break;
                 case "flood": Flood(run); break;
                 case "colony": Colony(run); break;
+                case "shop": Shop(run); break;
                 case "integrated":
                     EndAndRestart(run);
                     return;
@@ -159,6 +161,40 @@ public static class ExpeditionMechanicChecks
             Enum.GetValues(typeof(ExpeditionColonyRole)).Cast<ExpeditionColonyRole>().All(role => colony.GetOrgan(role).IsLive),
             "Restart has zero inherited hazards, stacks or projectiles and all fresh support organs.");
     }
+
+    private static void Shop(SurvivalRunController run)
+    {
+        var alpha = run.GetComponent<AlphaRunController>();
+        var map = run.Expedition.Map;
+        Need(alpha != null && map.ShopAnchor != null, "Saved hub shop anchor and run controller exist.");
+        Need(map.TryGetNest(ExpeditionNestId.Maze, out var far), "Pick a point far from the hub.");
+        alpha.GrantKillCoins(100);
+        ResetImmunity(run);
+        run.Health.TakeDamage(new PlayerDamageContext(run.Health.Maximum * .8f));
+        Need(run.IsRunning && run.Health.Maximum - run.Health.Current > 30, "Player stays hurt after one shop heal.");
+
+        Move(run, far.Entry);
+        Interact(run);
+        Need(!run.Expedition.NearShop && run.State == SurvivalRunState.Running, "Interacting away from the shop opens nothing.");
+        Move(run, map.ShopPosition);
+        Interact(run);
+        Need(run.Expedition.NearShop && run.State == SurvivalRunState.SystemMenu, "F at the saved shop anchor opens the shop page.");
+        int coins = alpha.Coins, price = alpha.OfferPrice(0);
+        Need(price > 0 && alpha.Buy(0) && alpha.Coins == coins - price, "A shop purchase spends coins.");
+        Need(!alpha.CanBuy(0) && !alpha.Buy(0) && alpha.Coins == coins - price, "Each offer sells once per phase.");
+        alpha.ClosePage();
+        Need(run.State == SurvivalRunState.Running, "Closing the shop resumes the run.");
+
+        Advance(run, run.Expedition.SecondsToPhase + .01f);
+        Need(run.Expedition.Phase == 2 && run.IsRunning, "Active time reaches the next phase.");
+        Hit(run, 10);
+        Interact(run);
+        Need(run.State == SurvivalRunState.SystemMenu && alpha.CanBuy(0) && alpha.Buy(0), "A phase change restocks the shop.");
+        alpha.ClosePage();
+    }
+
+    private static void Interact(SurvivalRunController run)
+        => typeof(ExpeditionRun).GetMethod("OnInteract", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(run.Expedition, null);
 
     private static void Colony(SurvivalRunController run)
     {

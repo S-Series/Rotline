@@ -46,6 +46,7 @@ public sealed class ExpeditionRun : MonoBehaviour
     public int RequiredCount => NestIds.Length;
     public bool Returning { get; private set; }
     public float ReturnProgress => Returning ? Mathf.Clamp01(returnElapsed / settings.returnSeconds) : 0;
+    public bool NearShop => IsReady && Within(Map.ShopPosition, settings.shopRadius);
     internal int ReservedNestCapacity
     {
         get
@@ -247,6 +248,7 @@ public sealed class ExpeditionRun : MonoBehaviour
                 $"좌하 범람 {NestLabel(ExpeditionNestId.Flood)} · 우하 군체 {NestLabel(ExpeditionNestId.Colony)}";
             string hint = Returning ? $"귀환 중 {ReturnProgress:P0} · 움직이면 취소" : CollectedCount == RequiredCount ?
                 "중앙 귀환 지점에서 F" : "핵을 파괴하고 가까이에서 F로 조각 수집";
+            if (!Returning && NearShop) hint += " · F: 상점";
             if (PhaseWarningActive) hint += $" · {Mathf.CeilToInt(SecondsToPhase)}초 후 페이즈 {Phase + 1}";
             return progress + "\n" + hint;
         }
