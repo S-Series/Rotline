@@ -17,8 +17,16 @@ public sealed class SpawnDirector : MonoBehaviour
     [SerializeField]
     private float spawnInterval = 2f;
 
-    [SerializeField]
+    [SerializeField, Tooltip("Half size of the assumed screen when the scene has no camera.")]
     private float spawnDistance = 12f;
+
+    // Minecraft-style ring. Every distance is measured outward from the screen edge.
+    [Header("Off-screen ring")]
+    [SerializeField, Min(0f)] private float spawnMargin = 2f;
+    [SerializeField, Min(0f)] private float spawnBand = 6f;
+    [SerializeField, Min(0f)] private float softDespawnDistance = 16f;
+    [SerializeField, Range(0f, 1f)] private float softDespawnChance = 0.1f; // per second
+    [SerializeField, Min(0f)] private float hardDespawnDistance = 32f;
 
     private EnemyPool enemyPool;
     private readonly System.Collections.Generic.Dictionary<EnemyDefinition, EnemyPool> pools = new();
@@ -37,6 +45,11 @@ public sealed class SpawnDirector : MonoBehaviour
     private readonly System.Collections.Generic.Dictionary<EnemyActor, ExpeditionNestId> nestEnemies = new();
     private readonly System.Collections.Generic.Dictionary<EnemyDefinition, Rect> footprints = new();
     private readonly Collider2D[] worldOverlap = new Collider2D[1];
+    // Ring spawns only. Nest reinforcements and SpawnSpecific actors never despawn.
+    private readonly System.Collections.Generic.HashSet<EnemyActor> roamers = new();
+    private readonly System.Collections.Generic.List<EnemyActor> despawning = new();
+    private Camera view;
+    private float despawnTimer;
     public int ActiveCount => activeEnemies.Count;
     public void ConfigureDifficulty(float rate, float health, float damage, int limit)
     {
@@ -65,7 +78,9 @@ public sealed class SpawnDirector : MonoBehaviour
 
     private void Update()
     {
-        if (expedition != null || Time.deltaTime <= 0f || SuspendSpawning) return;
+        if (expedition != null || Time.deltaTime <= 0f || player == null) return;
+        DespawnRoamers(ViewRect(), Time.deltaTime);
+        if (SuspendSpawning) return;
         spawnTimer -= Time.deltaTime;
 
         if (spawnTimer > 0f)
@@ -87,23 +102,79 @@ public sealed class SpawnDirector : MonoBehaviour
 
     internal void TickExpeditionField(float deltaTime, ExpeditionRunSettings.SpawnPhase phase, ref ExpeditionRandom random)
     {
-        if (SuspendSpawning || !isActiveAndEnabled) return;
+        if (!isActiveAndEnabled) return;
+        Rect screen = ViewRect();
+        DespawnRoamers(screen, deltaTime);
+        if (SuspendSpawning) return;
         spawnTimer -= deltaTime;
         if (spawnTimer > 0) return;
         spawnTimer = Mathf.Max(0.05f, spawnInterval / phase.spawnRate);
         if (activeEnemies.Count >= maximumEnemies - expedition.ReservedNestCapacity) return;
         var selected = phase.enemies[random.NextIndex(phase.enemies.Length)];
 
-        // Walk the ring from a seeded offset. Nest reinforcements own the interior locations.
+        // Walk the off-screen ring from a seeded offset. Nest reinforcements own the interior locations.
         float offset = random.NextIndex(360) * Mathf.Deg2Rad;
+        float depth = spawnMargin + spawnBand * random.NextIndex(101) / 100f;
         for (int i = 0; i < 32; i++)
         {
-            float angle = offset + i * (Mathf.PI * 2 / 32);
-            Vector2 point = (Vector2)player.position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * spawnDistance;
-            if (expedition.Map.TryLocateNest(point, out _) || !CanSpawnAt(selected, point, 0)) continue;
-            SpawnExpeditionEnemy(selected, phase, point, null);
+            Vector2 point = RingPoint(screen, offset + i * (Mathf.PI * 2 / 32), depth);
+            if (expedition.Map.TryLocateNest(point, out _) || !expedition.Map.IsReachable(point) ||
+                !CanSpawnAt(selected, point, 0)) continue;
+            var enemy = SpawnExpeditionEnemy(selected, phase, point, null);
+            if (enemy != null) roamers.Add(enemy);
             return;
         }
+    }
+
+    // World rectangle the player can see. Without a camera, a square around the player.
+    private Rect ViewRect()
+    {
+        if (view == null) view = Camera.main;
+        bool visible = view != null && view.orthographic;
+        Vector2 center = visible ? view.transform.position : player.position;
+        Vector2 half = visible ? new Vector2(view.orthographicSize * view.aspect, view.orthographicSize) : Vector2.one * spawnDistance;
+        return new Rect(center - half, half * 2);
+    }
+
+    // Point on the border of the screen grown by depth, so it is at least depth out of view.
+    private static Vector2 RingPoint(Rect screen, float angle, float depth)
+    {
+        var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+        Vector2 half = screen.size * .5f + Vector2.one * depth;
+        float reach = Mathf.Min(half.x / Mathf.Max(Mathf.Abs(direction.x), 1e-4f), half.y / Mathf.Max(Mathf.Abs(direction.y), 1e-4f));
+        return screen.center + direction * reach;
+    }
+
+    // Zero while the point is on screen.
+    private static float DistanceOffScreen(Rect screen, Vector2 point)
+        => Vector2.Max(Vector2.zero, Vector2.Max(screen.min - point, point - screen.max)).magnitude;
+
+    // Once a second: roamers left far behind vanish at once, mid-range ones by chance. No kill, no drops.
+    private void DespawnRoamers(Rect screen, float deltaTime)
+    {
+        despawnTimer -= deltaTime;
+        if (despawnTimer > 0f) return;
+        despawnTimer = 1f;
+        foreach (var enemy in roamers)
+        {
+            float distance = DistanceOffScreen(screen, enemy.transform.position);
+            if (distance > hardDespawnDistance || (distance > softDespawnDistance && Random.value < softDespawnChance))
+                despawning.Add(enemy);
+        }
+        foreach (var enemy in despawning)
+        {
+            enemy.Died -= OnEnemyDied;
+            Forget(enemy);
+            pools[enemy.Definition].Release(enemy);
+        }
+        despawning.Clear();
+    }
+
+    private void Forget(EnemyActor enemy)
+    {
+        activeEnemies.Remove(enemy);
+        nestEnemies.Remove(enemy);
+        roamers.Remove(enemy);
     }
 
     public int CountNestEnemies(ExpeditionNestId id)
@@ -174,12 +245,12 @@ public sealed class SpawnDirector : MonoBehaviour
         var selected = expeditionMap == null ? enemyDefinition : ChooseLegacyEnemy();
         Vector2 spawnPosition = default;
         bool found = false;
+        Rect screen = ViewRect();
         for (int attempt = 0; attempt < 32; attempt++)
         {
-            Vector2 direction = Random.insideUnitCircle.normalized;
             spawnPosition = RestrictToRoom
                 ? new Vector2(Random.Range(SpawnBounds.xMin, SpawnBounds.xMax), Random.Range(SpawnBounds.yMin, SpawnBounds.yMax))
-                : (Vector2)player.position + direction * spawnDistance;
+                : RingPoint(screen, Random.value * Mathf.PI * 2, spawnMargin + Random.value * spawnBand);
             if (RestrictToRoom && Vector2.Distance(spawnPosition, player.position) < 5f) continue;
             if (expeditionMap != null ? CanFitExpeditionEnemy(selected, spawnPosition) : navigation.IsWalkable(spawnPosition))
             {
@@ -190,7 +261,8 @@ public sealed class SpawnDirector : MonoBehaviour
         if (!found) return;
 
         if (expeditionMap == null) selected = ChooseLegacyEnemy();
-        SpawnSpecific(selected, spawnPosition);
+        var enemy = SpawnSpecific(selected, spawnPosition);
+        if (enemy != null && !RestrictToRoom) roamers.Add(enemy);
     }
 
     private EnemyDefinition ChooseLegacyEnemy()
@@ -239,8 +311,7 @@ public sealed class SpawnDirector : MonoBehaviour
         Vector2 deathPosition)
     {
         enemy.Died -= OnEnemyDied;
-        activeEnemies.Remove(enemy);
-        nestEnemies.Remove(enemy);
+        Forget(enemy);
 
         int added = 0;
 
@@ -265,6 +336,7 @@ public sealed class SpawnDirector : MonoBehaviour
             if (enemy != null && enemy.Definition != null) pools[enemy.Definition].Release(enemy);
         activeEnemies.Clear();
         nestEnemies.Clear();
+        roamers.Clear();
         spawnTimer = 0f;
     }
     private void OnDisable() => ClearEnemies();

@@ -31,6 +31,7 @@ public static class ExpeditionMechanicChecks
     public static void RunShop() => Begin("shop");
     public static void RunSettlement() => Begin("settlement");
     public static void RunReturn() => Begin("return");
+    public static void RunSpawn() => Begin("spawn");
 
     private static void Begin(string mode) => BatchCheckGuard.Run(Key, 110, () =>
     {
@@ -74,6 +75,7 @@ public static class ExpeditionMechanicChecks
                 case "shop": Shop(run); break;
                 case "settlement": Settlement(run); break;
                 case "return": ReturnHold(run); break;
+                case "spawn": FieldSpawn(run); break;
                 case "integrated":
                     EndAndRestart(run);
                     return;
@@ -278,6 +280,57 @@ public static class ExpeditionMechanicChecks
         Need(profile.wins == 1 && profile.bestCores == expedition.RequiredCount && profile.fastestExpeditionWin > 0,
             "The win settles with all cores and records its time.");
     }
+    // Field enemies appear past the screen edge on reachable ground and are recycled once left behind.
+    private static void FieldSpawn(SurvivalRunController run)
+    {
+        var map = run.Expedition.Map;
+        var spawner = Object.FindFirstObjectByType<SpawnDirector>();
+        var live = (System.Collections.Generic.HashSet<EnemyActor>)Read(spawner, "roamers");
+        float margin = (float)Read(spawner, "spawnMargin"), band = (float)Read(spawner, "spawnBand");
+        float soft = (float)Read(spawner, "softDespawnDistance"), hard = (float)Read(spawner, "hardDespawnDistance");
+        Need(soft > margin + band && hard > soft, "Despawn radii lie beyond the spawn ring.");
+
+        spawner.ClearEnemies();
+        Rect screen = Follow(run);
+        spawner.SuspendSpawning = false;
+        for (int i = 0; i < 20; i++) Advance(run, 2.1f);
+        spawner.SuspendSpawning = true;
+        var roamers = live.ToArray();
+        var points = roamers.Select(x => (Vector2)x.transform.position).ToArray();
+        Need(roamers.Length >= 10, "The field keeps spawning around the starting hub.");
+        Need(points.All(x => Off(screen, x) >= margin - .01f && Off(screen, x) <= (margin + band) * 1.5f),
+            "Every field spawn lands in the ring beyond the screen edge.");
+        Need(points.All(x => map.IsReachable(x) && !map.TryLocateNest(x, out _)), "Field spawns use reachable ground outside the nests.");
+
+        int kills = run.Kills, others = spawner.ActiveCount - roamers.Length;
+        int nearest = Array.IndexOf(points, points.OrderByDescending(x => x.x).First());
+        Move(run, points[nearest] + Vector2.right * (screen.width * .5f + soft + 1));
+        screen = Follow(run);
+        Set(spawner, "softDespawnChance", 0f);
+        Advance(run, 1.1f);
+        Need(roamers[nearest].gameObject.activeSelf && roamers.Any(x => !x.gameObject.activeSelf) &&
+            Enumerable.Range(0, roamers.Length).All(i => roamers[i].gameObject.activeSelf == (Off(screen, points[i]) <= hard)),
+            "Only roamers past the far radius despawn at once.");
+        Set(spawner, "softDespawnChance", 1f);
+        Advance(run, 1.1f);
+        Need(roamers.All(x => !x.gameObject.activeSelf) && live.Count == 0, "Off-screen roamers past the near radius despawn by chance.");
+        Need(run.Kills == kills && spawner.ActiveCount - live.Count >= others, "Despawning is not a kill and leaves nest enemies alone.");
+    }
+
+    // The follow camera only moves in LateUpdate, so snap it for single-frame checks.
+    private static Rect Follow(SurvivalRunController run)
+    {
+        var camera = Camera.main;
+        Vector3 position = run.Player.transform.position;
+        position.z = camera.transform.position.z;
+        camera.transform.position = position;
+        Vector2 half = new(camera.orthographicSize * camera.aspect, camera.orthographicSize);
+        return new Rect((Vector2)position - half, half * 2);
+    }
+
+    private static float Off(Rect screen, Vector2 point)
+        => Vector2.Max(Vector2.zero, Vector2.Max(screen.min - point, point - screen.max)).magnitude;
+
     private static void Interact(SurvivalRunController run)
         => typeof(ExpeditionRun).GetMethod("OnInteract", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(run.Expedition, null);
 
