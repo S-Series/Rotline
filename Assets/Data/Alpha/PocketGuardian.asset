@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d322809014dc0848a22d18c1c4bb3c9, type: 3}
+  m_Name: PocketGuardian
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDefinition
+  tint: {r: 0.2, g: 0.55, b: 0.6, a: 1}
+  size: 1.7
+  rangedStyle: 0
+  shotInterval: 2.5
+  enemyId: PocketGuardian
+  prefab: {fileID: 6192831605750368043, guid: 9e8650a17fe74734aa51a6f3f06b7d7e, type: 3}
+  maxHealth: 150
+  moveSpeed: 2
+  contactDamage: 8
+  rangeBand: 0
+  minimumDistance: 1
+  maximumDistance: 1.5
+  separationRadius: 0.9
+  separationWeight: 0.45
+  meleeAttackRange: 0
+  movement: {fileID: 11400000, guid: c2cd684220e2a884e9cb861852c96592, type: 2}
