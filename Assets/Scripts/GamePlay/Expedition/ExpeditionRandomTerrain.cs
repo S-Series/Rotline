@@ -23,13 +23,21 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
     [SerializeField, Min(2)] private float rockFeatureSize = 9;
     [Tooltip("Rocks never grow this close to the start, return and shop anchors.")]
     [SerializeField, Min(1)] private float anchorClearRadius = 8;
-    [Tooltip("Wall cells painted outward from the coast. Keep it wider than half the camera view so the unused field stays hidden.")]
+    [Tooltip("Gaps and necks narrower than this are filled in, so enemies do not snag in them.")]
+    [SerializeField, Min(0)] private float minimumPassageWidth = 1.5f;
+    [Tooltip("World units of wall painted outward from the coast. Keep it wider than half the camera view so the unused field stays hidden.")]
     [SerializeField, Range(1, 60)] private int rimThickness = 26;
+    [Tooltip("World units of the rim nearest the land that go to the solid obstacle Tilemap. The rest goes to the rim Tilemap.")]
+    [SerializeField, Min(1)] private float solidRimThickness = 3;
     [Tooltip("A solid tile (collider type other than None).")]
     [SerializeField] private TileBase wallTile;
+    [Tooltip("Optional Tilemap without a collider for the deep rim. Empty: the whole rim is solid obstacle tiles.")]
+    [SerializeField] private Tilemap rimTilemap;
 
     public float LandWidth => landWidth;
     public int LandCellCount { get; private set; }
+    // World area of the walkable land.
+    public float LandArea { get; private set; }
 
     // Returns the ground cells that are land and connected to the start.
     internal HashSet<Vector3Int> Paint(int seed, int layoutVersion, ExpeditionBoundary boundary, Tilemap ground, Tilemap obstacles,
@@ -43,8 +51,10 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
 
         Vector2 radii = boundary.Radii * (landWidth / (boundary.Radii.x * 2));
         Vector3Int origin = NavigationGrid.WorldToGroundCell(ground, boundary.Center);
-        int halfX = Mathf.CeilToInt(radii.x * (1 + coastRoughness)) + rimThickness + 1;
-        int halfY = Mathf.CeilToInt(radii.y * (1 + coastRoughness)) + rimThickness + 1;
+        float cellSize = (ground.GetCellCenterWorld(origin + Vector3Int.right) - ground.GetCellCenterWorld(origin)).x;
+        int rimCells = Mathf.CeilToInt(rimThickness / cellSize), solidCells = Mathf.CeilToInt(solidRimThickness / cellSize);
+        int halfX = Mathf.CeilToInt(radii.x * (1 + coastRoughness) / cellSize) + rimCells + 1;
+        int halfY = Mathf.CeilToInt(radii.y * (1 + coastRoughness) / cellSize) + rimCells + 1;
         int width = halfX * 2 + 1, height = halfY * 2 + 1;
 
         var random = new ExpeditionRandom(ExpeditionSeed.Derive(seed, layoutVersion, "terrain", "open-field", "land"));
@@ -63,6 +73,8 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
             open[i] = Mathf.PerlinNoise(point.x / rockFeatureSize + rockOffset.x, point.y / rockFeatureSize + rockOffset.y) < rockThreshold ||
                 NearAnchor(point, anchors);
         }
+
+        Widen(open, width, height, Mathf.CeilToInt(minimumPassageWidth / cellSize - .001f));
 
         // Keep only the land the player can walk to; sealed pockets become wall.
         int start = halfY * width + halfX;
@@ -87,18 +99,22 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
 
         // Grow the rim outward from the land, one cell per step.
         var positions = new List<Vector3Int>();
+        var deepPositions = new List<Vector3Int>();
+        Vector3Int toRimCell = rimTilemap != null ? rimTilemap.WorldToCell(ground.GetCellCenterWorld(origin)) - origin : default;
         Vector3Int toObstacleCell = obstacles.WorldToCell(ground.GetCellCenterWorld(origin)) - origin;
         for (int i = 0; i < distanceToLand.Length; i++) if (distanceToLand[i] == 0) queue.Enqueue(i);
         while (queue.Count > 0)
         {
             int cell = queue.Dequeue();
-            if (distanceToLand[cell] == rimThickness) continue;
+            if (distanceToLand[cell] == rimCells) continue;
             foreach (var step in Steps)
                 if (TryStep(cell, step, width, height, out int next) && distanceToLand[next] < 0)
                 {
                     distanceToLand[next] = distanceToLand[cell] + 1;
                     queue.Enqueue(next);
-                    positions.Add(new Vector3Int(origin.x + next % width - halfX, origin.y + next / width - halfY, 0) + toObstacleCell);
+                    var groundCell = new Vector3Int(origin.x + next % width - halfX, origin.y + next / width - halfY, 0);
+                    if (rimTilemap == null || distanceToLand[next] <= solidCells) positions.Add(groundCell + toObstacleCell);
+                    else deepPositions.Add(groundCell + toRimCell);
                 }
         }
 
@@ -106,10 +122,43 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
         Array.Fill(tiles, wallTile);
         obstacles.SetTiles(positions.ToArray(), tiles);
         obstacles.CompressBounds();
+        if (deepPositions.Count > 0)
+        {
+            var deepTiles = new TileBase[deepPositions.Count];
+            Array.Fill(deepTiles, wallTile);
+            rimTilemap.SetTiles(deepPositions.ToArray(), deepTiles);
+            rimTilemap.CompressBounds();
+        }
         wallCollider.ProcessTilemapChanges();
         Physics2D.SyncTransforms();
         LandCellCount = land.Count;
+        LandArea = land.Count * cellSize * cellSize;
         return land;
+    }
+
+    // Morphological opening: a cell stays open only if some fully open size × size block covers it.
+    private static void Widen(bool[] open, int width, int height, int size)
+    {
+        if (size <= 1) return;
+        var block = new bool[open.Length];
+        for (int y = 0; y + size <= height; y++)
+            for (int x = 0; x + size <= width; x++)
+            {
+                bool full = true;
+                for (int dy = 0; dy < size && full; dy++)
+                    for (int dx = 0; dx < size && full; dx++) full = open[(y + dy) * width + x + dx];
+                block[y * width + x] = full;
+            }
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                if (!open[y * width + x]) continue;
+                bool covered = false;
+                for (int dy = 0; dy < size && !covered; dy++)
+                    for (int dx = 0; dx < size && !covered; dx++)
+                        covered = y - dy >= 0 && x - dx >= 0 && block[(y - dy) * width + x - dx];
+                open[y * width + x] = covered;
+            }
     }
 
     // Two octaves: broad bays with smaller notches along them.

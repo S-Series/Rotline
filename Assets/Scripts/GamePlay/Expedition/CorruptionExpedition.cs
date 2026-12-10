@@ -173,8 +173,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
 
     private void Corrupt(Vector2 center)
     {
-        int added = 0;
-        for (int attempt = 0; attempt < corruptCells * 6 && added < corruptCells; attempt++)
+        int added = 0, cells = corruptCells * field.CellsPerUnit * field.CellsPerUnit;
+        for (int attempt = 0; attempt < cells * 6 && added < cells; attempt++)
         {
             float angle = Next01() * Mathf.PI * 2;
             Vector2 point = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (Mathf.Sqrt(Next01()) * corruptRadius);

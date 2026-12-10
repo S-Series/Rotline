@@ -59,6 +59,7 @@ public static class CorruptionExpeditionSceneAuthoring
         Set(shop, o => o.FindProperty("view").objectReferenceValue = shopView);
         MakeHud(hud, run, expedition, status);
         AddRandomTerrain(map);
+        RefineGrid(map);
 
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save " + Target);
@@ -92,6 +93,85 @@ public static class CorruptionExpeditionSceneAuthoring
             EditorApplication.Exit(0);
         }
         catch (Exception exception) { Debug.LogException(exception); EditorApplication.Exit(1); }
+    }
+
+    // Halves the Grid cells of an existing scene. Batch entry: -executeMethod CorruptionExpeditionSceneAuthoring.RefineGridBatch
+    public static void RefineGridBatch()
+    {
+        try
+        {
+            var scene = EditorSceneManager.OpenScene(Target);
+            var map = Find<ExpeditionMap>();
+            bool changed = AddRandomTerrain(map);
+            if (RefineGrid(map) || changed)
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save " + Target);
+            }
+            EditorApplication.Exit(0);
+        }
+        catch (Exception exception) { Debug.LogException(exception); EditorApplication.Exit(1); }
+    }
+
+    // Cells become CellScale world units: every Tilemap below the Grid is scaled, so its tiles, sprites and colliders shrink together
+    // and the other children of the Grid stay where they are. The deep rim of the generated terrain gets its own Tilemap without a collider.
+    private const float CellScale = .5f;
+
+    private static bool RefineGrid(ExpeditionMap map)
+    {
+        var grid = map.Ground.layoutGrid.transform;
+        bool changed = false;
+        foreach (var tilemap in grid.GetComponentsInChildren<Tilemap>(true))
+        {
+            if (tilemap.transform.parent != grid || Mathf.Approximately(tilemap.transform.localScale.x, CellScale)) continue;
+            Subdivide(tilemap, Mathf.RoundToInt(1 / CellScale));
+            tilemap.transform.localScale = new Vector3(CellScale, CellScale, 1);
+            EditorUtility.SetDirty(tilemap.transform);
+            changed = true;
+        }
+
+        var terrain = map.GetComponent<ExpeditionRandomTerrain>();
+        if (terrain != null && new SerializedObject(terrain).FindProperty("rimTilemap").objectReferenceValue == null)
+        {
+            var obstacles = (Tilemap)Ref(map, "fixedObstacles");
+            var rim = new GameObject("Terrain Rim Tilemap", typeof(Tilemap), typeof(TilemapRenderer));
+            rim.layer = obstacles.gameObject.layer;
+            rim.transform.SetParent(grid, false);
+            rim.transform.localScale = obstacles.transform.localScale;
+            rim.transform.SetSiblingIndex(obstacles.transform.GetSiblingIndex() + 1);
+            rim.GetComponent<Tilemap>().color = obstacles.color;
+            var source = obstacles.GetComponent<TilemapRenderer>();
+            var renderer = rim.GetComponent<TilemapRenderer>();
+            renderer.sharedMaterial = source.sharedMaterial;
+            renderer.sortingLayerID = source.sortingLayerID;
+            renderer.sortingOrder = source.sortingOrder;
+            Set(terrain, o => o.FindProperty("rimTilemap").objectReferenceValue = rim.GetComponent<Tilemap>());
+            changed = true;
+        }
+        return changed;
+    }
+
+    // Repaints every painted cell as factor × factor smaller cells, so saved tiles keep their world place and size.
+    private static void Subdivide(Tilemap tilemap, int factor)
+    {
+        tilemap.CompressBounds();
+        var painted = new List<(Vector3Int cell, TileBase tile, Color color, TileFlags flags)>();
+        foreach (var cell in tilemap.cellBounds.allPositionsWithin)
+            if (tilemap.HasTile(cell)) painted.Add((cell, tilemap.GetTile(cell), tilemap.GetColor(cell), tilemap.GetTileFlags(cell)));
+        if (painted.Count == 0) return;
+        tilemap.ClearAllTiles();
+        foreach (var entry in painted)
+            for (int x = 0; x < factor; x++)
+                for (int y = 0; y < factor; y++)
+                {
+                    var cell = new Vector3Int(entry.cell.x * factor + x, entry.cell.y * factor + y, entry.cell.z);
+                    tilemap.SetTile(cell, entry.tile);
+                    tilemap.SetTileFlags(cell, entry.flags & ~TileFlags.LockColor);
+                    tilemap.SetColor(cell, entry.color);
+                    tilemap.SetTileFlags(cell, entry.flags);
+                }
+        tilemap.CompressBounds();
+        EditorUtility.SetDirty(tilemap);
     }
 
     private static bool AddRandomTerrain(ExpeditionMap map)

@@ -32,7 +32,13 @@ public sealed partial class CorruptionField : MonoBehaviour
     // Cleansed cells belong to the player for a while: they cannot be corrupted again until they expire.
     private readonly Dictionary<Vector3Int, float> purifiedUntil = new();
     private float purifiedTimer, purifiedClock; // own clock: counts active play only
-    public int PurifiedCellCount => purifiedUntil.Count;
+    // A finer Grid keeps every "cell" setting in world units: one authored cell is unit × unit Grid cells.
+    private int unit, purifiedRemainder;
+    private int Unit => unit > 0 ? unit : unit = Mathf.Max(1, Mathf.RoundToInt(1f / Mathf.Max(.01f,
+        (groundTilemap.GetCellCenterWorld(Vector3Int.right) - groundTilemap.GetCellCenterWorld(Vector3Int.zero)).x)));
+    private int Limit => Mathf.Max(1, maxCorruptedCells) * Unit * Unit;
+    internal int CellsPerUnit => Unit;
+    public int PurifiedCellCount => Mathf.CeilToInt(purifiedUntil.Count / (float)(Unit * Unit));
     public float PurifiedSeconds => purifiedSeconds;
     public bool IsPurified(Vector2 position) => groundTilemap != null && purifiedUntil.ContainsKey(Cell(position));
     private static readonly Vector3Int[] Directions = { Vector3Int.up, Vector3Int.down, Vector3Int.left, Vector3Int.right };
@@ -66,7 +72,7 @@ public sealed partial class CorruptionField : MonoBehaviour
         expeditionMap = map;
         return true;
     }
-    public int CorruptedCellCount => infectedSet.Count;
+    public int CorruptedCellCount => Mathf.CeilToInt(infectedSet.Count / (float)(Unit * Unit));
     public int TotalPurifiedCells { get; private set; }
     public float ProtectionSeconds => protectionSeconds;
     public event Action<int> Purified;
@@ -91,7 +97,7 @@ public sealed partial class CorruptionField : MonoBehaviour
     public Vector3 AreaCorner(Vector2 position, int radius, int corner)
     {
         var center = Cell(position);
-        int low = -radius, high = radius + 1;
+        int low = -radius * Unit, high = (radius + 1) * Unit;
         return groundTilemap.CellToWorld(center + new Vector3Int(corner == 0 || corner == 3 ? low : high, corner < 2 ? low : high, 0));
     }
     public float Progress(Vector2 position)
@@ -110,7 +116,7 @@ public sealed partial class CorruptionField : MonoBehaviour
         foreach (var cell in corruptionTilemap.cellBounds.allPositionsWithin)
         {
             if (!corruptionTilemap.HasTile(cell)) continue;
-            if (!Walkable(cell) || infectedSet.Count >= Mathf.Max(1, maxCorruptedCells)) { corruptionTilemap.SetTile(cell, null); continue; }
+            if (!Walkable(cell) || infectedSet.Count >= Limit) { corruptionTilemap.SetTile(cell, null); continue; }
             infectedSet.Add(cell); spreadingCells.Add(cell); remaining[cell] = Mathf.Max(0.01f, resistancePerCell);
         }
         spreadTimer = Mathf.Max(0.05f, spreadInterval);
@@ -154,7 +160,7 @@ public sealed partial class CorruptionField : MonoBehaviour
 
     private void SpreadExpedition(bool extra)
     {
-        if (infectedSet.Count >= maxCorruptedCells) return;
+        if (infectedSet.Count >= Limit) return;
         scratch.Clear();
         foreach (var entry in protectedUntil) if (entry.Value <= Time.time) scratch.Add(entry.Key);
         foreach (var cell in scratch) protectedUntil.Remove(cell);
@@ -171,8 +177,8 @@ public sealed partial class CorruptionField : MonoBehaviour
         }
         foreach (var list in spreadDestinations)
         {
-            int count = Mathf.Min(spreadPerTick, list.Count);
-            for (int i = 0; i < count && infectedSet.Count < maxCorruptedCells; i++)
+            int count = Mathf.Min(spreadPerTick * Unit * Unit, list.Count);
+            for (int i = 0; i < count && infectedSet.Count < Limit; i++)
             {
                 int chosen = UnityEngine.Random.Range(i, list.Count);
                 (list[chosen], list[i]) = (list[i], list[chosen]);
@@ -184,8 +190,10 @@ public sealed partial class CorruptionField : MonoBehaviour
     {
         if (!isActiveAndEnabled) return 0;
         var center = Cell(position); int added = 0;
-        for (int x = -seedRadius; x <= seedRadius; x++) for (int y = -seedRadius; y <= seedRadius; y++)
-            if (x*x+y*y <= seedRadius*seedRadius && TryInfect(center + new Vector3Int(x,y,0), x != 0 || y != 0)) added++;
+        // Half a cell wider on a finer Grid, so the seeded patch keeps its world size.
+        float reach = seedRadius * Unit + (Unit - 1) * .5f; int radius = Mathf.FloorToInt(reach);
+        for (int x = -radius; x <= radius; x++) for (int y = -radius; y <= radius; y++)
+            if (x*x+y*y <= reach*reach && TryInfect(center + new Vector3Int(x,y,0), x != 0 || y != 0)) added++;
         return added;
     }
     // Compatibility entry point for instant cleansing effects.
@@ -221,7 +229,8 @@ public sealed partial class CorruptionField : MonoBehaviour
     private void Collect(Vector2 position, int radius)
     {
         scratch.Clear(); var center = Cell(position); radius = Mathf.Clamp(radius,0,16);
-        for (int x=-radius;x<=radius;x++) for(int y=-radius;y<=radius;y++)
+        int low = -radius * Unit, high = (radius + 1) * Unit - 1;
+        for (int x=low;x<=high;x++) for(int y=low;y<=high;y++)
         {
             var cell = center + new Vector3Int(x,y,0);
             if(infectedSet.Contains(cell)) scratch.Add(cell);
@@ -241,7 +250,16 @@ public sealed partial class CorruptionField : MonoBehaviour
         }
         if (expeditionFlood != null) expeditionFlood.OnCellPurified(cell);
     }
-    private void Complete(int count) { if(count <= 0) return; TotalPurifiedCells += count; Purified?.Invoke(count); }
+    private void Complete(int count)
+    {
+        if (count <= 0) return;
+        // Report whole authored cells, carrying the remainder of a finer Grid.
+        purifiedRemainder += count;
+        int whole = purifiedRemainder / (Unit * Unit);
+        purifiedRemainder -= whole * Unit * Unit;
+        if (whole <= 0) return;
+        TotalPurifiedCells += whole; Purified?.Invoke(whole);
+    }
     // Expire purified land a few times a second, fading it out before it turns neutral again.
     private void AdvancePurified(float deltaTime)
     {
@@ -270,7 +288,7 @@ public sealed partial class CorruptionField : MonoBehaviour
         groundTilemap.HasTile(cell) && (obstacleTilemap == null || !obstacleTilemap.HasTile(cell));
     private bool TryInfect(Vector3Int cell, bool grow = false)
     {
-        if (infectedSet.Count >= Mathf.Max(1,maxCorruptedCells) || infectedSet.Contains(cell) || Protected(cell) || !Walkable(cell)) return false;
+        if (infectedSet.Count >= Limit || infectedSet.Contains(cell) || Protected(cell) || !Walkable(cell)) return false;
         infectedSet.Add(cell);
         float strength = Mathf.Max(0.01f,resistancePerCell);
         remaining[cell] = grow ? strength * 0.01f : strength;
@@ -303,8 +321,8 @@ public sealed partial class CorruptionField : MonoBehaviour
     private void Spread()
     {
         if(spreadingCells.Count == 0) return;
-        int added=0, attempts=Mathf.Min(spreadingCells.Count*4,128);
-        for(int i=0;i<attempts && added<spreadPerTick && infectedSet.Count<maxCorruptedCells;i++)
+        int added=0, perTick=spreadPerTick*Unit*Unit, attempts=Mathf.Min(spreadingCells.Count*4,128*Unit*Unit);
+        for(int i=0;i<attempts && added<perTick && infectedSet.Count<Limit;i++)
         {
             var source=spreadingCells[UnityEngine.Random.Range(0,spreadingCells.Count)];
             if(TryInfect(source+Directions[UnityEngine.Random.Range(0,Directions.Length)], true)) added++;

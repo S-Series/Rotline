@@ -310,8 +310,8 @@ public static class CorruptionExpeditionChecks
         float fieldArea = Mathf.PI * map.Boundary.Radii.x * map.Boundary.Radii.y;
         float scale = terrain.LandWidth / (map.Boundary.Radii.x * 2);
         float expected = fieldArea * scale * scale;
-        Debug.Log($"[CorruptionExpeditionChecks] terrain: {terrain.LandCellCount} land cells, {terrain.LandCellCount / fieldArea:P1} of the field (target {scale * scale:P1}).");
-        Need(terrain.LandCellCount > expected * .65f && terrain.LandCellCount < expected * 1.4f, "Land area follows the saved land width.");
+        Debug.Log($"[CorruptionExpeditionChecks] terrain: {terrain.LandCellCount} land cells, {terrain.LandArea / fieldArea:P1} of the field (target {scale * scale:P1}).");
+        Need(terrain.LandArea > expected * .65f && terrain.LandArea < expected * 1.4f, "Land area follows the saved land width.");
         Need(map.IsReachable(home) && map.IsReachable(map.ShopPosition) && map.IsReachable(map.ReturnPosition), "Hub anchors stand on land.");
         Vector2 far = home + Vector2.right * terrain.LandWidth;
         Need(map.Boundary.Contains(far) && !map.IsTerrainWalkable(Cell(run, far)) && !map.IsReachable(far), "The field beyond the land is closed.");

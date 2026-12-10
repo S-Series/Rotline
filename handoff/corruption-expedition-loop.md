@@ -39,6 +39,16 @@ updated: 2026-12-10
 - 검사: `CorruptionExpeditionChecks.RunBatch` 67 통과(땅 51718칸, 전장의 11.0%, 목표 12.5%), `RunSoak` 통과, `ExpeditionMapChecks` 2089 통과, `ExpeditionMechanicChecks.RunIntegrated` 통과. 검사는 `Logs/corruption-expedition-terrain.png`에 땅 모양을 남긴다.
 - 확인 필요: "1/8"을 면적으로 읽었다(`landWidth` 354). 가로세로 각각 1/8이면 125로 바꾼다.
 
+## 칸 크기 절반 (2026-12-10 추가)
+
+사용자 요청: 한 칸이 너무 커서 투박해 보이니 더 촘촘하게.
+
+- 씬: Grid 아래 Tilemap 스케일 0.5(`CorruptionExpeditionSceneAuthoring.RefineGridBatch`). 칠해져 있던 타일은 2×2칸으로 다시 칠해 위치와 크기를 유지했다. `Terrain Rim Tilemap`(충돌 없음) 추가.
+- `CorruptionField`: `Unit`(월드 1단위당 칸 수)로 칸 단위 설정을 환산. 칸 크기 1인 다른 씬은 값이 그대로다.
+- `ExpeditionTerrain`: 타원 모드가 1 이하의 정사각 칸을 허용. `ExpeditionRandomTerrain`: 칸 크기 반영, 좁은 틈 메우기, 깊은 테두리는 충돌 없는 Tilemap으로.
+- 검사: `CorruptionExpeditionChecks.RunBatch` 67 통과(땅 206887칸, 넓이는 전과 같은 11.0%), `RunSoak`, `ExpeditionMapChecks` 2089, `ExpeditionMechanicChecks.RunIntegrated`, `PurificationChecks` 통과. 씬 로딩은 약 0.8초에서 1.3초로 늘었다.
+- 볼 것: 적이 바위 모서리에서 걸리는지. 길찾기는 칸 중심을 따라가므로 벽에서 0.25 떨어진 경로가 나올 수 있다.
+
 ## 돌린 검사 (2026-12-10, worktree의 batch-mode Editor)
 
 | 검사 | 결과 |

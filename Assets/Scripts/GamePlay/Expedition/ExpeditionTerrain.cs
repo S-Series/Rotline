@@ -38,8 +38,8 @@ internal sealed class ExpeditionTerrain
             throw new ArgumentException("The expedition Grid must be axis-aligned, with cells at least 0.25 world units wide and high.");
         zeroCenter = origin;
         cellSize = new Vector2(x.x, y.y);
-        if (ellipseFloor && (Mathf.Abs(cellSize.x - 1) > .001f || Mathf.Abs(cellSize.y - 1) > .001f))
-            throw new ArgumentException("Ellipse terrain needs a 1×1 world-unit Grid to match its authored wall tiles.");
+        if (ellipseFloor && (cellSize.x > 1.001f || Mathf.Abs(cellSize.x - cellSize.y) > .001f))
+            throw new ArgumentException("Ellipse terrain needs square Grid cells no larger than 1 world unit.");
 
         if (!ellipseFloor)
         {
