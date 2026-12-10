@@ -25,6 +25,7 @@
 | `Player` / `PlayerCorruptionStatus` | 오염도 증가·감소, 둔화, 과오염 페널티, 정화지 강화 |
 | `Player` / `PlayerPurificationController` | 정화 조작 변형(`Variant`), 걸으면 정화 반경, 광선 피해 |
 | `Game System` / `CorruptionField` | 정화지 수명·예고·색, 칸당 저항(새 씬 0.5), 정화력 나눠 쓰기(새 씬 끔) |
+| `Map/Pocket Chests` / `PocketChestRewards` | 막힌 구석 상자 수·간격, 수호 적, 깨우는 거리, 보상 (4.5) |
 | `ExpeditionRunSettings` 에셋 | 마지막 페이즈 뒤의 상승폭(체력 25%, 피해 15%, 스폰 15%) |
 | `Run HUD` 아래 `Corruption HUD`, `Corruption Shop` / `Corruption Display` | HUD 배치, 상점 패널, 오염핵 화살표 |
 
@@ -156,6 +157,18 @@
 - 플레이어 둘레에 살아 있는 오염핵마다 화살표 하나. 화면 안에 들어오면 숨긴다.
 - 가까울수록 진하게. 가장 오래된 오염핵은 색을 달리한다.
 - 화살표는 씬에 저장된 원본(`Corruption Display/Core Arrow`) 하나를 오염핵 수만큼 복제해 쓴다. 모양과 색은 원본에서 고친다. "가장 오래된 오염핵은 색을 달리한다"는 아직 없다.
+
+### 4.5 막힌 구석의 잠긴 상자 **[확정: 방향, 2026-12-10 / 임시: 수치와 보상]**
+
+좁은 목 뒤에 숨은 방(막힌 구석)에 잠긴 상자를 두고 중견급 적이 지킨다.
+
+- 위치는 지형이 알려 준다. `ExpeditionRandomTerrain.Pockets`(땅을 목 너비의 절반만큼 깎았을 때 본토에서 떨어져 나오는 방)를 넓은 순서로 받아, 출발·귀환·상점에서 20 이상, 상자끼리 25 이상 떨어진 곳에 최대 6개를 둔다. 좌표를 따로 저장하지 않으므로 지형 생성이 바뀌어도 따라간다. 방이 너무 적으면 `Map`의 `pocketNeckWidth`를 키운다.
+- 플레이어가 28 안으로 오면(화면 밖) 상자 옆에 수호 적 하나가 나타난다. 수호 적은 `Assets/Data/Alpha/PocketGuardian.asset`(체력 150, 피해 8, 크기 1.7, 임시값)이고 현재 페이즈의 체력·피해 배율을 받는다. 디스폰되지 않는다.
+- 수호 적을 죽이면 상자의 자물쇠가 풀리고, 가까이(1.5) 가면 저절로 열린다. 수호 적이 죽지 않고 사라지면(적 전체 정리) 잠긴 채로 남고 다음에 다가갈 때 새 수호 적이 나온다.
+- 보상(임시): 동전 20과 보물 선택 한 번(보물 드롭과 같은 3택).
+- 값은 씬의 `Map/Pocket Chests`(`PocketChestRewards`)에서, 상자 모양과 색은 그 아래 꺼진 원본 `Pocket Chest`에서 고친다. 그림은 임시(갈색 상자, 회색 자물쇠)다.
+- 아직 없는 것: 상자 방향 표시, 열릴 때 효과, 수호 적이 방을 지키며 기다리는 행동(지금은 나타나자마자 쫓아온다).
+- 검사: `PocketChestChecks.RunBatch`. 씬에는 `PocketChestSceneAuthoring.AddBatch`가 한 번 추가했고, 이미 있으면 건드리지 않는다.
 
 ## 5. 상점과 투자
 
