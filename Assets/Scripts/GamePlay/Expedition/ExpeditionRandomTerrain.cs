@@ -18,9 +18,9 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
     [Tooltip("World size of one bay or headland.")]
     [SerializeField, Min(4)] private float coastFeatureSize = 45;
     [Tooltip("Noise level above which land becomes rock. 1 = no rocks, lower = more.")]
-    [SerializeField, Range(.5f, 1)] private float rockThreshold = .74f;
+    [SerializeField, Range(.5f, 1)] private float rockThreshold = .77f;
     [Tooltip("World size of one rock cluster.")]
-    [SerializeField, Min(2)] private float rockFeatureSize = 9;
+    [SerializeField, Min(2)] private float rockFeatureSize = 14;
     [Header("Ridges and trails (borrowed from the volcano noise map)")]
     [Tooltip("Layered noise level above which land becomes a large rock mass. 1 = no ridges, lower = more maze-like.")]
     [SerializeField, Range(.4f, 1)] private float ridgeThreshold = .6f;
@@ -38,8 +38,17 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
     [SerializeField, Min(1)] private float anchorClearRadius = 8;
     [Tooltip("Gaps and necks narrower than this are filled in, so enemies do not snag in them.")]
     [SerializeField, Min(0)] private float minimumPassageWidth = 3f;
-    [Tooltip("Rock patches smaller than this world area are removed, so the land is not chopped into small pieces.")]
-    [SerializeField, Min(0)] private float minimumRockArea = 80;
+    [Tooltip("Rock patches smaller than this world area are dropped as noise.")]
+    [SerializeField, Min(0)] private float rockSpeckArea = 20;
+    [Tooltip("Smaller rock patches grow to this world area, so the land holds fewer, larger rocks instead of crumbs.")]
+    [SerializeField, Min(0)] private float minimumRockArea = 60;
+    [Header("Pockets (side rooms behind a narrow neck)")]
+    [Tooltip("A passage narrower than this world width cuts a room off from the main land.")]
+    [SerializeField, Min(1)] private float pocketNeckWidth = 5;
+    [Tooltip("World area of the room's wide inner part. Smaller rooms are ignored, larger ones count as open land.")]
+    [SerializeField, Min(1)] private float minimumPocketArea = 12;
+    [SerializeField, Min(1)] private float maximumPocketArea = 700;
+    [SerializeField, Range(0, 32)] private int maximumPockets = 6;
     [Tooltip("World units of wall painted outward from the coast. Keep it wider than half the camera view so the unused field stays hidden.")]
     [SerializeField, Range(1, 60)] private int rimThickness = 26;
     [Tooltip("World units of the rim nearest the land that get solid obstacle tiles when a wall visual draws the rest.")]
@@ -59,6 +68,17 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
     public float LandArea { get; private set; }
     // The ground cells this terrain generated: land, rocks and rim.
     public BoundsInt CellBounds { get; private set; }
+
+    public readonly struct Pocket
+    {
+        public readonly Vector2 Center;
+        // Free space around the center, in world units.
+        public readonly float Radius;
+        public Pocket(Vector2 center, float radius) { Center = center; Radius = radius; }
+    }
+    private readonly List<Pocket> pockets = new();
+    // Side rooms of the generated land, widest first.
+    public IReadOnlyList<Pocket> Pockets => pockets;
 
     // Returns the ground cells that are land and connected to the start.
     internal HashSet<Vector3Int> Paint(int seed, int layoutVersion, ExpeditionBoundary boundary, Tilemap ground, Tilemap obstacles,
@@ -84,6 +104,7 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
         Vector2 ridgeOffset = new(random.NextIndex(100000) * .01f, random.NextIndex(100000) * .01f);
 
         var inside = new bool[width * height];
+        var keep = new bool[width * height];
         var open = new bool[width * height];
         for (int i = 0; i < open.Length; i++)
         {
@@ -97,7 +118,8 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
             bool rock = Mathf.PerlinNoise(point.x / rockFeatureSize + rockOffset.x, point.y / rockFeatureSize + rockOffset.y) >= rockThreshold;
             bool ridge = ridgeThreshold < 1 &&
                 Layered(point / ridgeFeatureSize + ridgeOffset) + ridgeTowardCoast * distance * distance * distance >= ridgeThreshold;
-            open[i] = (!rock && !ridge) || NearAnchor(point, anchors);
+            keep[i] = NearAnchor(point, anchors);
+            open[i] = (!rock && !ridge) || keep[i];
         }
 
         // Trails: steer from the start toward evenly spread points near the coast while noise swings the heading.
@@ -121,13 +143,15 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
                 for (int y = Mathf.Max(0, cy - trailRadius); y <= Mathf.Min(height - 1, cy + trailRadius); y++)
                     for (int x = Mathf.Max(0, cx - trailRadius); x <= Mathf.Min(width - 1, cx + trailRadius); x++)
                         if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= trailRadius * trailRadius && inside[y * width + x])
-                            open[y * width + x] = true;
+                            open[y * width + x] = keep[y * width + x] = true;
             }
         }
 
         Widen(open, width, height, Mathf.CeilToInt(minimumPassageWidth / cellSize - .001f));
-        // After widening, because filled-in gaps join small rocks into larger ones.
-        ClearSmallRocks(open, inside, width, height, Mathf.CeilToInt(minimumRockArea / (cellSize * cellSize)));
+        // After widening, because filled-in gaps join small rocks into larger ones. Then widen again around the grown rocks.
+        float cellArea = cellSize * cellSize;
+        ShapeRocks(open, inside, keep, width, height, Mathf.CeilToInt(rockSpeckArea / cellArea), Mathf.CeilToInt(minimumRockArea / cellArea));
+        Widen(open, width, height, Mathf.CeilToInt(minimumPassageWidth / cellSize - .001f));
 
         // Keep only the land the player can walk to; sealed pockets become wall.
         int start = halfY * width + halfX;
@@ -149,6 +173,9 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
                     queue.Enqueue(next);
                 }
         }
+
+        FindPockets(distanceToLand, width, height, start, cellSize,
+            index => ground.GetCellCenterWorld(new Vector3Int(origin.x + index % width - halfX, origin.y + index / width - halfY, 0)));
 
         // Grow the rim outward from the land, one cell per step.
         bool dualGrid = wallVisual != null;
@@ -236,12 +263,74 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
             }
     }
 
-    // Opens every rock patch inside the coast that has fewer cells than the minimum.
-    private static void ClearSmallRocks(bool[] open, bool[] inside, int width, int height, int minimumCells)
+    // Pockets: shave the land back by half a neck width, so narrow passages vanish and the land falls apart into rooms.
+    // The room holding the start is the main land; every other room of a fitting size is a pocket.
+    private void FindPockets(int[] distanceToLand, int width, int height, int start, float cellSize, Func<int, Vector2> toWorld)
     {
-        if (minimumCells <= 1) return;
+        pockets.Clear();
+        if (maximumPockets == 0) return;
+        // Steps to the nearest wall for every land cell.
+        var clearance = new int[distanceToLand.Length];
+        var queue = new Queue<int>();
+        for (int i = 0; i < clearance.Length; i++)
+        {
+            int x = i % width, y = i / width;
+            bool land = distanceToLand[i] == 0;
+            bool edge = x == 0 || y == 0 || x == width - 1 || y == height - 1;
+            clearance[i] = land && !edge ? -1 : 0;
+            if (!land || edge) queue.Enqueue(i);
+        }
+        while (queue.Count > 0)
+        {
+            int cell = queue.Dequeue();
+            foreach (var step in Steps)
+                if (TryStep(cell, step, width, height, out int next) && clearance[next] < 0)
+                {
+                    clearance[next] = clearance[cell] + 1;
+                    queue.Enqueue(next);
+                }
+        }
+
+        int shave = Mathf.Max(1, Mathf.CeilToInt(pocketNeckWidth * .5f / cellSize));
+        float cellArea = cellSize * cellSize;
+        var seen = new bool[clearance.Length];
+        var room = new List<int>();
+        var found = new List<(float area, Pocket pocket)>();
+        for (int first = 0; first < clearance.Length; first++)
+        {
+            if (seen[first] || clearance[first] <= shave) continue;
+            room.Clear();
+            room.Add(first);
+            seen[first] = true;
+            int widest = first;
+            bool main = false;
+            for (int i = 0; i < room.Count; i++)
+            {
+                if (room[i] == start) main = true;
+                if (clearance[room[i]] > clearance[widest]) widest = room[i];
+                foreach (var step in Steps)
+                    if (TryStep(room[i], step, width, height, out int next) && !seen[next] && clearance[next] > shave)
+                    {
+                        seen[next] = true;
+                        room.Add(next);
+                    }
+            }
+            float area = room.Count * cellArea;
+            if (!main && area >= minimumPocketArea && area <= maximumPocketArea)
+                found.Add((area, new Pocket(toWorld(widest), clearance[widest] * cellSize)));
+        }
+        found.Sort((a, b) => b.area.CompareTo(a.area));
+        for (int i = 0; i < found.Count && i < maximumPockets; i++) pockets.Add(found[i].pocket);
+    }
+
+    // Corrects the rocks while generating: specks vanish, and a small patch grows ring by ring into a rock worth walking around.
+    // Growth never enters kept cells (trails and anchor clearings).
+    private static void ShapeRocks(bool[] open, bool[] inside, bool[] keep, int width, int height, int speckCells, int minimumCells)
+    {
+        if (minimumCells <= 1 && speckCells <= 1) return;
         var seen = new bool[open.Length];
         var patch = new List<int>();
+        var ring = new List<int>();
         for (int first = 0; first < open.Length; first++)
         {
             if (seen[first] || open[first] || !inside[first]) continue;
@@ -255,7 +344,25 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
                         seen[next] = true;
                         patch.Add(next);
                     }
-            if (patch.Count < minimumCells) foreach (int cell in patch) open[cell] = true;
+            if (patch.Count < speckCells)
+            {
+                foreach (int cell in patch) open[cell] = true;
+                continue;
+            }
+            for (int grown = 0; patch.Count < minimumCells; grown = patch.Count)
+            {
+                ring.Clear();
+                for (int i = grown; i < patch.Count; i++)
+                    foreach (var step in Steps)
+                        if (TryStep(patch[i], step, width, height, out int next) && !seen[next] && open[next] && inside[next] && !keep[next])
+                        {
+                            seen[next] = true;
+                            ring.Add(next);
+                        }
+                if (ring.Count == 0) break;
+                foreach (int cell in ring) open[cell] = false;
+                patch.AddRange(ring);
+            }
         }
     }
 

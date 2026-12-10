@@ -387,6 +387,15 @@ public static class CorruptionExpeditionChecks
                 picture.SetPixel(x + halfX, y + halfY, (point - home).sqrMagnitude < 9 ? Color.red :
                     map.IsTerrainWalkable(Cell(run, point)) ? Color.white : new Color(.12f, .14f, .16f));
             }
+        // Pockets: side rooms behind a narrow neck, each on reachable land away from the start. Drawn in yellow.
+        foreach (var pocket in terrain.Pockets)
+        {
+            Need(map.IsReachable(pocket.Center) && pocket.Radius > 0 && (pocket.Center - home).sqrMagnitude > 1, "A pocket is a reachable room away from the start.");
+            for (int x = -3; x <= 3; x++)
+                for (int y = -3; y <= 3; y++)
+                    picture.SetPixel(Mathf.RoundToInt(pocket.Center.x - home.x) + halfX + x, Mathf.RoundToInt(pocket.Center.y - home.y) + halfY + y, Color.yellow);
+        }
+        Debug.Log($"[CorruptionExpeditionChecks] pockets: {terrain.Pockets.Count}.");
         Directory.CreateDirectory("Logs");
         File.WriteAllBytes("Logs/corruption-expedition-terrain.png", picture.EncodeToPNG());
         Object.DestroyImmediate(picture);

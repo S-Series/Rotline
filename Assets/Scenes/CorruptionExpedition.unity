@@ -4458,8 +4458,8 @@ MonoBehaviour:
   landWidth: 425
   coastRoughness: 0.3
   coastFeatureSize: 45
-  rockThreshold: 0.74
-  rockFeatureSize: 9
+  rockThreshold: 0.77
+  rockFeatureSize: 14
   anchorClearRadius: 8
   minimumPassageWidth: 3
   rimThickness: 26
