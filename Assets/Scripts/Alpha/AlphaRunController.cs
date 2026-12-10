@@ -30,6 +30,7 @@ public sealed class AlphaRunController : MonoBehaviour
     {
         get
         {
+            if (run != null && run.Expedition != null && run.Expedition.OpenField) return ""; // CorruptionExpeditionHud shows it
             if (run != null && run.Expedition != null) return $"{run.Expedition.ObjectiveText} · 동전 {Coins}";
             if (expeditionScene != null) return $"타원 전장 답사 · 동전 {Coins}\n좌상 화산 · 우상 미로 · 좌하 범람 · 우하 군체";
             if (!AlphaSession.Expedition) return $"10분 생존 · 동전 {Coins} · 정화로 오염 확산을 억제하세요.";
@@ -41,9 +42,11 @@ public sealed class AlphaRunController : MonoBehaviour
     }
     private void Start()
     {
+        // The coin wallet works in direct scene Play too; everything else needs a menu session.
+        run = GetComponent<SurvivalRunController>();
         if (!AlphaSession.Active) { enabled = false; return; }
         runId = AlphaSession.RunId;
-        run = GetComponent<SurvivalRunController>(); spawner = FindFirstObjectByType<SpawnDirector>(); arena = FindFirstObjectByType<AlphaArena>();
+        spawner = FindFirstObjectByType<SpawnDirector>(); arena = FindFirstObjectByType<AlphaArena>();
         expeditionScene = GetComponent<ExpeditionScene>();
         ui.Initialize(this);
         // Projectile service and the player presentation are authored in the scene.
@@ -102,7 +105,7 @@ public sealed class AlphaRunController : MonoBehaviour
         else if (Room == 3) OpenPage("shop");
     }
     // ExpeditionRun has already handled core pickup and starting the return hold.
-    private void OnExpeditionInteract() { if (expedition.NearShop) OpenPage("shop"); }
+    private void OnExpeditionInteract() { if (expedition.NearShop && !expedition.OpenField) OpenPage("shop"); }
     private void OnExpeditionPhase(int phase) => purchases.Clear();
     public void OpenPage(string page)
     {
@@ -112,6 +115,11 @@ public sealed class AlphaRunController : MonoBehaviour
         ui.Show(page);
     }
     public void GrantKillCoins(int amount) { if (amount > 0 && run != null && run.IsRunning) Coins += amount; }
+    public bool TrySpendCoins(int amount)
+    {
+        if (amount < 0 || Coins < amount) return false;
+        Coins -= amount; return true;
+    }
     public int OfferPrice(int offer) => run == null || offer < 0 || offer > 2 ? 0 :
         run.Player.GetComponent<IsaacPassiveRuntime>()?.Price(offer == 0 ? 8 : 12) ?? (offer == 0 ? 8 : 12);
     public bool CanBuy(int offer)
@@ -153,7 +161,7 @@ public sealed class AlphaRunController : MonoBehaviour
     {
         if (settled || run == null || (run.State != SurvivalRunState.Won && run.State != SurvivalRunState.Lost)) return;
         int result = AlphaSession.Profile.Settle(runId, run.State == SurvivalRunState.Won, run.Kills, run.Elapsed,
-            expedition != null ? expedition.CollectedCount : 0);
+            GetComponent<CorruptionExpedition>() is { } corruption ? corruption.CoresDestroyed : expedition != null ? expedition.CollectedCount : 0);
         if (result < 0) return;
         EarnedShards = result;
         settled = true;

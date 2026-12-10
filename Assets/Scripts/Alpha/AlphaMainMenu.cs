@@ -33,7 +33,8 @@ public sealed class AlphaMainMenu : MonoBehaviour
     [SerializeField] private Text volumeLabel;
     [SerializeField] private Text fullscreenLabel;
     private int selected;
-    private enum Mode { Survival, LegacyExpedition, OvalExpedition }
+    private enum Mode { Survival, LegacyExpedition, OvalExpedition, CorruptionExpedition }
+    private bool Seeded => mode is Mode.OvalExpedition or Mode.CorruptionExpedition;
     private Mode mode;
     private float retryAt;
 
@@ -80,9 +81,10 @@ public sealed class AlphaMainMenu : MonoBehaviour
         {
             Mode.LegacyExpedition => "모드: 무작위 방 탐험  /  5개 구역 + 최종 보스",
             Mode.OvalExpedition => "모드: 타원 전장 답사  /  둥지 4곳",
+            Mode.CorruptionExpedition => "모드: 오염 원정  /  오염핵 · 죽을 때까지 정화",
             _ => "모드: Gameplay 필드  /  10분 생존"
         };
-        if (expeditionSeedControls != null) expeditionSeedControls.SetActive(mode == Mode.OvalExpedition);
+        if (expeditionSeedControls != null) expeditionSeedControls.SetActive(Seeded);
         for (int i = 0; i < upgradeButtons.Length; i++)
         {
             int level = profile.UpgradeLevel(i);
@@ -115,6 +117,7 @@ public sealed class AlphaMainMenu : MonoBehaviour
         {
             Mode.Survival => Mode.LegacyExpedition,
             Mode.LegacyExpedition => Mode.OvalExpedition,
+            Mode.OvalExpedition => Mode.CorruptionExpedition,
             _ => Mode.Survival
         };
         SetSeedError(null);
@@ -139,7 +142,7 @@ public sealed class AlphaMainMenu : MonoBehaviour
     public void Quit() => Application.Quit();
     public void Launch()
     {
-        if (mode != Mode.OvalExpedition)
+        if (!Seeded)
         {
             AlphaSession.Begin(selected, mode == Mode.LegacyExpedition);
             SceneManager.LoadScene("Gameplay");
@@ -156,7 +159,7 @@ public sealed class AlphaMainMenu : MonoBehaviour
 
         if (expeditionSeedInput != null) expeditionSeedInput.SetTextWithoutNotify(AlphaSession.SeedCode);
         SetSeedError(null);
-        SceneManager.LoadScene(ExpeditionScene.SceneName);
+        SceneManager.LoadScene(mode == Mode.CorruptionExpedition ? ExpeditionScene.CorruptionSceneName : ExpeditionScene.SceneName);
     }
 
     private void OnSeedInputChanged(string _) => SetSeedError(null);

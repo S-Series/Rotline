@@ -1,0 +1,249 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+// The corruption expedition loop on an open-field map: enemies are stronger on corruption,
+// corruption cores keep appearing away from the player, and the player can recall to the start.
+// There is no win; the run ends when the player dies. See Docs/CorruptionExpedition.md.
+[RequireComponent(typeof(ExpeditionRun), typeof(SurvivalRunController))]
+[DisallowMultipleComponent]
+public sealed class CorruptionExpedition : MonoBehaviour
+{
+    [SerializeField] private CorruptionField field;
+    [SerializeField] private SpawnDirector spawner;
+    [SerializeField, Tooltip("Saved inactive template. Cores are pooled copies of it; there is no limit on live cores.")]
+    private CorruptionCore coreTemplate;
+    private readonly List<CorruptionCore> cores = new();
+    [Header("Enemies standing on corruption")]
+    [SerializeField, Min(1)] private float enemyMoveFactor = 1.2f;
+    [SerializeField, Min(1)] private float enemyDamageFactor = 1.25f;
+    [Header("Core spawning")]
+    [SerializeField, Min(0)] private float firstCoreSeconds = 90f;
+    [SerializeField, Min(1)] private float coreInterval = 75f;
+    [SerializeField, Min(0)] private float intervalStepPerPhase = 15f;
+    [SerializeField, Min(1)] private float minimumInterval = 45f;
+    [SerializeField, Min(1)] private float minimumDistance = 25f;
+    [SerializeField, Min(1)] private float maximumDistance = 45f;
+    [SerializeField, Min(0)] private float anchorClearance = 10f;
+    [Header("Live core")]
+    [SerializeField, Min(1)] private float coreHealth = 150f;
+    [SerializeField, Min(0.5f)] private float corruptSeconds = 8f;
+    [SerializeField, Min(1)] private float corruptRadius = 6f;
+    [SerializeField, Min(0)] private int corruptCells = 4;
+    [SerializeField, Min(0)] private int escorts = 4;
+    [SerializeField, Min(0)] private float spawnRatePerCore = 0.1f;
+    [Header("Destroyed core")]
+    [SerializeField, Range(0, 16)] private int purifyRadiusCells = 6;
+    [SerializeField, Min(0)] private int coinReward = 15;
+    [SerializeField, Min(0)] private float experienceReward = 10f;
+    [Header("Return to start")]
+    [SerializeField] private Key returnKey = Key.B;
+    [SerializeField, Min(0)] private float returnCooldown = 120f;
+    [SerializeField, Min(0.1f)] private float returnCastSeconds = 10f;
+
+    private ExpeditionRun run;
+    private SurvivalRunController survival;
+    private CorruptionShop shop;
+    private ExpeditionRandom random;
+    private bool bound;
+    private float coreTimer, castElapsed;
+
+    public IReadOnlyList<CorruptionCore> Cores => cores;
+    public int CoresDestroyed { get; private set; }
+    public int LiveCores { get { int count = 0; foreach (var core in cores) if (core != null && core.Alive) count++; return count; } }
+    public float SecondsToNextCore => Mathf.Max(0, coreTimer);
+    public bool Casting { get; private set; }
+    public float CastProgress => Casting ? Mathf.Clamp01(castElapsed / returnCastSeconds) : 0;
+    public float CastSecondsLeft => Casting ? Mathf.Max(0, returnCastSeconds - castElapsed) : 0;
+    public float ReturnCooldownLeft { get; private set; }
+    public event Action<CorruptionCore> CoreSpawned;
+    public event Action<CorruptionCore> CoreDestroyed;
+    public event Action Returned;
+
+    private void Awake()
+    {
+        run = GetComponent<ExpeditionRun>();
+        survival = GetComponent<SurvivalRunController>();
+        shop = GetComponent<CorruptionShop>();
+        coreTimer = firstCoreSeconds;
+        run.ActiveTick += Tick;
+        run.FieldInteractRequested += OnInteract;
+        if (spawner != null) spawner.EnemySpawned += OnEnemySpawned;
+    }
+
+    // The return key is read here; the shared input asset has no action for it yet.
+    private void Update()
+    {
+        if (run.IsActivePlay && Keyboard.current != null && Keyboard.current[returnKey].wasPressedThisFrame) TryStartReturn();
+    }
+
+    private void OnEnemySpawned(EnemyActor enemy)
+    {
+        if (field != null) enemy.SetGroundBuff(field.IsCorrupted, enemyMoveFactor, enemyDamageFactor);
+    }
+
+    private void Bind()
+    {
+        bound = true;
+        random = new ExpeditionRandom(ExpeditionSeed.Derive(run.Map.Seed, run.Map.LayoutVersion, "corruption", "core", "spawn"));
+        survival.Health.Damaged += OnPlayerDamaged;
+        survival.StateChanged += OnRunState;
+    }
+
+    private void Tick(float deltaTime)
+    {
+        if (!bound) Bind();
+        int live = 0;
+        foreach (var core in cores)
+        {
+            if (core == null || !core.Alive) continue;
+            live++;
+            core.Age += deltaTime;
+            core.CorruptTimer -= deltaTime;
+            if (core.CorruptTimer > 0) continue;
+            core.CorruptTimer = corruptSeconds;
+            Corrupt(core.transform.position);
+        }
+        run.FieldSpawnRate = 1f + spawnRatePerCore * live;
+
+        coreTimer -= deltaTime;
+        if (coreTimer <= 0)
+        {
+            // A blocked position skips this spawn; the pressure stays on the live cores.
+            TrySpawnCore();
+            coreTimer = Mathf.Max(minimumInterval, coreInterval - intervalStepPerPhase * (run.Phase - 1));
+        }
+
+        ReturnCooldownLeft = Mathf.Max(0, ReturnCooldownLeft - deltaTime);
+        if (!Casting) return;
+        castElapsed += deltaTime;
+        if (castElapsed >= returnCastSeconds) CompleteReturn();
+    }
+
+    private float Next01() => random.NextIndex(10001) / 10000f;
+
+    public bool TrySpawnCore()
+    {
+        if (!bound) Bind();
+        if (coreTemplate == null) return false;
+        Vector2 player = survival.Player.transform.position;
+        var map = run.Map;
+        for (int attempt = 0; attempt < 24; attempt++)
+        {
+            float angle = Next01() * Mathf.PI * 2;
+            float distance = Mathf.Lerp(minimumDistance, maximumDistance, Next01());
+            Vector2 point = field.ExpeditionCellCenter(field.ExpeditionCell(player + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance));
+            if (!map.Boundary.Contains(point) || TooClose(point, map.StartPosition) || TooClose(point, map.ShopPosition) ||
+                TooClose(point, map.ReturnPosition) || map.TryLocateNest(point, out _) || !map.IsReachable(point) ||
+                Physics2D.OverlapCircle(point, 1f, 1 << 8) != null) continue;
+            SpawnCoreAt(point);
+            return true;
+        }
+        return false;
+    }
+
+    private bool TooClose(Vector2 point, Vector2 anchor) => (point - anchor).sqrMagnitude < anchorClearance * anchorClearance;
+
+    // Checks place a core directly; play goes through TrySpawnCore.
+    public CorruptionCore SpawnCoreAt(Vector2 point)
+    {
+        if (!bound) Bind();
+        CorruptionCore core = null;
+        foreach (var pooled in cores) if (!pooled.Alive) { core = pooled; break; }
+        if (core == null)
+        {
+            core = Instantiate(coreTemplate, coreTemplate.transform.parent);
+            core.name = $"{coreTemplate.name} {cores.Count + 1}";
+            core.Destroyed += OnCoreDestroyed;
+            cores.Add(core);
+        }
+        core.Activate(point, coreHealth);
+        core.CorruptTimer = 0;
+        var table = run.CurrentTable;
+        for (int i = 0; i < escorts; i++)
+        {
+            float angle = (i + Next01()) * (Mathf.PI * 2 / escorts);
+            spawner.SpawnSpecific(table.enemies[random.NextIndex(table.enemies.Length)],
+                point + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 2.5f);
+        }
+        CoreSpawned?.Invoke(core);
+        return core;
+    }
+
+    private void Corrupt(Vector2 center)
+    {
+        int added = 0;
+        for (int attempt = 0; attempt < corruptCells * 6 && added < corruptCells; attempt++)
+        {
+            float angle = Next01() * Mathf.PI * 2;
+            Vector2 point = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (Mathf.Sqrt(Next01()) * corruptRadius);
+            if (field.TrySeedExpeditionCell(field.ExpeditionCell(point))) added++;
+        }
+    }
+
+    private void OnCoreDestroyed(CorruptionCore core)
+    {
+        if (!bound || survival.State is SurvivalRunState.Won or SurvivalRunState.Lost) return;
+        CoresDestroyed++;
+        Vector2 position = core.transform.position;
+        field.Purify(position, purifyRadiusCells);
+        GetComponent<AlphaRunController>()?.GrantKillCoins(coinReward);
+        if (experienceReward > 0 && survival.Pickups != null) survival.Pickups.Spawn(position, 0, experienceReward);
+        CoreDestroyed?.Invoke(core);
+    }
+
+    private void OnInteract()
+    {
+        if (!run.IsActivePlay) return;
+        if (run.NearShop && shop != null) shop.Toggle();
+    }
+
+    public bool TryStartReturn()
+    {
+        if (!run.IsActivePlay || Casting || ReturnCooldownLeft > 0) return false;
+        if (!bound) Bind();
+        Casting = true;
+        castElapsed = 0;
+        return true;
+    }
+
+    public void CancelReturn() { Casting = false; castElapsed = 0; }
+
+    private void OnPlayerDamaged(PlayerDamageResult result) { if (result.Damage > 0) CancelReturn(); }
+    private void OnRunState() { if (survival.State is SurvivalRunState.Won or SurvivalRunState.Lost) CancelReturn(); }
+
+    private void CompleteReturn()
+    {
+        CancelReturn();
+        ReturnCooldownLeft = returnCooldown;
+        var player = survival.Player.transform;
+        Vector2 start = run.Map.StartPosition;
+        player.position = new Vector3(start.x, start.y, player.position.z);
+        if (player.TryGetComponent<Rigidbody2D>(out var body)) { body.position = start; body.linearVelocity = Vector2.zero; }
+        Returned?.Invoke();
+    }
+
+    public string ObjectiveText
+    {
+        get
+        {
+        string next = $"다음 오염핵 {Mathf.CeilToInt(SecondsToNextCore)}초";
+        string hint = Casting ? $"귀환 중 {Mathf.CeilToInt(CastSecondsLeft)}초 · 맞으면 취소"
+            : run.NearShop && shop != null ? (shop.IsOpen ? "F: 상점 닫기" : "F: 상점")
+            : ReturnCooldownLeft > 0 ? $"귀환 대기 {Mathf.CeilToInt(ReturnCooldownLeft)}초"
+            : $"{returnKey}: 귀환 ({returnCastSeconds:0}초)";
+        if (run.PhaseWarningActive) hint += $" · {Mathf.CeilToInt(run.SecondsToPhase)}초 후 페이즈 {run.Phase + 1}";
+        return $"오염핵 파괴 {CoresDestroyed} · 활성 {LiveCores} · {next}\n{hint}";
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (run != null) { run.ActiveTick -= Tick; run.FieldInteractRequested -= OnInteract; }
+        if (spawner != null) spawner.EnemySpawned -= OnEnemySpawned;
+        if (!bound) return;
+        if (survival != null && survival.Health != null) survival.Health.Damaged -= OnPlayerDamaged;
+        if (survival != null) survival.StateChanged -= OnRunState;
+    }
+}

@@ -17,6 +17,7 @@ public sealed class AlphaProfile
     public float bestSeconds;
     public int bestCores;
     public float fastestExpeditionWin; // 0 until the first expedition win
+    public int invested; // run coins deposited at the corruption expedition shop, across runs
     public float volume = 0.6f;
     public bool fullscreen;
     public List<string> discoveries = new();
@@ -57,6 +58,7 @@ public sealed class AlphaProfileStore
         Data.shards = Mathf.Max(0, Data.shards);
         Data.vitality = Mathf.Clamp(Data.vitality, 0, 5); Data.power = Mathf.Clamp(Data.power, 0, 5); Data.magnet = Mathf.Clamp(Data.magnet, 0, 5);
         Data.volume = Mathf.Clamp01(Data.volume);
+        Data.invested = Mathf.Max(0, Data.invested);
         Data.bestCores = Mathf.Max(0, Data.bestCores); Data.fastestExpeditionWin = Mathf.Max(0, Data.fastestExpeditionWin);
     }
     private AlphaProfile Read(string filename)
@@ -123,7 +125,15 @@ public sealed class AlphaProfileStore
         if (Save()) return true;
         Data = JsonUtility.FromJson<AlphaProfile>(before); return false;
     }
-    // cores: expedition core pieces collected, 0 outside the expedition.
+    // Deposits cannot be withdrawn. The caller takes the coins only when this returns true.
+    public bool Invest(int amount)
+    {
+        if (amount <= 0) return false;
+        Data.invested += amount;
+        if (Save()) return true;
+        Data.invested = Mathf.Max(0, Data.invested - amount); return false;
+    }
+    // cores: expedition core pieces collected (or corruption cores destroyed), 0 outside the expedition.
     public int Settle(string runId, bool won, int kills, float seconds, int cores = 0)
     {
         if (string.IsNullOrEmpty(runId) || Data.settledRuns.Contains(runId)) return 0;
