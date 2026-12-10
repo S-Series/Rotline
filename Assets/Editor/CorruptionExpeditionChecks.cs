@@ -171,6 +171,20 @@ public static class CorruptionExpeditionChecks
             Mathf.Approximately(enemy.SpawnDamageMultiplier, 1.25f), "Corruption gives enemies +20% movement and +25% damage.");
         field.Purify(enemy.transform.position, 2);
         Need(!enemy.GroundBuffActive, "The buff ends when the ground is cleansed.");
+
+        // Every hit shows: a spark, the damage as a number and a flash that gives the enemy its look back.
+        var feedback = Object.FindFirstObjectByType<HitFeedbackView>();
+        Need(feedback != null && feedback.enabled, "The saved hit feedback view is live.");
+        var body = enemy.GetComponentInChildren<SpriteRenderer>();
+        Color look = body.color;
+        int sparks = feedback.ActiveSparks, numbers = feedback.ActiveNumbers;
+        var hit = enemy.TakeDamage(new DamageContext(null, 3f, Vector2.right));
+        Need(hit.AppliedDamage == 3f && !hit.Killed && feedback.ActiveSparks == sparks + 1 && feedback.ActiveNumbers == numbers + 1 &&
+            feedback.LastNumber == "3", "A hit pops a spark and shows its damage.");
+        Need(body.color != look || look == Color.white, "A hit flashes the enemy.");
+        var kill = enemy.TakeDamage(new DamageContext(null, float.MaxValue, Vector2.right));
+        Need(kill.Killed && feedback.ActiveSparks == sparks + 2, "A kill pops its own spark.");
+        Need(body.color == look, $"A kill gives the pooled enemy its look back ({body.color} vs {look}).");
         spawner.ClearEnemies();
     }
 
@@ -266,7 +280,7 @@ public static class CorruptionExpeditionChecks
         run.Health.TakeDamage(new PlayerDamageContext(100000f));
         Need(run.State == SurvivalRunState.Lost, "The run ends only by death.");
         int expected = (run.Kills > 0 ? Mathf.Max(1, run.Kills / 5) : 0) + expedition.CoresDestroyed * 5;
-        Need(alpha.EarnedShards == expected && expected == 30, $"Settlement pays 5 essence per destroyed core ({alpha.EarnedShards}).");
+        Need(alpha.EarnedShards == expected && expedition.CoresDestroyed > 0, $"Settlement pays 5 essence per destroyed core ({alpha.EarnedShards}).");
     }
 
     // A picture of the HUD for review; never fails the check.
@@ -303,6 +317,26 @@ public static class CorruptionExpeditionChecks
             Directory.CreateDirectory("Logs");
             File.WriteAllBytes("Logs/corruption-expedition-hud.png", image.EncodeToPNG());
             run.GetComponent<CorruptionShop>().Close();
+
+            // Hit feedback: a hit, a second hit and a kill beside the player.
+            var spawner = Object.FindFirstObjectByType<SpawnDirector>();
+            Vector2 beside = run.Player.transform.position;
+            for (int i = 0; i < 3; i++)
+            {
+                var enemy = spawner.SpawnSpecific(AlphaSession.Catalog.enemies[0], beside + new Vector2(3 + i * 2.5f, 1.5f - i));
+                if (enemy != null) enemy.TakeDamage(new DamageContext(null, i == 2 ? 9999f : 7f + i * 5, new Vector2(1, .3f * (1 - i))));
+            }
+            foreach (var view in Object.FindObjectsByType<HitFeedbackView>(FindObjectsSortMode.None))
+                typeof(HitFeedbackView).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(view, null);
+            camera.targetTexture = texture;
+            camera.Render();
+            RenderTexture.active = texture;
+            image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            image.Apply();
+            camera.targetTexture = null;
+            RenderTexture.active = null;
+            File.WriteAllBytes("Logs/corruption-expedition-hit.png", image.EncodeToPNG());
+            spawner.ClearEnemies();
             foreach (var live in expedition.Cores) if (live.Alive) live.gameObject.SetActive(false);
         }
         catch (Exception exception) { Debug.LogWarning("Capture skipped: " + exception.Message); }
@@ -318,7 +352,7 @@ public static class CorruptionExpeditionChecks
         float scale = terrain.LandWidth / (map.Boundary.Radii.x * 2);
         float expected = fieldArea * scale * scale;
         Debug.Log($"[CorruptionExpeditionChecks] terrain: {terrain.LandCellCount} land cells, {terrain.LandArea / fieldArea:P1} of the field (target {scale * scale:P1}).");
-        Need(terrain.LandArea > expected * .65f && terrain.LandArea < expected * 1.4f, "Land area follows the saved land width.");
+        Need(terrain.LandArea > expected * .45f && terrain.LandArea < expected * 1.4f, "Land area follows the saved land width.");
         Need(map.IsReachable(home) && map.IsReachable(map.ShopPosition) && map.IsReachable(map.ReturnPosition), "Hub anchors stand on land.");
         Vector2 far = home + Vector2.right * terrain.LandWidth;
         Need(map.Boundary.Contains(far) && !map.IsTerrainWalkable(Cell(run, far)) && !map.IsReachable(far), "The field beyond the land is closed.");

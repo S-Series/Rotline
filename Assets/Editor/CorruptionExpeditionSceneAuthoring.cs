@@ -60,6 +60,7 @@ public static class CorruptionExpeditionSceneAuthoring
         MakeHud(hud, run, expedition, status);
         AddRandomTerrain(map);
         RefineGrid(map);
+        AddHitFeedback();
 
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save " + Target);
@@ -131,6 +132,65 @@ public static class CorruptionExpeditionSceneAuthoring
         }
 
         return SplitVisuals(map) || changed;
+    }
+
+    // Batch entry: -executeMethod CorruptionExpeditionSceneAuthoring.AddHitFeedbackBatch
+    public static void AddHitFeedbackBatch()
+    {
+        try
+        {
+            var scene = EditorSceneManager.OpenScene(Target);
+            if (AddHitFeedback())
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save " + Target);
+            }
+            EditorApplication.Exit(0);
+        }
+        catch (Exception exception) { Debug.LogException(exception); EditorApplication.Exit(1); }
+    }
+
+    // Hit feedback with placeholder pictures: a white square spark and a built-in font number, saved inactive as pool templates.
+    private static bool AddHitFeedback()
+    {
+        if (Object.FindFirstObjectByType<HitFeedbackView>(FindObjectsInactive.Include) != null) return false;
+        var square = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/AlphaPlaceholder.png");
+        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (square == null || font == null) throw new InvalidOperationException("Missing the placeholder sprite or the built-in font.");
+
+        var root = new GameObject("Hit Feedback", typeof(HitFeedbackView));
+        var spark = new GameObject("Hit Spark", typeof(SpriteRenderer));
+        spark.transform.SetParent(root.transform, false);
+        var sparkRenderer = spark.GetComponent<SpriteRenderer>();
+        sparkRenderer.sprite = square;
+        sparkRenderer.sortingLayerName = "Front UI";
+        sparkRenderer.sortingOrder = 30;
+        spark.SetActive(false);
+
+        var number = new GameObject("Damage Number", typeof(MeshRenderer), typeof(TextMesh));
+        number.transform.SetParent(root.transform, false);
+        var text = number.GetComponent<TextMesh>();
+        text.font = font;
+        text.fontSize = 64;
+        text.characterSize = .09f;
+        text.fontStyle = FontStyle.Bold;
+        text.anchor = TextAnchor.MiddleCenter;
+        text.alignment = TextAlignment.Center;
+        text.text = "12";
+        var numberRenderer = number.GetComponent<MeshRenderer>();
+        numberRenderer.sharedMaterial = font.material;
+        numberRenderer.sortingLayerName = "Front UI";
+        numberRenderer.sortingOrder = 40;
+        number.SetActive(false);
+
+        Set(root.GetComponent<HitFeedbackView>(), o =>
+        {
+            o.FindProperty("spawner").objectReferenceValue = Find<SpawnDirector>();
+            o.FindProperty("expedition").objectReferenceValue = Find<CorruptionExpedition>();
+            o.FindProperty("sparkTemplate").objectReferenceValue = sparkRenderer;
+            o.FindProperty("numberTemplate").objectReferenceValue = text;
+        });
+        return true;
     }
 
     // Batch entry: -executeMethod CorruptionExpeditionSceneAuthoring.SplitVisualsBatch

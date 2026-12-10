@@ -11,8 +11,8 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
     private static readonly Vector2Int[] Steps = { Vector2Int.left, Vector2Int.right, Vector2Int.down, Vector2Int.up };
 
     [Tooltip("Average land width in world units; height follows the field ellipse (0.6 × width). " +
-        "On a 1000-wide field, 354 is 1/8 of the area and 125 is 1/8 of each axis.")]
-    [SerializeField, Min(20)] private float landWidth = 354;
+        "On a 1000-wide field, 354 is 1/8 of the area; 425 is that with both axes × 1.2.")]
+    [SerializeField, Min(20)] private float landWidth = 425;
     [Tooltip("How far the coast wanders in and out, as a fraction of the land radius.")]
     [SerializeField, Range(0, .6f)] private float coastRoughness = .3f;
     [Tooltip("World size of one bay or headland.")]
@@ -21,6 +21,19 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
     [SerializeField, Range(.5f, 1)] private float rockThreshold = .74f;
     [Tooltip("World size of one rock cluster.")]
     [SerializeField, Min(2)] private float rockFeatureSize = 9;
+    [Header("Ridges and trails (borrowed from the volcano noise map)")]
+    [Tooltip("Layered noise level above which land becomes a large rock mass. 1 = no ridges, lower = more maze-like.")]
+    [SerializeField, Range(.4f, 1)] private float ridgeThreshold = .6f;
+    [Tooltip("World size of one ridge.")]
+    [SerializeField, Min(8)] private float ridgeFeatureSize = 45;
+    [Tooltip("Extra ridge pressure toward the coast, so the middle stays more open.")]
+    [SerializeField, Range(0, .5f)] private float ridgeTowardCoast = .12f;
+    [Tooltip("Winding trails carved from the start out to the coast. They cut through ridges and rocks, so every side stays reachable.")]
+    [SerializeField, Range(0, 12)] private int trailCount = 5;
+    [Tooltip("World width of a trail.")]
+    [SerializeField, Min(1)] private float trailWidth = 6;
+    [Tooltip("How far a trail swings off its heading, in degrees.")]
+    [SerializeField, Range(0, 75)] private float trailWander = 60;
     [Tooltip("Rocks never grow this close to the start, return and shop anchors.")]
     [SerializeField, Min(1)] private float anchorClearRadius = 8;
     [Tooltip("Gaps and necks narrower than this are filled in, so enemies do not snag in them.")]
@@ -66,7 +79,9 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
         var random = new ExpeditionRandom(ExpeditionSeed.Derive(seed, layoutVersion, "terrain", "open-field", "land"));
         Vector2 coastOffset = new(random.NextIndex(100000) * .01f, random.NextIndex(100000) * .01f);
         Vector2 rockOffset = new(random.NextIndex(100000) * .01f, random.NextIndex(100000) * .01f);
+        Vector2 ridgeOffset = new(random.NextIndex(100000) * .01f, random.NextIndex(100000) * .01f);
 
+        var inside = new bool[width * height];
         var open = new bool[width * height];
         for (int i = 0; i < open.Length; i++)
         {
@@ -76,8 +91,36 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
             Vector2 fromCenter = point - boundary.Center;
             float distance = new Vector2(fromCenter.x / radii.x, fromCenter.y / radii.y).magnitude;
             if (distance > 1 + coastRoughness * (Noise(point, coastFeatureSize, coastOffset) * 2 - 1)) continue;
-            open[i] = Mathf.PerlinNoise(point.x / rockFeatureSize + rockOffset.x, point.y / rockFeatureSize + rockOffset.y) < rockThreshold ||
-                NearAnchor(point, anchors);
+            inside[i] = true;
+            bool rock = Mathf.PerlinNoise(point.x / rockFeatureSize + rockOffset.x, point.y / rockFeatureSize + rockOffset.y) >= rockThreshold;
+            bool ridge = ridgeThreshold < 1 &&
+                Layered(point / ridgeFeatureSize + ridgeOffset) + ridgeTowardCoast * distance * distance * distance >= ridgeThreshold;
+            open[i] = (!rock && !ridge) || NearAnchor(point, anchors);
+        }
+
+        // Trails: steer from the start toward evenly spread points near the coast while noise swings the heading.
+        // The swing stays under 90 degrees, so every step gets closer and the walk always arrives.
+        float reach = Mathf.Max(0, 1 - coastRoughness) * .9f;
+        int trailRadius = Mathf.Max(1, Mathf.RoundToInt(trailWidth * .5f / cellSize));
+        for (int trail = 0; trail < trailCount; trail++)
+        {
+            float heading = (trail + random.NextIndex(1000) * .001f) * Mathf.PI * 2 / trailCount;
+            Vector2 target = boundary.Center + new Vector2(Mathf.Cos(heading) * radii.x, Mathf.Sin(heading) * radii.y) * reach;
+            Vector2 wanderOffset = new(random.NextIndex(100000) * .01f, trail * 7.3f);
+            Vector2 position = boundary.Center;
+            for (float travelled = 0; (target - position).sqrMagnitude > 9 && travelled < landWidth * 4; travelled += cellSize)
+            {
+                Vector2 toTarget = target - position;
+                float angle = Mathf.Atan2(toTarget.y, toTarget.x) + trailWander * Mathf.Deg2Rad *
+                    Mathf.Clamp(4 * Layered(new Vector2(travelled / 40, 0) + wanderOffset) - 2, -1, 1);
+                position += new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * cellSize;
+                Vector3Int at = ground.WorldToCell(position);
+                int cx = at.x - origin.x + halfX, cy = at.y - origin.y + halfY;
+                for (int y = Mathf.Max(0, cy - trailRadius); y <= Mathf.Min(height - 1, cy + trailRadius); y++)
+                    for (int x = Mathf.Max(0, cx - trailRadius); x <= Mathf.Min(width - 1, cx + trailRadius); x++)
+                        if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= trailRadius * trailRadius && inside[y * width + x])
+                            open[y * width + x] = true;
+            }
         }
 
         Widen(open, width, height, Mathf.CeilToInt(minimumPassageWidth / cellSize - .001f));
@@ -193,6 +236,11 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
     private static float Noise(Vector2 point, float size, Vector2 offset)
         => Mathf.PerlinNoise(point.x / size + offset.x, point.y / size + offset.y) * .7f +
             Mathf.PerlinNoise(point.x * 2.7f / size + offset.y, point.y * 2.7f / size + offset.x) * .3f;
+
+    // Three octaves in 0..1, mostly between .25 and .75.
+    private static float Layered(Vector2 point)
+        => (Mathf.PerlinNoise(point.x, point.y) + Mathf.PerlinNoise(point.x * 2 + 31.7f, point.y * 2 + 11.3f) * .5f +
+            Mathf.PerlinNoise(point.x * 4 + 73.1f, point.y * 4 + 47.9f) * .25f) / 1.75f;
 
     private bool NearAnchor(Vector2 point, IReadOnlyList<Vector2> anchors)
     {

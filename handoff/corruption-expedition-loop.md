@@ -37,7 +37,7 @@ updated: 2026-12-10
 - `ExpeditionMap.InitializeOpenField`가 이 컴포넌트가 있으면 호출하고, `ExpeditionTerrain.RestrictTo`로 걸을 수 있는 칸을 땅으로 제한한다. 컴포넌트가 없는 씬은 동작이 같다.
 - `CorruptionExpeditionSceneAuthoring.AddRandomTerrainBatch`로 기존 씬에 컴포넌트만 추가했다(레이아웃과 저장값은 그대로).
 - 검사: `CorruptionExpeditionChecks.RunBatch` 67 통과(땅 51718칸, 전장의 11.0%, 목표 12.5%), `RunSoak` 통과, `ExpeditionMapChecks` 2089 통과, `ExpeditionMechanicChecks.RunIntegrated` 통과. 검사는 `Logs/corruption-expedition-terrain.png`에 땅 모양을 남긴다.
-- 확인 필요: "1/8"을 면적으로 읽었다(`landWidth` 354). 가로세로 각각 1/8이면 125로 바꾼다.
+- 확정: 면적 1/8(354)에서 가로세로 1.2배 해 `landWidth` 425 (사용자 지시).
 
 ## 칸 크기 절반 (2026-12-10 추가)
 
@@ -74,6 +74,14 @@ updated: 2026-12-10
 | `SurvivalRunChecks.RunBatch` | 실패 3회: `Treasure must offer and grant a supported attack modifier.` 이번 변경 전부터 있던 간헐 실패(`handoff/enemy-offscreen-spawn.md` 참고) |
 
 주의: 새 worktree에 `UserSettings/Search.index`가 없으면 Unity가 시작할 때 `UnityEditor.Search.SearchDatabase` 예외를 로그에 남기고, "런타임 오류 없음"을 확인하는 검사가 전부 실패한다. main의 `UserSettings/Search.index`를 복사하면 사라진다.
+
+## 피격 표시와 지형 보강 (2026-12-10 추가)
+
+- `Assets/Scripts/GamePlay/Enemies/HitFeedbackView.cs` 신규. 적·오염핵 피격 시 번쩍임, 타격 불꽃, 피해 숫자. 씬의 `Hit Feedback` 아래 꺼진 견본 두 개를 풀로 복사한다(정렬 레이어 Front UI).
+- `CorruptionExpeditionSceneAuthoring.AddHitFeedbackBatch`: 기존 씬에 한 번만 추가한다(이미 있으면 건드리지 않음).
+- `ExpeditionRandomTerrain`: `landWidth` 425, 용암지대 방식의 큰 암벽(`ridge*`)과 구불구불한 길(`trail*`) 추가.
+- 검사: `CorruptionExpeditionChecks.RunBatch` 74개, `RunSoak`, `ExpeditionMapChecks` 2089개, `PurificationChecks` 통과. 그림은 `Logs/corruption-expedition-{terrain,hit}.png`.
+- 남은 일: 플레이어 공격 모양(실제 판정 범위)과 적 공격 예고 표시는 아직 손대지 않았다. 사용자 답을 기다린다.
 
 ## Next
 
