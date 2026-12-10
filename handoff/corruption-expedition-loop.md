@@ -1,0 +1,57 @@
+---
+owner: claude
+status: review
+branch: corruption-expedition
+updated: 2026-12-10
+---
+
+# 오염 원정 한 판 루프 구현
+
+`Docs/CorruptionExpedition.md`의 루프를 새 씬 `Assets/Scenes/CorruptionExpedition.unity`에서 돌아가게 만든다. 기존 `OvalExpedition` 씬은 건드리지 않는다.
+
+## Done
+
+- 새 런타임 (`Assets/Scripts/GamePlay`)
+  - `Corruption/PlayerCorruptionStatus.cs`: 오염도 게이지, 과오염 페널티, 정화지 강화. 새 씬에서 `AlphaCorruptionHazard`를 대체.
+  - `Expedition/CorruptionExpedition.cs`: 오염 위 적 강화, 오염핵 생성·오염 전파·보상, B 키 귀환, 목표 문구.
+  - `Expedition/CorruptionCore.cs`: 오염핵(씬에 저장된 꺼진 원본을 복제해 풀로 씀).
+  - `Expedition/CorruptionShop.cs`, `CorruptionShopView.cs`: 시간이 흐르는 상점, 등급 확률, 새로고침, 투자.
+  - `Expedition/CorruptionExpeditionHud.cs`: 목표, 오염도 게이지, 귀환 막대, 오염핵 화살표.
+- 기존 코드 변경 (다른 씬 동작은 그대로여야 함)
+  - `ExpeditionMap`: 둥지와 슬롯이 0개면 열린 전장으로 초기화(`InitializeOpenField`).
+  - `ExpeditionRun`: 둥지 없이 바인딩 가능(`OpenField`), `FieldSpawnRate`, 마지막 페이즈 뒤 상승(`ExpeditionRunSettings.PhaseTable`).
+  - `CorruptionField`: 정화지(`purifiedTilemap`이 비어 있으면 꺼짐), `sharePowerAcrossCells`.
+  - `EnemyActor`: `SetGroundBuff`, 죽은 고정 표적 재사용. `SpawnDirector.EnemySpawned`.
+  - `PlayerHealth`: `HealingMultiplier`, `LifeStealBlocked`/`LifeSteal`, `Drain`.
+  - `PlayerPurificationController`: `Variant`(Aimed / WalkOver / AimedBeamDamage).
+  - `AlphaRunController`: 동전 지갑이 직접 Play에서도 동작, `TrySpendCoins`, 정산에 오염핵 파괴 수. `AlphaProfile.invested`와 `Invest`.
+  - `AlphaMainMenu`: 네 번째 모드 "오염 원정"(씬 저장 없이 코드만). `SurvivalRunHUD`: 종료 문구.
+- 에디터: `CorruptionExpeditionSceneAuthoring`(씬을 한 번 만듦, 이미 있으면 거부), `CorruptionExpeditionChecks`(`RunBatch`, `RunSoak`).
+- `ProjectSettings/EditorBuildSettings.asset`에 새 씬 추가.
+
+## 돌린 검사 (2026-12-10, worktree의 batch-mode Editor)
+
+| 검사 | 결과 |
+| --- | --- |
+| `CorruptionExpeditionChecks.RunBatch` | 통과 (62 assertions) |
+| `CorruptionExpeditionChecks.RunSoak` | 통과 (5배속 100초 자동 진행, 오류 로그 없음) |
+| `ExpeditionMechanicChecks.RunShop` / `RunReturn` / `RunSettlement` / `RunSpawn` / `RunIntegrated` | 통과 (12 / 26 / 8 / 9 / 19) |
+| `ExpeditionMapChecks.RunBatch` | 통과 (2089) |
+| `PurificationChecks.RunBatch` | 통과 |
+| `AlphaPersistenceChecks.RunBatch` | 통과 (16) |
+| `PlayerHealthContractChecks.RunBatch` | 통과 (65) |
+| `SurvivalRunChecks.RunBatch` | 실패 3회: `Treasure must offer and grant a supported attack modifier.` 이번 변경 전부터 있던 간헐 실패(`handoff/enemy-offscreen-spawn.md` 참고) |
+
+주의: 새 worktree에 `UserSettings/Search.index`가 없으면 Unity가 시작할 때 `UnityEditor.Search.SearchDatabase` 예외를 로그에 남기고, "런타임 오류 없음"을 확인하는 검사가 전부 실패한다. main의 `UserSettings/Search.index`를 복사하면 사라진다.
+
+## Next
+
+- 사용자 플레이 확인: 메뉴에서 "오염 원정" 모드. 캠핑이 여전히 최선인지, 화살표가 읽히는지, 정화 변형 셋 중 무엇이 좋은지, 상점 패널 위치.
+- 남은 결정은 `Docs/CorruptionExpedition.md` 9절.
+- 만들지 않은 것: E 토글, 오염핵 근처 정화지 수명 절반, 가장 오래된 오염핵 화살표 색, 직접 Play 시 정산.
+- `Docs/Purification.md`, `Docs/Expedition.md`는 사용자가 main에서 고치는 중이라 건드리지 않았다. 새 씬의 오염도 규칙은 `CorruptionExpedition.md` 3.2b에 있다.
+- 배치 검사를 돌리면 `.vscode/settings.json`, `ProjectSettings/TimeManager.asset` 등이 바뀔 수 있다. 커밋하지 않고 되돌렸다.
+
+## Blockers
+
+- 없음

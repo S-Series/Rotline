@@ -1,6 +1,6 @@
 ---
 owner: claude
-status: review
+status: done
 branch: main
 updated: 2026-12-10
 ---
