@@ -1,4 +1,4 @@
-- 확산량은 오염 가장자리에 비례한다(2026-12-10 수정). 예전에는 맵 전체에서 확산 한 번에 `spreadPerTick`(2칸)만 퍼져서, 오염 자리가 많아지면 자리마다 거의 자라지 않았다. 이제 확산 한 번에 "오염에 맞닿은 빈 칸"의 `spreadFrontierShare`(이 씬 0.08)만큼 퍼지고, `spreadPerTick`은 최소량이다. 값을 올리면 모든 오염이 더 빨리 자란다. 다른 씬은 기본값 0이라 예전과 같다. 검사는 `CorruptionExpeditionChecks.RunSpread`.
+- 맵 전체 확산량 제한은 없다(사용자 결정, 2026-12-10). 예전에는 맵 전체에서 확산 한 번에 `spreadPerTick`(2칸)만 퍼져서, 오염 자리가 많아지면 자리마다 거의 자라지 않았다. 이제 확산 한 번(1초)마다 완전히 오염된 칸에 맞닿은 빈 칸 하나하나가 `spreadChance`(이 씬 0.15) 확률로 오염된다. 오염 자리마다 제 속도로 자라며 `spreadPerTick`은 쓰지 않는다. 다른 씬은 기본값 0이라 예전과 같다. 검사는 `CorruptionExpeditionChecks.RunSpread`. **[TODO: 사용자 확인]** 최대 오염 칸 수 1000은 아직 남아 있고, 닿으면 모든 확산과 새 오염이 멈춘다.
   - 땅이 자잘하게 나뉘지 않게 생성 단계에서 보정한다(사용자 지시, 바위를 지우기만 하면 길이 단조로워진다): 넓이 `rockSpeckArea`(20) 미만 부스러기만 버리고, `minimumRockArea`(60)보다 작은 바위는 그 넓이까지 키운다. `minimumPassageWidth`(3)보다 좁은 틈은 메운다. 바위 노이즈는 `rockThreshold` 0.77, `rockFeatureSize` 14다.
   - 숨은 공간(`Pockets`): 땅을 `pocketNeckWidth`(5)의 절반만큼 깎아 좁은 목을 끊고, 출발점이 없는 덩어리 가운데 넓이가 `minimumPocketArea`~`maximumPocketArea`인 것을 넓은 순으로 `maximumPockets`개까지 고른다. 각 공간은 가장 넓은 지점(`Center`)과 여유 반경(`Radius`)을 준다. 보상 배치는 별도 작업이다.
 # 오염 원정
