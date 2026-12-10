@@ -1,3 +1,4 @@
+  - 땅이 자잘하게 나뉘지 않게 한다(사용자 지시): `minimumRockArea`(기본 80)보다 작은 바위 무더기는 지우고, `minimumPassageWidth`(기본 3)보다 좁은 틈은 메운다.
 # 오염 원정
 
 > 상태: **첫 구현 완료 (2026-12-10).** 새 씬 `Assets/Scenes/CorruptionExpedition.unity`에서 한 판 루프가 돈다. 기존 `OvalExpedition` 씬은 그대로다. 아래 "구현 상태"가 지금 코드의 사실이고, 그 뒤 절들은 설계와 남은 질문이다.

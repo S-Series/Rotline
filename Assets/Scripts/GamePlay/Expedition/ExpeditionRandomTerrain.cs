@@ -37,7 +37,9 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
     [Tooltip("Rocks never grow this close to the start, return and shop anchors.")]
     [SerializeField, Min(1)] private float anchorClearRadius = 8;
     [Tooltip("Gaps and necks narrower than this are filled in, so enemies do not snag in them.")]
-    [SerializeField, Min(0)] private float minimumPassageWidth = 1.5f;
+    [SerializeField, Min(0)] private float minimumPassageWidth = 3f;
+    [Tooltip("Rock patches smaller than this world area are removed, so the land is not chopped into small pieces.")]
+    [SerializeField, Min(0)] private float minimumRockArea = 80;
     [Tooltip("World units of wall painted outward from the coast. Keep it wider than half the camera view so the unused field stays hidden.")]
     [SerializeField, Range(1, 60)] private int rimThickness = 26;
     [Tooltip("World units of the rim nearest the land that get solid obstacle tiles when a wall visual draws the rest.")]
@@ -124,6 +126,8 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
         }
 
         Widen(open, width, height, Mathf.CeilToInt(minimumPassageWidth / cellSize - .001f));
+        // After widening, because filled-in gaps join small rocks into larger ones.
+        ClearSmallRocks(open, inside, width, height, Mathf.CeilToInt(minimumRockArea / (cellSize * cellSize)));
 
         // Keep only the land the player can walk to; sealed pockets become wall.
         int start = halfY * width + halfX;
@@ -230,6 +234,29 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
                         covered = y - dy >= 0 && x - dx >= 0 && block[(y - dy) * width + x - dx];
                 open[y * width + x] = covered;
             }
+    }
+
+    // Opens every rock patch inside the coast that has fewer cells than the minimum.
+    private static void ClearSmallRocks(bool[] open, bool[] inside, int width, int height, int minimumCells)
+    {
+        if (minimumCells <= 1) return;
+        var seen = new bool[open.Length];
+        var patch = new List<int>();
+        for (int first = 0; first < open.Length; first++)
+        {
+            if (seen[first] || open[first] || !inside[first]) continue;
+            patch.Clear();
+            patch.Add(first);
+            seen[first] = true;
+            for (int i = 0; i < patch.Count; i++)
+                foreach (var step in Steps)
+                    if (TryStep(patch[i], step, width, height, out int next) && !seen[next] && !open[next] && inside[next])
+                    {
+                        seen[next] = true;
+                        patch.Add(next);
+                    }
+            if (patch.Count < minimumCells) foreach (int cell in patch) open[cell] = true;
+        }
     }
 
     // Two octaves: broad bays with smaller notches along them.

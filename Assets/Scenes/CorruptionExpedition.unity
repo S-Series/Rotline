@@ -4461,7 +4461,7 @@ MonoBehaviour:
   rockThreshold: 0.74
   rockFeatureSize: 9
   anchorClearRadius: 8
-  minimumPassageWidth: 1.5
+  minimumPassageWidth: 3
   rimThickness: 26
   solidRimThickness: 3
   wallTile: {fileID: 11400000, guid: 3c6e4a1c5ecea0249a89ca7a29a4f5ea, type: 2}
