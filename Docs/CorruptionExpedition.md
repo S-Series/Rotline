@@ -1,4 +1,5 @@
-  - 땅이 자잘하게 나뉘지 않게 한다(사용자 지시): `minimumRockArea`(기본 80)보다 작은 바위 무더기는 지우고, `minimumPassageWidth`(기본 3)보다 좁은 틈은 메운다.
+  - 땅이 자잘하게 나뉘지 않게 생성 단계에서 보정한다(사용자 지시, 바위를 지우기만 하면 길이 단조로워진다): 넓이 `rockSpeckArea`(20) 미만 부스러기만 버리고, `minimumRockArea`(60)보다 작은 바위는 그 넓이까지 키운다. `minimumPassageWidth`(3)보다 좁은 틈은 메운다. 바위 노이즈는 `rockThreshold` 0.77, `rockFeatureSize` 14다.
+  - 숨은 공간(`Pockets`): 땅을 `pocketNeckWidth`(5)의 절반만큼 깎아 좁은 목을 끊고, 출발점이 없는 덩어리 가운데 넓이가 `minimumPocketArea`~`maximumPocketArea`인 것을 넓은 순으로 `maximumPockets`개까지 고른다. 각 공간은 가장 넓은 지점(`Center`)과 여유 반경(`Radius`)을 준다. 보상 배치는 별도 작업이다.
 # 오염 원정
 
 > 상태: **첫 구현 완료 (2026-12-10).** 새 씬 `Assets/Scenes/CorruptionExpedition.unity`에서 한 판 루프가 돈다. 기존 `OvalExpedition` 씬은 그대로다. 아래 "구현 상태"가 지금 코드의 사실이고, 그 뒤 절들은 설계와 남은 질문이다.
