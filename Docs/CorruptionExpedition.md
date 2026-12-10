@@ -298,6 +298,7 @@
 - 투사체 자취: 투사체가 지나온 길을 판정 폭 그대로 그린다. `trailSeconds`만큼 뒤에 남고, 너무 가는 투사체는 `minimumTrailWidth`까지 넓혀 보인다. 휘두르는 빔(선 모양 + 휘두르기 궤적)은 선이 쓸고 간 넓이가 채워진다.
 - 그리는 자리는 따로 계산하지 않는다. 판정 코드(`AttackHitbox`, `AttackBodyRuntime`, `AttackBranchRunner`)가 판정을 검사하는 자세를 `AttackAreaTrace`로 알리고, 뷰는 그것을 받아 그린다. 그래서 무기나 아이템이 바뀌어도 판정과 그림이 어긋나지 않는다.
 - 색, 유지 시간, 켜고 끄기는 `Attack Area` 인스펙터에서 고친다. 정렬은 같은 오브젝트의 Mesh Renderer(Play Field, 순서 0: 바닥 위, 캐릭터 아래)다. 그림은 임시(단색)다.
+- 공격할 때마다 사거리까지 퍼지던 예전 원형 펄스는 이 씬에서 껐다(사용자 결정, 2026-12-10). `Attack Feedback`의 `pulseDuration`이 0이면 꺼지고, 다시 켜려면 0.18로 돌린다. 사거리 원과 조준선은 그대로다.
 - 뷰가 없는 씬은 아무것도 그리지 않는다. 다른 씬에 넣으려면 `Tools/Rotline/Add Attack Area View To Open Scene`을 쓴다.
 - 검사: `AttackAreaChecks.RunBatch`. 검과 투사체 무기로 실제로 공격하게 두고 그려진 부채꼴의 각도·반경이 판정과 같은지 본다. 그림은 `Logs/attack-area-{swing,trail}.png`.
 

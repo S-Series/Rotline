@@ -23,6 +23,10 @@ updated: 2026-12-10
 - 씬: 루트에 `Attack Area`(MeshFilter, MeshRenderer, AttackAreaView) 추가. 재질 `Assets/Resources/PurificationLine.mat`, 정렬 Play Field 0. 다른 오브젝트는 그대로다.
 - 문서: `Docs/CorruptionExpedition.md` 7.3.
 
+## 펄스 원 제거 (2026-12-10 추가)
+
+사용자 결정으로 공격마다 퍼지던 원형 펄스를 이 씬에서 껐다. 씬의 `Attack Feedback` / `AttackFeedbackView.pulseDuration`을 0.18에서 0으로 바꾼 것이 전부다(코드 변경 없음, 다른 씬은 그대로). `AttackAreaChecks`, `CorruptionExpeditionChecks.RunBatch` 통과.
+
 ## 돌린 검사 (2026-12-10, worktree `.worktrees/attack-area`의 batch-mode Editor)
 
 | 검사 | 결과 |
@@ -37,7 +41,7 @@ main(f083cf4, 적 공격 예고와 잠긴 상자 포함)을 병합한 뒤 다시
 
 ## Next
 
-- 사용자 플레이 확인: 색과 유지 시간이 읽히는지. 기존 `Attack Feedback`의 사거리 원·조준선·펄스 원과 겹쳐 보이면 펄스(`Attack Pulse`)를 끄는 것을 검토.
+- 사용자 플레이 확인: 색과 유지 시간이 읽히는지.
 - 다른 씬(`Gameplay`, `OvalExpedition`)에는 넣지 않았다. 메뉴로 추가할 수 있다.
 - 병합 때 씬이 충돌하면 main의 씬을 받고 `AttackAreaSceneAuthoring.AddBatch`를 다시 돌리면 된다(추가만 한다). 그 뒤 `trailSeconds` 0.35, `trailColor` 알파 0.55는 스크립트 기본값이라 그대로 들어간다.
 - 정지한 채 지속되는 몸체(고정 빔 등)는 쓸고 간 넓이가 없어 따로 그려지지 않는다. 몸체 자체의 선은 원래대로 보인다.

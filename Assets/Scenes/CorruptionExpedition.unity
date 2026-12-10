@@ -1393,7 +1393,7 @@ MonoBehaviour:
   attackPulse: {fileID: 749350160}
   rangeColor: {r: 1, g: 0.75, b: 0.3, a: 0.7}
   chargingColor: {r: 1, g: 0.45, b: 0.2, a: 0.9}
-  pulseDuration: 0.18
+  pulseDuration: 0
 --- !u!4 &66130517
 Transform:
   m_ObjectHideFlags: 0
