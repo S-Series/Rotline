@@ -18,6 +18,7 @@ internal sealed class ExpeditionTerrain
     private readonly Vector2 zeroCenter;
     private readonly Vector2 cellSize;
     private readonly bool ellipseFloor;
+    private HashSet<Vector3Int> land;
 
     internal ExpeditionTerrain(Tilemap ground, Tilemap obstacles, ExpeditionBoundary boundary, float pathClearance, ExpeditionGroundMode mode)
     {
@@ -50,6 +51,9 @@ internal sealed class ExpeditionTerrain
     }
 
     internal bool UsesEllipseFloor => ellipseFloor;
+
+    // Generated terrain narrows the ellipse floor to these cells.
+    internal void RestrictTo(HashSet<Vector3Int> cells) => land = cells;
     internal Vector3Int Cell(Vector2 position) => NavigationGrid.WorldToGroundCell(ground, position);
     internal Vector2 Center(Vector3Int cell) => ellipseFloor
         ? zeroCenter + new Vector2(cell.x * cellSize.x, cell.y * cellSize.y)
@@ -131,7 +135,8 @@ internal sealed class ExpeditionTerrain
     }
 
     internal bool IsWalkable(Vector3Int cell, HashSet<Vector3Int> walls)
-        => (ellipseFloor ? cell.z == 0 && boundary.Contains(Center(cell)) : floor.Contains(cell)) && !walls.Contains(cell);
+        => (ellipseFloor ? cell.z == 0 && boundary.Contains(Center(cell)) && (land == null || land.Contains(cell)) : floor.Contains(cell)) &&
+            !walls.Contains(cell);
 
     // A cardinal edge between adjacent open 1-unit cells keeps the center of an enemy inside open space.
     internal bool CanNavigateEdge(Vector3Int from, Vector3Int to, HashSet<Vector3Int> walls) => IsWalkable(to, walls);
@@ -196,7 +201,7 @@ internal sealed class ExpeditionTerrain
 
     internal bool CanReachFromHub(Vector2 hub, Vector2 point, HashSet<Vector3Int> reachable, HashSet<Vector3Int> walls)
     {
-        if (!ellipseFloor) return CanReach(point, reachable, walls);
+        if (!ellipseFloor || land != null) return CanReach(point, reachable, walls);
         if (!boundary.Contains(point)) return false;
         Vector3Int from = Cell(hub);
         Vector3Int to = Cell(point);

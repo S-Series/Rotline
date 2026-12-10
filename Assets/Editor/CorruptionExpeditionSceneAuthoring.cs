@@ -58,6 +58,7 @@ public static class CorruptionExpeditionSceneAuthoring
         var shop = run.gameObject.AddComponent<CorruptionShop>();
         Set(shop, o => o.FindProperty("view").objectReferenceValue = shopView);
         MakeHud(hud, run, expedition, status);
+        AddRandomTerrain(map);
 
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save " + Target);
@@ -74,6 +75,33 @@ public static class CorruptionExpeditionSceneAuthoring
     {
         try { Create(); EditorApplication.Exit(0); }
         catch (Exception exception) { Debug.LogException(exception); EditorApplication.Exit(1); }
+    }
+
+    // Adds the random terrain component to an existing scene. It only adds; saved values and layout stay as they are.
+    // Batch entry: Unity.exe -batchmode -executeMethod CorruptionExpeditionSceneAuthoring.AddRandomTerrainBatch
+    public static void AddRandomTerrainBatch()
+    {
+        try
+        {
+            var scene = EditorSceneManager.OpenScene(Target);
+            if (AddRandomTerrain(Find<ExpeditionMap>()))
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save " + Target);
+            }
+            EditorApplication.Exit(0);
+        }
+        catch (Exception exception) { Debug.LogException(exception); EditorApplication.Exit(1); }
+    }
+
+    private static bool AddRandomTerrain(ExpeditionMap map)
+    {
+        if (map.GetComponent<ExpeditionRandomTerrain>() != null) return false;
+        var tile = AssetDatabase.LoadAssetAtPath<TileBase>("Assets/Expedition/Tiles/Boundary.asset");
+        if (tile == null) throw new InvalidOperationException("Missing Assets/Expedition/Tiles/Boundary.asset.");
+        var terrain = map.gameObject.AddComponent<ExpeditionRandomTerrain>();
+        Set(terrain, o => o.FindProperty("wallTile").objectReferenceValue = tile);
+        return true;
     }
 
     private static CorruptionCore MakeCoreTemplate(ExpeditionMap map)

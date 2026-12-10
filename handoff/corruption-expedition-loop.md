@@ -29,6 +29,16 @@ updated: 2026-12-10
 - 에디터: `CorruptionExpeditionSceneAuthoring`(씬을 한 번 만듦, 이미 있으면 거부), `CorruptionExpeditionChecks`(`RunBatch`, `RunSoak`).
 - `ProjectSettings/EditorBuildSettings.asset`에 새 씬 추가.
 
+## 맵 축소 (2026-12-10 추가)
+
+사용자 요청: 맵이 너무 넓으니 랜덤 지형으로 지금의 1/8 크기로.
+
+- `Expedition/ExpeditionRandomTerrain.cs`(새 파일): 시드 기반 노이즈로 땅 한 덩어리를 만들고, 해안 테두리와 바위를 `Obstacle Tilemap`에 런타임으로 칠한다. 값은 씬의 `Map` 오브젝트 인스펙터에 있다.
+- `ExpeditionMap.InitializeOpenField`가 이 컴포넌트가 있으면 호출하고, `ExpeditionTerrain.RestrictTo`로 걸을 수 있는 칸을 땅으로 제한한다. 컴포넌트가 없는 씬은 동작이 같다.
+- `CorruptionExpeditionSceneAuthoring.AddRandomTerrainBatch`로 기존 씬에 컴포넌트만 추가했다(레이아웃과 저장값은 그대로).
+- 검사: `CorruptionExpeditionChecks.RunBatch` 67 통과(땅 51718칸, 전장의 11.0%, 목표 12.5%), `RunSoak` 통과, `ExpeditionMapChecks` 2089 통과, `ExpeditionMechanicChecks.RunIntegrated` 통과. 검사는 `Logs/corruption-expedition-terrain.png`에 땅 모양을 남긴다.
+- 확인 필요: "1/8"을 면적으로 읽었다(`landWidth` 354). 가로세로 각각 1/8이면 125로 바꾼다.
+
 ## 돌린 검사 (2026-12-10, worktree의 batch-mode Editor)
 
 | 검사 | 결과 |

@@ -87,10 +87,11 @@ public static class CorruptionExpeditionChecks
             status.enabled = false; // stepped by hand below
 
             Vector2 home = run.Expedition.Map.StartPosition;
-            Gauge(run, status, field, home + new Vector2(12, 0));
-            Purified(run, status, field, home + new Vector2(-12, 0));
-            EnemyBuff(run, spawner, field, home + new Vector2(0, 12));
-            Cores(run, expedition, alpha, field);
+            Terrain(run, field, home);
+            Gauge(run, status, field, Clear(run, field, home + new Vector2(14, 0)));
+            Purified(run, status, field, Clear(run, field, home + new Vector2(-14, 0)));
+            EnemyBuff(run, spawner, field, Clear(run, field, home + new Vector2(0, 30)));
+            Cores(run, expedition, alpha, field, Clear(run, field, home + new Vector2(26, -24)), Clear(run, field, home + new Vector2(-26, -24)));
             Return(run, expedition, home);
             Shop(run, shop, alpha);
             Capture(run, expedition);
@@ -173,7 +174,7 @@ public static class CorruptionExpeditionChecks
         spawner.ClearEnemies();
     }
 
-    private static void Cores(SurvivalRunController run, CorruptionExpedition expedition, AlphaRunController alpha, CorruptionField field)
+    private static void Cores(SurvivalRunController run, CorruptionExpedition expedition, AlphaRunController alpha, CorruptionField field, Vector2 row, Vector2 spare)
     {
         Move(run, run.Expedition.Map.StartPosition);
         Need(expedition.LiveCores == 0, "No core before the first timer.");
@@ -192,8 +193,7 @@ public static class CorruptionExpeditionChecks
         Need(field.CorruptedCellCount > corrupted && field.IsCorrupted(core.transform.position) || field.CorruptedCellCount > corrupted, "A live core corrupts the ground around it.");
 
         // No limit on live cores: place more than the old cap of three.
-        Vector2 home = run.Expedition.Map.StartPosition;
-        for (int i = 0; i < 4; i++) expedition.SpawnCoreAt(home + new Vector2(20 + i * 4, -20));
+        for (int i = 0; i < 4; i++) expedition.SpawnCoreAt(row + new Vector2(i * 4 - 6, 0));
         Need(expedition.LiveCores == 5, "Live cores have no upper limit.");
 
         int coins = alpha.Coins, purified = field.PurifiedCellCount;
@@ -203,7 +203,7 @@ public static class CorruptionExpeditionChecks
         Need(alpha.Coins == coins + 15, "A destroyed core pays 15 coins.");
         Need(field.PurifiedCellCount > purified && !field.IsCorrupted(position), "Its corruption turns into purified land.");
         int pooled = expedition.Cores.Count;
-        var reused = expedition.SpawnCoreAt(home + new Vector2(-24, -20));
+        var reused = expedition.SpawnCoreAt(spare);
         Need(reused == core && expedition.Cores.Count == pooled && reused.Alive && reused.Actor.CurrentHealth > 0, "A destroyed core object is reused.");
         foreach (var live in expedition.Cores) if (live.Alive) live.Actor.TakeDamage(float.MaxValue);
         Need(expedition.LiveCores == 0 && expedition.CoresDestroyed == 6, "Every core can be destroyed.");
@@ -212,7 +212,7 @@ public static class CorruptionExpeditionChecks
 
     private static void Return(SurvivalRunController run, CorruptionExpedition expedition, Vector2 home)
     {
-        Vector2 away = home + new Vector2(30, 6);
+        Vector2 away = Clear(run, run.GetComponent<ExpeditionScene>().Corruption, home + new Vector2(34, 8));
         Move(run, away);
         Need(expedition.TryStartReturn() && expedition.Casting, "The return cast starts.");
         Tick(run, 5f);
@@ -276,7 +276,7 @@ public static class CorruptionExpeditionChecks
         {
             Vector2 home = run.Expedition.Map.StartPosition;
             Move(run, run.Expedition.Map.ShopPosition);
-            expedition.SpawnCoreAt(home + new Vector2(30, 10));
+            expedition.SpawnCoreAt(Clear(run, run.GetComponent<ExpeditionScene>().Corruption, home + new Vector2(34, 12)));
             expedition.SpawnCoreAt(home + new Vector2(4, -3));
             run.GetComponent<CorruptionShop>().Open();
             var camera = Camera.main;
@@ -299,6 +299,66 @@ public static class CorruptionExpeditionChecks
             foreach (var live in expedition.Cores) if (live.Alive) live.gameObject.SetActive(false);
         }
         catch (Exception exception) { Debug.LogWarning("Capture skipped: " + exception.Message); }
+    }
+
+    // Generated terrain: about 1/8 of the field ellipse, one connected landmass, walled at the coast.
+    private static void Terrain(SurvivalRunController run, CorruptionField field, Vector2 home)
+    {
+        var map = run.Expedition.Map;
+        var terrain = map.GetComponent<ExpeditionRandomTerrain>();
+        Need(terrain != null && terrain.LandCellCount > 0, "The saved map generates random terrain.");
+        float fieldArea = Mathf.PI * map.Boundary.Radii.x * map.Boundary.Radii.y;
+        float scale = terrain.LandWidth / (map.Boundary.Radii.x * 2);
+        float expected = fieldArea * scale * scale;
+        Debug.Log($"[CorruptionExpeditionChecks] terrain: {terrain.LandCellCount} land cells, {terrain.LandCellCount / fieldArea:P1} of the field (target {scale * scale:P1}).");
+        Need(terrain.LandCellCount > expected * .65f && terrain.LandCellCount < expected * 1.4f, "Land area follows the saved land width.");
+        Need(map.IsReachable(home) && map.IsReachable(map.ShopPosition) && map.IsReachable(map.ReturnPosition), "Hub anchors stand on land.");
+        Vector2 far = home + Vector2.right * terrain.LandWidth;
+        Need(map.Boundary.Contains(far) && !map.IsTerrainWalkable(Cell(run, far)) && !map.IsReachable(far), "The field beyond the land is closed.");
+        Vector2 coast = home;
+        while (map.IsTerrainWalkable(Cell(run, coast))) coast += Vector2.right;
+        Need((coast - home).x < terrain.LandWidth && Physics2D.OverlapPoint(run.Expedition.Map.Ground.GetCellCenterWorld(Cell(run, coast))) != null,
+            "A solid wall stands at the coast.");
+
+        // A map of the generated land for a quick look: white land, dark wall, red hub.
+        int halfX = Mathf.CeilToInt(terrain.LandWidth * .75f), halfY = Mathf.CeilToInt(terrain.LandWidth * .45f);
+        var picture = new Texture2D(halfX * 2, halfY * 2, TextureFormat.RGB24, false);
+        for (int x = -halfX; x < halfX; x++)
+            for (int y = -halfY; y < halfY; y++)
+            {
+                Vector2 point = home + new Vector2(x, y);
+                picture.SetPixel(x + halfX, y + halfY, (point - home).sqrMagnitude < 9 ? Color.red :
+                    map.IsTerrainWalkable(Cell(run, point)) ? Color.white : new Color(.12f, .14f, .16f));
+            }
+        Directory.CreateDirectory("Logs");
+        File.WriteAllBytes("Logs/corruption-expedition-terrain.png", picture.EncodeToPNG());
+        Object.DestroyImmediate(picture);
+    }
+
+    // The nearest spot to a wanted test position with open land all around it.
+    private static Vector2 Clear(SurvivalRunController run, CorruptionField field, Vector2 wanted)
+    {
+        var map = run.Expedition.Map;
+        for (int ring = 0; ring <= 20; ring++)
+            for (int x = -ring; x <= ring; x++)
+                for (int y = -ring; y <= ring; y++)
+                {
+                    if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) != ring) continue;
+                    Vector2 point = run.Expedition.Map.Ground.GetCellCenterWorld(Cell(run, wanted + new Vector2(x, y) * 3));
+                    bool open = true;
+                    for (int dx = -11; dx <= 11 && open; dx++)
+                        for (int dy = -11; dy <= 11 && open; dy++)
+                            open = map.IsTerrainWalkable(Cell(run, point + new Vector2(dx, dy)));
+                    if (open) return point;
+                }
+        throw new InvalidOperationException("No open land near " + wanted);
+    }
+
+    private static Vector3Int Cell(SurvivalRunController run, Vector2 point)
+    {
+        var cell = run.Expedition.Map.Ground.WorldToCell(point);
+        cell.z = 0;
+        return cell;
     }
 
     private static void Tick(SurvivalRunController run, float delta)

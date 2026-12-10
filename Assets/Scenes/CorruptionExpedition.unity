@@ -4372,6 +4372,7 @@ GameObject:
   - component: {fileID: 525749121}
   - component: {fileID: 525749120}
   - component: {fileID: 525749122}
+  - component: {fileID: 525749123}
   m_Layer: 0
   m_Name: Oval Expedition Grid
   m_TagString: Untagged
@@ -4440,6 +4441,26 @@ MonoBehaviour:
   shop: {fileID: 1592478879}
   nests: []
   slots: []
+--- !u!114 &525749123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 525749119}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 963f3828076394141adcd437136533c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ExpeditionRandomTerrain
+  landWidth: 354
+  coastRoughness: 0.3
+  coastFeatureSize: 45
+  rockThreshold: 0.74
+  rockFeatureSize: 9
+  anchorClearRadius: 8
+  rimThickness: 26
+  wallTile: {fileID: 11400000, guid: 3c6e4a1c5ecea0249a89ca7a29a4f5ea, type: 2}
 --- !u!1 &554681685
 GameObject:
   m_ObjectHideFlags: 0

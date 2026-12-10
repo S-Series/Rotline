@@ -100,9 +100,18 @@ public sealed class ExpeditionMap : MonoBehaviour
     private bool InitializeOpenField(int seed, out string error)
     {
         var boundary = new ExpeditionBoundary(start.position, fieldWidth);
+        HashSet<Vector3Int> land = null;
+        if (TryGetComponent<ExpeditionRandomTerrain>(out var generated) && generated.enabled)
+        {
+            if (groundMode != ExpeditionGroundMode.Ellipse) throw new ArgumentException("Random terrain needs the ellipse ground mode.");
+            land = generated.Paint(seed, layoutVersion, boundary, ground, fixedObstacles,
+                new Vector2[] { start.position, returnPoint.position, shop.position });
+        }
         var source = new ExpeditionTerrain(ground, fixedObstacles, boundary, pathClearance, groundMode);
+        source.RestrictTo(land);
         var open = new ExpeditionLayout { Walls = source.CombineWalls(Array.Empty<HashSet<Vector3Int>>()) };
-        if (!source.UsesEllipseFloor) open.Reachable = source.Flood(start.position, open.Walls);
+        if (land != null) open.Reachable = land;
+        else if (!source.UsesEllipseFloor) open.Reachable = source.Flood(start.position, open.Walls);
         if (!source.CanReachFromHub(start.position, returnPoint.position, open.Reachable, open.Walls) ||
             !source.CanReachFromHub(start.position, shop.position, open.Reachable, open.Walls))
         {
