@@ -29,6 +29,11 @@ public static class CorruptionExpeditionChecks
     public static void RunBatch() => Begin("rules");
     // Lets the real scene play itself at 5x for about 100 game seconds and fails on any runtime error.
     public static void RunSoak() => Begin("soak");
+    // Batch entry: -executeMethod CorruptionExpeditionChecks.RunSpread (real frames: corruption must spread by itself)
+    public static void RunSpread() => Begin("spread");
+    private static int spreadStart;
+    private const int SpreadPatches = 20;
+    private static int spreadPatches;
 
     private static void Begin(string mode) => BatchCheckGuard.Run(Key, 150, () =>
     {
@@ -53,6 +58,37 @@ public static class CorruptionExpeditionChecks
             var run = Object.FindFirstObjectByType<SurvivalRunController>();
             Need(run != null && run.Expedition != null && run.Expedition.OpenField && (run.IsRunning || phase > 2), "The saved corruption scene starts an open-field run.");
             var expedition = run.GetComponent<CorruptionExpedition>();
+            if (SessionState.GetString(Key + ".Mode", "rules") == "spread")
+            {
+                var corruption = run.GetComponent<ExpeditionScene>().Corruption;
+                if (phase == 2)
+                {
+                    run.Health.GrantInvulnerability(100000f);
+                    // No kills: every new cell below comes from spreading alone.
+                    var spawning = Object.FindFirstObjectByType<SpawnDirector>();
+                    spawning.ClearEnemies();
+                    spawning.enabled = false;
+                    // Many patches, as after a few dozen kills: each of them has to keep growing.
+                    int patches = 0;
+                    for (int i = 0; i < SpreadPatches; i++)
+                    {
+                        float angle = i * Mathf.PI * 2 / SpreadPatches;
+                        Vector2 point = run.Expedition.Map.StartPosition + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (16 + i % 3 * 9);
+                        if (run.Expedition.Map.IsReachable(point) && corruption.Seed(point) > 0) patches++;
+                    }
+                    Need(patches >= SpreadPatches / 2, $"Seed patches to spread from ({patches}).");
+                    spreadPatches = patches;
+                    spreadStart = corruption.CorruptedCellCount;
+                    Time.timeScale = 5f;
+                    next = EditorApplication.timeSinceStartup + 4;
+                    return;
+                }
+                Debug.Log($"[CorruptionExpeditionChecks] spread: {spreadPatches} patches, {spreadStart} -> {corruption.CorruptedCellCount} cells after {run.Elapsed:0}s.");
+                Need(corruption.CorruptedCellCount >= spreadStart + spreadPatches * 3, $"Every corruption patch spreads by itself in play ({spreadStart} -> {corruption.CorruptedCellCount}).");
+                Need(!errors, "No Unity runtime errors: " + firstError);
+                Finish(0);
+                return;
+            }
             if (SessionState.GetString(Key + ".Mode", "rules") == "soak")
             {
                 if (phase == 2)

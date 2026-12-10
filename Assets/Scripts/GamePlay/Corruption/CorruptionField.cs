@@ -16,6 +16,9 @@ public sealed partial class CorruptionField : MonoBehaviour
     [SerializeField] private bool spreadEnabled = true;
     [SerializeField, Min(0.05f)] private float spreadInterval = 1f;
     [SerializeField, Min(1)] private int spreadPerTick = 2;
+    [Tooltip("Expedition only. Each spread also takes this share of all cells next to corruption, so many patches keep growing " +
+        "instead of sharing the fixed amount above. 0 = fixed amount only.")]
+    [SerializeField, Range(0, 1)] private float spreadFrontierShare;
     [SerializeField, Min(0.05f)] private float spreadGrowthSeconds = 1.5f;
     [SerializeField, Min(1)] private int maxCorruptedCells = 1000;
     [Header("Purification")]
@@ -177,7 +180,7 @@ public sealed partial class CorruptionField : MonoBehaviour
         }
         foreach (var list in spreadDestinations)
         {
-            int count = Mathf.Min(spreadPerTick * Unit * Unit, list.Count);
+            int count = Mathf.Min(Mathf.Max(spreadPerTick * Unit * Unit, Mathf.CeilToInt(list.Count * spreadFrontierShare)), list.Count);
             for (int i = 0; i < count && infectedSet.Count < Limit; i++)
             {
                 int chosen = UnityEngine.Random.Range(i, list.Count);
