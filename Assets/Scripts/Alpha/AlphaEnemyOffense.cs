@@ -9,7 +9,7 @@ public sealed class AlphaEnemyOffense : MonoBehaviour
     [SerializeField, Min(0)] private float warningRadius = 2.5f;
     // Attack telegraphs: an aimed shot can freeze its direction this long before it fires, so a shown aim line is true.
     // Zero (every spawn starts there) aims at the moment of the shot as before.
-    internal float AimLockSeconds;
+    public float AimLockSeconds { get; set; }
     private bool aimLocked;
     private Vector2 lockedAim;
     private bool AimsShots => actor != null && actor.Definition != null && !actor.IsDead && target != null && actor.Definition.rangedStyle == 1;

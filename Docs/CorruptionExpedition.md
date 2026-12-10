@@ -25,6 +25,7 @@
 | `Player` / `PlayerCorruptionStatus` | 오염도 증가·감소, 둔화, 과오염 페널티, 정화지 강화 |
 | `Player` / `PlayerPurificationController` | 정화 조작 변형(`Variant`), 걸으면 정화 반경, 광선 피해 |
 | `Game System` / `CorruptionField` | 정화지 수명·예고·색, 칸당 저항(새 씬 0.5), 정화력 나눠 쓰기(새 씬 끔) |
+| `Enemy Attack Telegraphs` / `EnemyAttackTelegraphs` | 근접 준비 시간·쉬는 시간, 조준선 예고·고정 시간, 길이·굵기 (7.2) |
 | `ExpeditionRunSettings` 에셋 | 마지막 페이즈 뒤의 상승폭(체력 25%, 피해 15%, 스폰 15%) |
 | `Run HUD` 아래 `Corruption HUD`, `Corruption Shop` / `Corruption Display` | HUD 배치, 상점 패널, 오염핵 화살표 |
 
@@ -264,6 +265,18 @@
 - 피해 숫자: 머리 위로 떠올랐다 사라진다. 치명타는 크고 `!`가 붙는다. `showNumbers`로 끈다.
 
 불꽃과 숫자는 씬에 꺼진 채 저장된 견본(`Hit Spark`, `Damage Number`)을 복사해 풀로 쓴다. 그림은 임시(흰 사각형, 기본 글꼴)다.
+
+### 7.2 적 공격 예고 (2026-12-10 추가)
+
+적이 때리기 직전에 어디를 때릴지 보여 주고, 피할 시간을 준다. 씬의 `Enemy Attack Telegraphs`(`EnemyAttackTelegraphs`)가 스폰되는 적마다 규칙을 걸고 표시를 그린다. 이 오브젝트가 없는 씬(생존, 기존 원정)은 예전처럼 닿는 즉시 맞는다.
+
+- 근접(추적자, 닿아서 때리는 적): 사거리 안에 들어오면 적이 멈춰 서서 준비한다(`meleeWindUpSeconds`, 기본 0.45초). 그동안 맞을 범위가 붉은 원으로 보이고 안쪽이 차오른다. 다 찼을 때 원 안에 있으면 맞고, 나가 있으면 피한다. 친 뒤에는 `meleeRestSeconds`(기본 0.6초) 동안 다시 준비하지 않는다.
+  - 원의 크기는 적의 `meleeAttackRange`다. 사거리 없이 몸으로 때리는 적(뜀뛰기)은 몸 크기에 `touchPadding`(기본 0.2)을 더한 범위다.
+  - 준비 중에도 넉백은 먹는다. 원은 적을 따라간다.
+- 조준 사격(사수): 쏘기 `aimWarnSeconds`(기본 0.7초) 전부터 조준선이 플레이어를 따라온다. 쏘기 `aimLockSeconds`(기본 0.25초) 전에 방향이 굳으며 선이 밝고 굵어진다. 탄은 굳은 방향으로 나가므로 밝아진 뒤에 옆으로 비키면 피한다.
+- 방사 탄막(보스)은 기존의 원형 경고(0.8초)를 그대로 쓴다.
+- 표시는 씬에 꺼진 채 저장된 견본(`Melee Area`와 그 자식 `Fill`, `Strike Flash`, `Aim Line`)을 복사해 풀로 쓴다. 색은 견본의 색, 시간과 길이·굵기는 컴포넌트 인스펙터에서 고친다. 그림은 임시다(`Assets/Expedition/Visual/Telegraph/`의 흰 원과 고리. 같은 이름으로 바꾸면 적용된다).
+- 검사: `EnemyAttackTelegraphChecks.RunBatch`. 그림은 `Logs/enemy-attack-telegraphs.png`.
 
 ## 8. 완료 기준
 
