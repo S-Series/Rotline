@@ -31,6 +31,8 @@ public static class CorruptionExpeditionChecks
     public static void RunSoak() => Begin("soak");
     // Batch entry: -executeMethod CorruptionExpeditionChecks.RunSpread (real frames: corruption must spread by itself)
     public static void RunSpread() => Begin("spread");
+    // Batch entry: -executeMethod CorruptionExpeditionChecks.RunPerf (cost of spreading and drawing when nearly all land is corrupted)
+    public static void RunPerf() => Begin("perf");
     private static int spreadStart;
     private const int SpreadPatches = 20;
     private static int spreadPatches;
@@ -58,6 +60,50 @@ public static class CorruptionExpeditionChecks
             var run = Object.FindFirstObjectByType<SurvivalRunController>();
             Need(run != null && run.Expedition != null && run.Expedition.OpenField && (run.IsRunning || phase > 2), "The saved corruption scene starts an open-field run.");
             var expedition = run.GetComponent<CorruptionExpedition>();
+            if (SessionState.GetString(Key + ".Mode", "rules") == "perf")
+            {
+                var rot = run.GetComponent<ExpeditionScene>().Corruption;
+                var ground = run.Expedition.Map;
+                Vector2 hub = ground.StartPosition;
+                if (phase == 2)
+                {
+                    run.Health.GrantInvulnerability(100000f);
+                    var spawning = Object.FindFirstObjectByType<SpawnDirector>();
+                    spawning.ClearEnemies();
+                    spawning.enabled = false;
+                    float reach = ground.GetComponent<ExpeditionRandomTerrain>().LandWidth;
+                    for (float x = -reach; x <= reach; x += 1f)
+                        for (float y = -reach * .7f; y <= reach * .7f; y += 1f)
+                            if (ground.IsReachable(hub + new Vector2(x, y))) rot.Seed(hub + new Vector2(x, y));
+                    next = EditorApplication.timeSinceStartup + 6;
+                    return;
+                }
+                int landCells = ground.GetComponent<ExpeditionRandomTerrain>().LandCellCount / 4;
+                var pulse = typeof(CorruptionField).GetMethod("SpreadExpedition", BindingFlags.Instance | BindingFlags.NonPublic);
+                var view = Object.FindFirstObjectByType<CorruptionMaskView>();
+                var draw = typeof(CorruptionMaskView).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic);
+                var watch = new System.Diagnostics.Stopwatch();
+                const int rounds = 20;
+                double spreadMs = 0, drawMs = 0;
+                for (int i = 0; i < rounds; i++)
+                {
+                    // A small cleansed hole: a short edge to spread from and a few changed cells to draw.
+                    float angle = i * Mathf.PI * 2 / rounds;
+                    rot.Purify(Clear(run, rot, hub + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 20), 1);
+                    watch.Restart();
+                    pulse.Invoke(rot, new object[] { false });
+                    spreadMs += watch.Elapsed.TotalMilliseconds;
+                    watch.Restart();
+                    draw.Invoke(view, null);
+                    drawMs += watch.Elapsed.TotalMilliseconds;
+                }
+                Debug.Log($"[CorruptionExpeditionChecks] perf: {rot.CorruptedCellCount} of {landCells} land cells corrupted, " +
+                    $"spread {spreadMs / rounds:0.00} ms per pulse, mask {drawMs / rounds:0.00} ms per changed frame.");
+                Need(rot.CorruptedCellCount > landCells * .8f, "Nearly all landCells is corrupted for the measurement.");
+                Need(!errors, "No Unity runtime errors: " + firstError);
+                Finish(0);
+                return;
+            }
             if (SessionState.GetString(Key + ".Mode", "rules") == "spread")
             {
                 var corruption = run.GetComponent<ExpeditionScene>().Corruption;

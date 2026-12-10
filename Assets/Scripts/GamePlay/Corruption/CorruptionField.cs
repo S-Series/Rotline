@@ -48,8 +48,43 @@ public sealed partial class CorruptionField : MonoBehaviour
     private static readonly Vector3Int[] Directions = { Vector3Int.up, Vector3Int.down, Vector3Int.left, Vector3Int.right };
     private readonly HashSet<Vector3Int> infectedSet = new();
     // Only untouched corruption can be selected as a spreading source.
-    private readonly List<Vector3Int> spreadingCells = new();
-    private readonly List<Vector3Int> growingCells = new();
+    private readonly CellList spreadingCells = new();
+    private readonly CellList growingCells = new();
+    // The edge: spreading cells with a clean, walkable neighbour. The expedition spread looks only at these,
+    // so its cost follows the length of the corruption edge, not the corrupted area.
+    private readonly CellList frontier = new();
+
+    // A list with O(1) add, remove and lookup; removal moves the last cell into the gap.
+    private sealed class CellList
+    {
+        private readonly List<Vector3Int> cells = new();
+        private readonly Dictionary<Vector3Int, int> indices = new();
+        public int Count => cells.Count;
+        public Vector3Int this[int index] => cells[index];
+        public bool Contains(Vector3Int cell) => indices.ContainsKey(cell);
+        public void Add(Vector3Int cell) { if (indices.TryAdd(cell, cells.Count)) cells.Add(cell); }
+        public void Remove(Vector3Int cell)
+        {
+            if (!indices.Remove(cell, out int index)) return;
+            int last = cells.Count - 1;
+            if (index != last) { cells[index] = cells[last]; indices[cells[index]] = index; }
+            cells.RemoveAt(last);
+        }
+    }
+
+    // Puts a cell on the edge or takes it off, after it or one of its neighbours changed.
+    private void UpdateFrontier(Vector3Int cell)
+    {
+        if (spreadingCells.Contains(cell))
+            foreach (var step in Directions)
+                if (!infectedSet.Contains(cell + step) && Walkable(cell + step)) { frontier.Add(cell); return; }
+        frontier.Remove(cell);
+    }
+    private void UpdateFrontierAround(Vector3Int cell)
+    {
+        UpdateFrontier(cell);
+        foreach (var step in Directions) UpdateFrontier(cell + step);
+    }
     private readonly Dictionary<Vector3Int, float> remaining = new();
     private readonly Dictionary<Vector3Int, float> protectedUntil = new();
     private readonly List<Vector3Int> scratch = new();
@@ -123,6 +158,7 @@ public sealed partial class CorruptionField : MonoBehaviour
             if (!Walkable(cell) || infectedSet.Count >= Limit) { corruptionTilemap.SetTile(cell, null); continue; }
             infectedSet.Add(cell); spreadingCells.Add(cell); remaining[cell] = Mathf.Max(0.01f, resistancePerCell);
         }
+        for (int i = 0; i < spreadingCells.Count; i++) UpdateFrontier(spreadingCells[i]);
         spreadTimer = Mathf.Max(0.05f, spreadInterval);
     }
     private void Update()
@@ -170,10 +206,10 @@ public sealed partial class CorruptionField : MonoBehaviour
         foreach (var cell in scratch) protectedUntil.Remove(cell);
         foreach (var list in spreadDestinations) list.Clear();
         queuedDestinations.Clear();
-        foreach (var source in spreadingCells)
+        for (int i = 0; i < frontier.Count; i++)
         foreach (var step in Directions)
         {
-            var target = source + step;
+            var target = frontier[i] + step;
             if (infectedSet.Contains(target) || Protected(target) || !Walkable(target) || !queuedDestinations.Add(target)) continue;
             bool inside = expeditionMap.TryLocateNest(groundTilemap.GetCellCenterWorld(target), out var nest);
             if (extra && (!inside || pressure.CorruptionSpreadMultiplier(nest) < 2)) continue;
@@ -229,6 +265,7 @@ public sealed partial class CorruptionField : MonoBehaviour
             {
                 remaining[cell] = value;
                 spreadingCells.Remove(cell);
+                frontier.Remove(cell);
                 growingCells.Remove(cell);
                 RefreshTile(cell, value);
             }
@@ -248,6 +285,7 @@ public sealed partial class CorruptionField : MonoBehaviour
     private void Remove(Vector3Int cell)
     {
         infectedSet.Remove(cell); spreadingCells.Remove(cell); growingCells.Remove(cell); remaining.Remove(cell);
+        UpdateFrontierAround(cell);
         corruptionTilemap.SetTile(cell,null);
         if(protectionSeconds > 0) protectedUntil[cell] = Time.time + protectionSeconds;
         if (purifiedTilemap != null && purifiedTile != null)
@@ -304,6 +342,7 @@ public sealed partial class CorruptionField : MonoBehaviour
         float strength = Mathf.Max(0.01f,resistancePerCell);
         remaining[cell] = grow ? strength * 0.01f : strength;
         if (grow) growingCells.Add(cell); else spreadingCells.Add(cell);
+        UpdateFrontierAround(cell);
         corruptionTilemap.SetTile(cell,corruptionTile);
         corruptionTilemap.SetTileFlags(cell,TileFlags.None);
         RefreshTile(cell, remaining[cell]);
@@ -320,8 +359,9 @@ public sealed partial class CorruptionField : MonoBehaviour
             remaining[cell] = strength;
             RefreshTile(cell, strength);
             if (strength < maximum) continue;
-            growingCells.RemoveAt(i);
+            growingCells.Remove(cell);
             spreadingCells.Add(cell);
+            UpdateFrontier(cell);
         }
     }
     private void RefreshTile(Vector3Int cell, float strength)
