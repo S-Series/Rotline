@@ -2764,7 +2764,7 @@ MonoBehaviour:
   spreadPerTick: 2
   spreadChance: 0.15
   spreadGrowthSeconds: 1.5
-  maxCorruptedCells: 1000
+  maxCorruptedCells: 0
   resistancePerCell: 0.5
   protectionSeconds: 5
   sharePowerAcrossCells: 0

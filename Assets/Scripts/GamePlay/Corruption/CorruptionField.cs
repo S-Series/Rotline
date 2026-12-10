@@ -20,7 +20,8 @@ public sealed partial class CorruptionField : MonoBehaviour
         "taken with this chance, so every patch grows at its own pace with no map-wide amount. 0 = the fixed amount per tick.")]
     [SerializeField, Range(0, 1), UnityEngine.Serialization.FormerlySerializedAs("spreadFrontierShare")] private float spreadChance;
     [SerializeField, Min(0.05f)] private float spreadGrowthSeconds = 1.5f;
-    [SerializeField, Min(1)] private int maxCorruptedCells = 1000;
+    [Tooltip("0 = no limit.")]
+    [SerializeField, Min(0)] private int maxCorruptedCells = 1000;
     [Header("Purification")]
     [SerializeField, Min(0.01f)] private float resistancePerCell = 0.2f;
     [SerializeField, Min(0)] private float protectionSeconds = 5f;
@@ -39,7 +40,7 @@ public sealed partial class CorruptionField : MonoBehaviour
     private int unit, purifiedRemainder;
     private int Unit => unit > 0 ? unit : unit = Mathf.Max(1, Mathf.RoundToInt(1f / Mathf.Max(.01f,
         (groundTilemap.GetCellCenterWorld(Vector3Int.right) - groundTilemap.GetCellCenterWorld(Vector3Int.zero)).x)));
-    private int Limit => Mathf.Max(1, maxCorruptedCells) * Unit * Unit;
+    private int Limit => maxCorruptedCells > 0 ? maxCorruptedCells * Unit * Unit : int.MaxValue;
     internal int CellsPerUnit => Unit;
     public int PurifiedCellCount => Mathf.CeilToInt(purifiedUntil.Count / (float)(Unit * Unit));
     public float PurifiedSeconds => purifiedSeconds;
