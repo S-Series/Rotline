@@ -7,7 +7,7 @@ updated: 2026-12-10
 
 # 플레이어 공격 범위 표시
 
-플레이어가 공격할 때마다 실제 판정 범위(근접은 휘두른 부채꼴, 투사체는 지나온 자취)를 그린다. 대상 씬은 `Assets/Scenes/CorruptionExpedition.unity`. 설계는 `Docs/CorruptionExpedition.md` 7.2.
+플레이어가 공격할 때마다 실제 판정 범위(근접은 휘두른 부채꼴, 투사체는 지나온 자취)를 그린다. 대상 씬은 `Assets/Scenes/CorruptionExpedition.unity`. 설계는 `Docs/CorruptionExpedition.md` 7.3.
 
 ## Done
 
@@ -21,7 +21,7 @@ updated: 2026-12-10
   - `AttackBodyRuntime.Scan` / `Dispose`: 모듈 공격 몸체(투사체, 빔, 고리).
   - `AttackBranchRunner`: 아이작 계열 몸체의 이동 표본, 빔, 종료.
 - 씬: 루트에 `Attack Area`(MeshFilter, MeshRenderer, AttackAreaView) 추가. 재질 `Assets/Resources/PurificationLine.mat`, 정렬 Play Field 0. 다른 오브젝트는 그대로다.
-- 문서: `Docs/CorruptionExpedition.md` 7.2.
+- 문서: `Docs/CorruptionExpedition.md` 7.3.
 
 ## 돌린 검사 (2026-12-10, worktree `.worktrees/attack-area`의 batch-mode Editor)
 
@@ -32,6 +32,8 @@ updated: 2026-12-10
 | `CombatPlayModeChecks.RunBatch` | 통과 |
 | `CombatRegressionChecks.RunBatch` | 로그상 전부 통과(Combat 34, CombatModules 38, PlayerStats, ModifierScope, ModifierCollection). 이 진입점은 Editor를 스스로 끝내지 않아 프로세스를 직접 멈췄다 |
 | `IsaacAdvancedChecks.RunBatch` | 실패(종료 코드 1). 548개 통과 뒤 `Acquire advanced-passive-Pyromaniac: Needs authored IsaacPassiveRuntime.` Gameplay 씬에 컴포넌트가 없다는 내용이고 이 작업은 그 씬을 건드리지 않았다. main에서 같은 결과인지는 확인하지 못했다 |
+
+main(f083cf4, 적 공격 예고와 잠긴 상자 포함)을 병합한 뒤 다시 돌린 것: `AttackAreaChecks`, `CorruptionExpeditionChecks.RunBatch`, `EnemyAttackTelegraphChecks`, `PocketChestChecks` 모두 통과. 씬 충돌은 main의 씬을 받고 `AddBatch`를 다시 돌려 풀었다.
 
 ## Next
 

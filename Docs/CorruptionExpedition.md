@@ -25,6 +25,8 @@
 | `Player` / `PlayerCorruptionStatus` | 오염도 증가·감소, 둔화, 과오염 페널티, 정화지 강화 |
 | `Player` / `PlayerPurificationController` | 정화 조작 변형(`Variant`), 걸으면 정화 반경, 광선 피해 |
 | `Game System` / `CorruptionField` | 정화지 수명·예고·색, 칸당 저항(새 씬 0.5), 정화력 나눠 쓰기(새 씬 끔) |
+| `Enemy Attack Telegraphs` / `EnemyAttackTelegraphs` | 근접 준비 시간·쉬는 시간, 조준선 예고·고정 시간, 길이·굵기 (7.2) |
+| `Map/Pocket Chests` / `PocketChestRewards` | 막힌 구석 상자 수·간격, 수호 적, 깨우는 거리, 보상 (4.5) |
 | `ExpeditionRunSettings` 에셋 | 마지막 페이즈 뒤의 상승폭(체력 25%, 피해 15%, 스폰 15%) |
 | `Run HUD` 아래 `Corruption HUD`, `Corruption Shop` / `Corruption Display` | HUD 배치, 상점 패널, 오염핵 화살표 |
 
@@ -157,6 +159,18 @@
 - 가까울수록 진하게. 가장 오래된 오염핵은 색을 달리한다.
 - 화살표는 씬에 저장된 원본(`Corruption Display/Core Arrow`) 하나를 오염핵 수만큼 복제해 쓴다. 모양과 색은 원본에서 고친다. "가장 오래된 오염핵은 색을 달리한다"는 아직 없다.
 
+### 4.5 막힌 구석의 잠긴 상자 **[확정: 방향, 2026-12-10 / 임시: 수치와 보상]**
+
+좁은 목 뒤에 숨은 방(막힌 구석)에 잠긴 상자를 두고 중견급 적이 지킨다.
+
+- 위치는 지형이 알려 준다. `ExpeditionRandomTerrain.Pockets`(땅을 목 너비의 절반만큼 깎았을 때 본토에서 떨어져 나오는 방)를 넓은 순서로 받아, 출발·귀환·상점에서 20 이상, 상자끼리 25 이상 떨어진 곳에 최대 6개를 둔다. 좌표를 따로 저장하지 않으므로 지형 생성이 바뀌어도 따라간다. 방이 너무 적으면 `Map`의 `pocketNeckWidth`를 키운다.
+- 플레이어가 28 안으로 오면(화면 밖) 상자 옆에 수호 적 하나가 나타난다. 수호 적은 `Assets/Data/Alpha/PocketGuardian.asset`(체력 150, 피해 8, 크기 1.7, 임시값)이고 현재 페이즈의 체력·피해 배율을 받는다. 디스폰되지 않는다.
+- 수호 적을 죽이면 상자의 자물쇠가 풀리고, 가까이(1.5) 가면 저절로 열린다. 수호 적이 죽지 않고 사라지면(적 전체 정리) 잠긴 채로 남고 다음에 다가갈 때 새 수호 적이 나온다.
+- 보상(임시): 동전 20과 보물 선택 한 번(보물 드롭과 같은 3택).
+- 값은 씬의 `Map/Pocket Chests`(`PocketChestRewards`)에서, 상자 모양과 색은 그 아래 꺼진 원본 `Pocket Chest`에서 고친다. 그림은 임시(갈색 상자, 회색 자물쇠)다.
+- 아직 없는 것: 상자 방향 표시, 열릴 때 효과, 수호 적이 방을 지키며 기다리는 행동(지금은 나타나자마자 쫓아온다).
+- 검사: `PocketChestChecks.RunBatch`. 씬에는 `PocketChestSceneAuthoring.AddBatch`가 한 번 추가했고, 이미 있으면 건드리지 않는다.
+
 ## 5. 상점과 투자
 
 명일방주 통합전략의 상점을 본뜬다.
@@ -265,7 +279,18 @@
 
 불꽃과 숫자는 씬에 꺼진 채 저장된 견본(`Hit Spark`, `Damage Number`)을 복사해 풀로 쓴다. 그림은 임시(흰 사각형, 기본 글꼴)다.
 
-### 7.2 공격 범위 표시 (2026-12-10 추가)
+### 7.2 적 공격 예고 (2026-12-10 추가)
+
+적이 때리기 직전에 어디를 때릴지 보여 주고, 피할 시간을 준다. 씬의 `Enemy Attack Telegraphs`(`EnemyAttackTelegraphs`)가 스폰되는 적마다 규칙을 걸고 표시를 그린다. 이 오브젝트가 없는 씬(생존, 기존 원정)은 예전처럼 닿는 즉시 맞는다.
+
+- 근접(추적자, 닿아서 때리는 적): 사거리 안에 들어오면 적이 멈춰 서서 준비한다(`meleeWindUpSeconds`, 기본 0.45초). 그동안 맞을 범위가 붉은 원으로 보이고 안쪽이 차오른다. 다 찼을 때 원 안에 있으면 맞고, 나가 있으면 피한다. 친 뒤에는 `meleeRestSeconds`(기본 0.6초) 동안 다시 준비하지 않는다.
+  - 원의 크기는 적의 `meleeAttackRange`다. 사거리 없이 몸으로 때리는 적(뜀뛰기)은 몸 크기에 `touchPadding`(기본 0.2)을 더한 범위다.
+  - 준비 중에도 넉백은 먹는다. 원은 적을 따라간다.
+- 조준 사격(사수): 쏘기 `aimWarnSeconds`(기본 0.7초) 전부터 조준선이 플레이어를 따라온다. 쏘기 `aimLockSeconds`(기본 0.25초) 전에 방향이 굳으며 선이 밝고 굵어진다. 탄은 굳은 방향으로 나가므로 밝아진 뒤에 옆으로 비키면 피한다.
+- 방사 탄막(보스)은 기존의 원형 경고(0.8초)를 그대로 쓴다.
+- 표시는 씬에 꺼진 채 저장된 견본(`Melee Area`와 그 자식 `Fill`, `Strike Flash`, `Aim Line`)을 복사해 풀로 쓴다. 색은 견본의 색, 시간과 길이·굵기는 컴포넌트 인스펙터에서 고친다. 그림은 임시다(`Assets/Expedition/Visual/Telegraph/`의 흰 원과 고리. 같은 이름으로 바꾸면 적용된다).
+- 검사: `EnemyAttackTelegraphChecks.RunBatch`. 그림은 `Logs/enemy-attack-telegraphs.png`.
+### 7.3 공격 범위 표시 (2026-12-10 추가)
 
 플레이어 공격이 실제로 어디를 때리는지 공격할 때마다 그린다. 씬의 `Attack Area`(`AttackAreaView`)가 메시 하나에 채워 넣는다.
 

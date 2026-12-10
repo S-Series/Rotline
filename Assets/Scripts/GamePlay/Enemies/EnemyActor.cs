@@ -35,6 +35,26 @@ public sealed class EnemyActor : MonoBehaviour
         groundMovement = Mathf.Max(1f, movement);
         groundDamage = Mathf.Max(1f, damage);
     }
+    // Opt-in wind-up before a melee hit (attack telegraphs). Cleared on every spawn; without it contact hurts at once.
+    // The enemy stops, winds up, then hits whoever is still inside StrikeRadius, and rests before the next wind-up.
+    private float windUpSeconds, strikeRestSeconds, strikePadding, windUpElapsed = -1f, strikeRest;
+    public bool WindingUp => windUpElapsed >= 0f && !isDead;
+    public float WindUpProgress => WindingUp ? Mathf.Clamp01(windUpElapsed / windUpSeconds) : 0f;
+    public float StrikeRadius { get; private set; }
+    public float LastStrikeTime { get; private set; } = float.NegativeInfinity;
+    public Vector2 LastStrikePosition { get; private set; }
+    internal void SetMeleeWindUp(float windUp, float rest, float padding)
+    {
+        windUpSeconds = Mathf.Max(0f, windUp);
+        strikeRestSeconds = Mathf.Max(0f, rest);
+        strikePadding = Mathf.Max(0f, padding);
+    }
+    private void ClearWindUp()
+    {
+        windUpSeconds = strikeRest = 0f;
+        windUpElapsed = -1f;
+        LastStrikeTime = float.NegativeInfinity;
+    }
     public float SpawnMovementMultiplier { get; private set; } = 1f;
     public int ExpeditionSpawnPhase { get; private set; }
     private ExpeditionMovementLease expeditionMovement;
@@ -94,6 +114,7 @@ public sealed class EnemyActor : MonoBehaviour
         this.definition = definition;
         expeditionMovement = null;
         buffGround = null;
+        ClearWindUp();
         targetHealth = target != null ? target.GetComponent<PlayerHealth>() : null;
         bodyCollider = GetComponent<Collider2D>();
         targetCollider = target != null ? target.GetComponent<Collider2D>() : null;
@@ -187,10 +208,35 @@ public sealed class EnemyActor : MonoBehaviour
                 (Vector2)transform.position).sqrMagnitude;
             bool inMeleeRange = definition.rangedStyle == 0 && definition.MeleeAttackRange > 0f &&
                 distanceSquared <= definition.MeleeAttackRange * definition.MeleeAttackRange;
-            if (inMeleeRange || (distanceSquared < 9f &&
-                bodyCollider.Distance(targetCollider).distance <= 0.04f))
+            bool touching = inMeleeRange || (distanceSquared < 9f &&
+                bodyCollider.Distance(targetCollider).distance <= 0.04f);
+            if (windUpSeconds > 0f) TickWindUp(touching, distanceSquared, Time.fixedDeltaTime);
+            else if (touching)
                 targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * SpawnDamageMultiplier, PlayerDamageKind.EnemyContact, this));
         }
+    }
+
+    private void TickWindUp(bool touching, float distanceSquared, float delta)
+    {
+        if (windUpElapsed < 0f)
+        {
+            strikeRest -= delta;
+            if (!touching || strikeRest > 0f) return;
+            windUpElapsed = 0f;
+            // The melee reach, or just past the body for enemies that hurt by touch.
+            StrikeRadius = Mathf.Max(definition.rangedStyle == 0 ? definition.MeleeAttackRange : 0f,
+                bodyCollider.bounds.extents.x + targetCollider.bounds.extents.x + strikePadding);
+        }
+        // Stand still so the shown area is the one that gets hit; knockback still pushes.
+        if (Time.time >= knockbackUntil) movementMotor.Stop();
+        windUpElapsed += delta;
+        if (windUpElapsed < windUpSeconds) return;
+        windUpElapsed = -1f;
+        strikeRest = strikeRestSeconds;
+        LastStrikeTime = Time.time;
+        LastStrikePosition = transform.position;
+        if (distanceSquared <= StrikeRadius * StrikeRadius)
+            targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * SpawnDamageMultiplier, PlayerDamageKind.EnemyContact, this));
     }
 
     public void ScaleDifficulty(float healthMultiplier, float damageMultiplier)
@@ -205,7 +251,7 @@ public sealed class EnemyActor : MonoBehaviour
     private void OnTriggerStay2D(Collider2D collider) => TryContact(collider);
     private void TryContact(Collider2D collider)
     {
-        if (isDead || definition == null || targetHealth == null) return;
+        if (isDead || definition == null || targetHealth == null || windUpSeconds > 0f) return;
         if (collider.GetComponentInParent<PlayerHealth>() == targetHealth)
             targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * SpawnDamageMultiplier, PlayerDamageKind.EnemyContact, this));
     }
@@ -282,6 +328,7 @@ public sealed class EnemyActor : MonoBehaviour
     {
         expeditionMovement = null;
         buffGround = null;
+        ClearWindUp();
         movementRuntime = null;
         definition = null;
         targetHealth = null;
