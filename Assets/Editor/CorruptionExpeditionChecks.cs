@@ -1,0 +1,322 @@
+using System;
+using System.IO;
+using System.Reflection;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+// Play Mode checks for the corruption expedition loop in the saved CorruptionExpedition scene.
+// Unity.exe -batchmode -projectPath <path> -executeMethod CorruptionExpeditionChecks.RunBatch -logFile <log>
+[InitializeOnLoad]
+public static class CorruptionExpeditionChecks
+{
+    private const string Key = "Rotline.CorruptionExpeditionChecks";
+    private static int phase, checks;
+    private static double next;
+    private static bool errors;
+    private static string firstError;
+
+    static CorruptionExpeditionChecks()
+    {
+        if (!SessionState.GetBool(Key, false)) return;
+        BatchCheckGuard.RestoreProfile();
+        Application.logMessageReceived += OnLog;
+        EditorApplication.update += Update;
+        next = EditorApplication.timeSinceStartup + 1;
+    }
+
+    public static void RunBatch() => Begin("rules");
+    // Lets the real scene play itself at 5x for about 100 game seconds and fails on any runtime error.
+    public static void RunSoak() => Begin("soak");
+
+    private static void Begin(string mode) => BatchCheckGuard.Run(Key, 150, () =>
+    {
+        SessionState.SetString(Key + ".Mode", mode);
+        BatchCheckGuard.Menu();
+        EditorApplication.isPlaying = true;
+    });
+
+    private static void Update()
+    {
+        if (!EditorApplication.isPlaying || EditorApplication.timeSinceStartup < next) return;
+        try
+        {
+            if (phase++ == 0)
+            {
+                AlphaSession.Begin(0, false, 42);
+                SceneManager.LoadScene(ExpeditionScene.CorruptionSceneName);
+                next = EditorApplication.timeSinceStartup + 1.25;
+                return;
+            }
+
+            var run = Object.FindFirstObjectByType<SurvivalRunController>();
+            Need(run != null && run.Expedition != null && run.Expedition.OpenField && (run.IsRunning || phase > 2), "The saved corruption scene starts an open-field run.");
+            var expedition = run.GetComponent<CorruptionExpedition>();
+            if (SessionState.GetString(Key + ".Mode", "rules") == "soak")
+            {
+                if (phase == 2)
+                {
+                    run.Health.GrantInvulnerability(100000f); // nobody steers the player
+                    Time.timeScale = 5f;
+                    next = EditorApplication.timeSinceStartup + 20;
+                    return;
+                }
+                var director = Object.FindFirstObjectByType<SpawnDirector>();
+                Debug.Log($"[CorruptionExpeditionChecks] soak: elapsed {run.Elapsed:0}s, state {run.State}, enemies {director.ActiveCount}, kills {run.Kills}, cores {expedition.LiveCores}, corrupted {run.GetComponent<ExpeditionScene>().Corruption.CorruptedCellCount}.");
+                Need(run.Elapsed > 60 || run.State == SurvivalRunState.Lost, "The run played by itself.");
+                Need(director.ActiveCount > 0 || run.Kills > 0, "Field enemies spawned on the open field.");
+                Need(run.State == SurvivalRunState.Lost || run.Elapsed < 90 || expedition.LiveCores > 0, "A core appeared after 90 seconds.");
+                Need(!errors, "No Unity runtime errors: " + firstError);
+                Finish(0);
+                return;
+            }
+            var shop = run.GetComponent<CorruptionShop>();
+            var alpha = run.GetComponent<AlphaRunController>();
+            var status = run.Player.GetComponent<PlayerCorruptionStatus>();
+            var field = run.GetComponent<ExpeditionScene>().Corruption;
+            var spawner = Object.FindFirstObjectByType<SpawnDirector>();
+            Need(expedition != null && shop != null && status != null && run.Player.GetComponent<AlphaCorruptionHazard>() == null,
+                "Corruption expedition components are saved; the legacy hazard is gone.");
+            Need(Object.FindFirstObjectByType<ExpeditionCore>(FindObjectsInactive.Include) == null &&
+                !run.Expedition.Map.TryGetNest(ExpeditionNestId.Volcano, out _), "The open field has no nests.");
+            spawner.SuspendSpawning = true;
+            spawner.ClearEnemies();
+            run.Player.GetComponent<PlayerMovement>().enabled = false;
+            run.Player.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
+            status.enabled = false; // stepped by hand below
+
+            Vector2 home = run.Expedition.Map.StartPosition;
+            Gauge(run, status, field, home + new Vector2(12, 0));
+            Purified(run, status, field, home + new Vector2(-12, 0));
+            EnemyBuff(run, spawner, field, home + new Vector2(0, 12));
+            Cores(run, expedition, alpha, field);
+            Return(run, expedition, home);
+            Shop(run, shop, alpha);
+            Capture(run, expedition);
+            Death(run, expedition, alpha);
+            Need(!errors, "No Unity runtime errors: " + firstError);
+            Finish(0);
+        }
+        catch (Exception error)
+        {
+            Debug.LogException(error);
+            Finish(1);
+        }
+    }
+
+    private static void Gauge(SurvivalRunController run, PlayerCorruptionStatus status, CorruptionField field, Vector2 point)
+    {
+        Move(run, point);
+        float speed = run.Player.Stats.MoveSpeed;
+        status.Advance(1f);
+        Need(status.Corruption == 0 && !status.OnCorruption, "Clean ground adds no corruption.");
+        Need(field.Seed(point) > 0 && field.IsCorrupted(point), "Seed corruption under the player.");
+        status.Advance(1f);
+        Need(Mathf.Approximately(status.Corruption, 10f), $"Five 0.2s ticks add 2 each (was {status.Corruption}).");
+        Need(Mathf.Approximately(run.Player.Stats.MoveSpeed, speed * .75f), "Corruption slows by 25% while standing on it.");
+        float health = run.Health.Current;
+        status.Advance(4f);
+        Need(Mathf.Approximately(run.Health.Current, health) && !status.Overloaded, "Below the threshold there is no damage.");
+        status.Advance(5f);
+        Need(status.Overloaded && Mathf.Approximately(run.Player.Stats.MoveSpeed, speed * .5f), "At 100 the slow becomes 50%.");
+        Need(Mathf.Approximately(run.Health.HealingMultiplier, .5f) && run.Health.LifeStealBlocked, "Overload halves healing and blocks life steal.");
+        status.Advance(2f);
+        Need(Mathf.Approximately(run.Health.Current, health - run.Health.Maximum * .01f), "Overload drains 1% of maximum health every 2 seconds.");
+        status.Advance(60f);
+        Need(Mathf.Approximately(status.Corruption, 150f) && status.DisplayRatio == 1f, "The gauge caps at 150 and displays 100.");
+        Need(run.Health.Current >= 1f && !run.Health.IsDead, "The drain never takes health below 1.");
+
+        Move(run, point + new Vector2(0, 8));
+        status.Advance(.9f);
+        Need(Mathf.Approximately(status.Corruption, 150f), "Decay waits one clean second.");
+        status.Advance(60f);
+        Need(status.Corruption == 0 && !status.Overloaded && Mathf.Approximately(run.Player.Stats.MoveSpeed, speed) &&
+            run.Health.HealingMultiplier == 1f && !run.Health.LifeStealBlocked, "Off corruption the gauge empties and every penalty lifts.");
+        run.Health.Heal(run.Health.Maximum);
+    }
+
+    private static void Purified(SurvivalRunController run, PlayerCorruptionStatus status, CorruptionField field, Vector2 point)
+    {
+        Move(run, point);
+        float attack = run.Player.Stats.AttackPower, speed = run.Player.Stats.MoveSpeed;
+        Need(field.Seed(point) > 0 && field.Purify(point, 2) > 0, "Cleanse seeded corruption.");
+        Need(field.IsPurified(point) && !field.IsCorrupted(point) && field.PurifiedCellCount > 0, "Cleansed cells become purified land.");
+        status.Advance(.1f);
+        Need(status.PurifiedBuffActive && Mathf.Approximately(run.Player.Stats.AttackPower, attack * 1.15f) &&
+            Mathf.Approximately(run.Player.Stats.MoveSpeed, speed * 1.1f), "Purified land strengthens the player.");
+        Need(field.Seed(point) == 0, "Purified land cannot be corrupted.");
+        Move(run, point + new Vector2(0, 8));
+        status.Advance(.5f);
+        Need(status.PurifiedBuffActive, "The buff lingers for a second after leaving.");
+        status.Advance(1f);
+        Need(!status.PurifiedBuffActive && Mathf.Approximately(run.Player.Stats.AttackPower, attack), "The buff ends off purified land.");
+        var advance = typeof(CorruptionField).GetMethod("AdvancePurified", BindingFlags.Instance | BindingFlags.NonPublic);
+        for (int i = 0; i < 70; i++) advance.Invoke(field, new object[] { .25f });
+        Need(!field.IsPurified(point) && field.PurifiedCellCount == 0, "Purified land returns to neutral after its lifetime.");
+        // The short real-time reinfection guard is a separate rule; no real time passes in this check.
+        ((System.Collections.IDictionary)typeof(CorruptionField).GetField("protectedUntil", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(field)).Clear();
+        Need(field.Seed(point) > 0, "Neutral land can rot again.");
+        field.Purify(point, 2);
+    }
+
+    private static void EnemyBuff(SurvivalRunController run, SpawnDirector spawner, CorruptionField field, Vector2 point)
+    {
+        var enemy = spawner.SpawnSpecific(AlphaSession.Catalog.enemies[0], point);
+        Need(enemy != null && !enemy.GroundBuffActive && enemy.ExpeditionMovementModifier == 1f && enemy.SpawnDamageMultiplier == 1f,
+            "An enemy on clean ground is not strengthened.");
+        Need(field.Seed(enemy.transform.position) > 0, "Corrupt the enemy's ground.");
+        Need(enemy.GroundBuffActive && Mathf.Approximately(enemy.ExpeditionMovementModifier, 1.2f) &&
+            Mathf.Approximately(enemy.SpawnDamageMultiplier, 1.25f), "Corruption gives enemies +20% movement and +25% damage.");
+        field.Purify(enemy.transform.position, 2);
+        Need(!enemy.GroundBuffActive, "The buff ends when the ground is cleansed.");
+        spawner.ClearEnemies();
+    }
+
+    private static void Cores(SurvivalRunController run, CorruptionExpedition expedition, AlphaRunController alpha, CorruptionField field)
+    {
+        Move(run, run.Expedition.Map.StartPosition);
+        Need(expedition.LiveCores == 0, "No core before the first timer.");
+        Tick(run, 89f);
+        Need(expedition.LiveCores == 0, "The first core waits 90 seconds.");
+        Tick(run, 2f);
+        Need(expedition.LiveCores == 1, "The first core appears.");
+        CorruptionCore core = null;
+        foreach (var candidate in expedition.Cores) if (candidate.Alive) core = candidate;
+        float distance = Vector2.Distance(core.transform.position, run.Player.transform.position);
+        Need(distance >= 24f && distance <= 46f && run.Expedition.Map.IsReachable(core.transform.position), $"The core is 25–45 away on reachable ground ({distance:0.0}).");
+        Need(Mathf.Approximately(run.Expedition.FieldSpawnRate, 1f), "Spawn pressure is applied on the next tick.");
+        int corrupted = field.CorruptedCellCount;
+        Tick(run, 8.1f);
+        Need(Mathf.Approximately(run.Expedition.FieldSpawnRate, 1.1f), "Each live core adds 10% field spawn rate.");
+        Need(field.CorruptedCellCount > corrupted && field.IsCorrupted(core.transform.position) || field.CorruptedCellCount > corrupted, "A live core corrupts the ground around it.");
+
+        // No limit on live cores: place more than the old cap of three.
+        Vector2 home = run.Expedition.Map.StartPosition;
+        for (int i = 0; i < 4; i++) expedition.SpawnCoreAt(home + new Vector2(20 + i * 4, -20));
+        Need(expedition.LiveCores == 5, "Live cores have no upper limit.");
+
+        int coins = alpha.Coins, purified = field.PurifiedCellCount;
+        Vector2 position = core.transform.position;
+        core.Actor.TakeDamage(float.MaxValue);
+        Need(!core.Alive && expedition.CoresDestroyed == 1 && expedition.LiveCores == 4, "A destroyed core is counted once.");
+        Need(alpha.Coins == coins + 15, "A destroyed core pays 15 coins.");
+        Need(field.PurifiedCellCount > purified && !field.IsCorrupted(position), "Its corruption turns into purified land.");
+        int pooled = expedition.Cores.Count;
+        var reused = expedition.SpawnCoreAt(home + new Vector2(-24, -20));
+        Need(reused == core && expedition.Cores.Count == pooled && reused.Alive && reused.Actor.CurrentHealth > 0, "A destroyed core object is reused.");
+        foreach (var live in expedition.Cores) if (live.Alive) live.Actor.TakeDamage(float.MaxValue);
+        Need(expedition.LiveCores == 0 && expedition.CoresDestroyed == 6, "Every core can be destroyed.");
+        Object.FindFirstObjectByType<SpawnDirector>().ClearEnemies();
+    }
+
+    private static void Return(SurvivalRunController run, CorruptionExpedition expedition, Vector2 home)
+    {
+        Vector2 away = home + new Vector2(30, 6);
+        Move(run, away);
+        Need(expedition.TryStartReturn() && expedition.Casting, "The return cast starts.");
+        Tick(run, 5f);
+        Need(expedition.Casting && Mathf.Approximately(expedition.CastProgress, .5f), "The cast takes ten seconds.");
+        typeof(PlayerHealth).GetField("immuneUntil", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(run.Health, -1f);
+        Need(run.Health.TakeDamage(1f) && !expedition.Casting && expedition.ReturnCooldownLeft == 0, "Any damage cancels the cast without a cooldown.");
+        Need(expedition.TryStartReturn(), "The cast can be started again.");
+        Tick(run, 10.01f);
+        Need(!expedition.Casting && Vector2.Distance(run.Player.transform.position, home) < .01f, "The cast returns the player to the start.");
+        Need(Mathf.Approximately(expedition.ReturnCooldownLeft, 120f) && !expedition.TryStartReturn(), "A two minute cooldown follows.");
+        Tick(run, 120f);
+        Need(expedition.ReturnCooldownLeft == 0, "The cooldown ends.");
+        run.Health.Heal(run.Health.Maximum);
+    }
+
+    private static void Shop(SurvivalRunController run, CorruptionShop shop, AlphaRunController alpha)
+    {
+        Move(run, run.Expedition.Map.ShopPosition + Vector2.right * 20);
+        shop.Open();
+        Need(!shop.IsOpen, "The shop does not open away from its anchor.");
+        Move(run, run.Expedition.Map.ShopPosition);
+        shop.Open();
+        Need(shop.IsOpen && run.IsRunning && Time.timeScale > 0, "The shop opens without pausing the run.");
+        Need(shop.Slots == 4 && shop.Offers.Count == 4 && shop.Offers[0].Reward == null, $"Four goods are displayed, healing first ({shop.Offers.Count}).");
+        alpha.GrantKillCoins(500);
+        int index = -1;
+        for (int i = 1; i < shop.Offers.Count; i++) if (shop.CanBuy(i)) { index = i; break; }
+        Need(index > 0, "An item is purchasable.");
+        int coins = alpha.Coins, price = shop.Offers[index].Price, owned = run.Acquired.Count;
+        Need(shop.Buy(index) && alpha.Coins == coins - price && shop.Offers[index].Sold && run.Acquired.Count == owned + 1, "Buying takes coins and grants the item.");
+        Need(!shop.Buy(index), "A sold slot stays empty.");
+
+        coins = alpha.Coins;
+        Need(shop.CanRefresh && shop.RefreshPrice == 100 && shop.Refresh() && alpha.Coins == coins - 100, "A paid refresh costs 100 coins.");
+        Need(!shop.Offers[index].Sold && !shop.CanRefresh && !shop.Refresh(), "One refresh per keeper restock.");
+        Tick(run, 361f);
+        Need(shop.CanRefresh, "The keeper restocks within six minutes and allows another refresh.");
+
+        int invested = shop.Invested;
+        coins = alpha.Coins;
+        Need(shop.Invest() && shop.Invested == invested + 10 && alpha.Coins == coins - 10, "An investment moves coins into the profile.");
+        Need(new AlphaProfileStore(BatchCheckGuard.ProfilePath).Data.invested == invested + 10, "The investment is saved to disk.");
+        Move(run, run.Expedition.Map.ShopPosition + Vector2.right * 20);
+        Tick(run, .1f);
+        Need(!shop.IsOpen, "Walking away closes the shop.");
+    }
+
+    private static void Death(SurvivalRunController run, CorruptionExpedition expedition, AlphaRunController alpha)
+    {
+        typeof(PlayerHealth).GetField("immuneUntil", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(run.Health, -1f);
+        run.Health.TakeDamage(new PlayerDamageContext(100000f));
+        Need(run.State == SurvivalRunState.Lost, "The run ends only by death.");
+        int expected = (run.Kills > 0 ? Mathf.Max(1, run.Kills / 5) : 0) + expedition.CoresDestroyed * 5;
+        Need(alpha.EarnedShards == expected && expected == 30, $"Settlement pays 5 essence per destroyed core ({alpha.EarnedShards}).");
+    }
+
+    // A picture of the HUD for review; never fails the check.
+    private static void Capture(SurvivalRunController run, CorruptionExpedition expedition)
+    {
+        try
+        {
+            Vector2 home = run.Expedition.Map.StartPosition;
+            Move(run, run.Expedition.Map.ShopPosition);
+            expedition.SpawnCoreAt(home + new Vector2(30, 10));
+            expedition.SpawnCoreAt(home + new Vector2(4, -3));
+            run.GetComponent<CorruptionShop>().Open();
+            var camera = Camera.main;
+            camera.transform.position = new Vector3(run.Player.transform.position.x, run.Player.transform.position.y, camera.transform.position.z);
+            foreach (var hud in Object.FindObjectsByType<CorruptionExpeditionHud>(FindObjectsSortMode.None))
+                typeof(CorruptionExpeditionHud).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(hud, null);
+            Canvas.ForceUpdateCanvases();
+            var texture = new RenderTexture(1280, 720, 24);
+            camera.targetTexture = texture;
+            camera.Render();
+            RenderTexture.active = texture;
+            var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            image.Apply();
+            camera.targetTexture = null;
+            RenderTexture.active = null;
+            Directory.CreateDirectory("Logs");
+            File.WriteAllBytes("Logs/corruption-expedition-hud.png", image.EncodeToPNG());
+            run.GetComponent<CorruptionShop>().Close();
+            foreach (var live in expedition.Cores) if (live.Alive) live.gameObject.SetActive(false);
+        }
+        catch (Exception exception) { Debug.LogWarning("Capture skipped: " + exception.Message); }
+    }
+
+    private static void Tick(SurvivalRunController run, float delta)
+        => ((Action<float>)typeof(ExpeditionRun).GetField("ActiveTick", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(run.Expedition))?.Invoke(delta);
+
+    private static void Move(SurvivalRunController run, Vector2 position)
+    {
+        run.Player.transform.position = position;
+        Physics2D.SyncTransforms();
+    }
+
+    private static void Need(bool pass, string message) { checks++; if (!pass) throw new InvalidOperationException(message); }
+    private static void OnLog(string message, string stack, LogType type) { if ((stack == null || !stack.Contains("UnityEditor.Search")) /* editor search indexing fails on its own in batch mode */ && type is LogType.Error or LogType.Exception or LogType.Assert) { errors = true; firstError ??= message; } }
+    private static void Finish(int code)
+    {
+        EditorApplication.update -= Update;
+        Application.logMessageReceived -= OnLog;
+        Debug.Log($"[CorruptionExpeditionChecks] {checks} assertions, exit {code}.");
+        BatchCheckGuard.Finish(Key, code);
+    }
+}

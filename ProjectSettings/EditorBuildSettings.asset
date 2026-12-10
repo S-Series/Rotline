@@ -14,6 +14,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/OvalExpedition.unity
     guid: ba3ff0638aa09fa49a8960ad9bdcaaca
+  - enabled: 1
+    path: Assets/Scenes/CorruptionExpedition.unity
+    guid: 768ec108c4b5415489d8336915825f91
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0
