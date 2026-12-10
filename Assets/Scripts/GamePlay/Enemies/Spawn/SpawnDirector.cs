@@ -60,6 +60,7 @@ public sealed class SpawnDirector : MonoBehaviour
     }
     private readonly System.Collections.Generic.HashSet<EnemyActor> activeEnemies = new();
     public event System.Action<Vector2> EnemyKilled;
+    public event System.Action<EnemyActor> EnemySpawned; // after Initialize, before activation
 
 
     private void Awake()
@@ -301,6 +302,7 @@ public sealed class SpawnDirector : MonoBehaviour
         }
         activeEnemies.Add(enemy);
         if (nest.HasValue) nestEnemies.Add(enemy, nest.Value);
+        EnemySpawned?.Invoke(enemy);
         enemy.gameObject.SetActive(true);
         return enemy;
     }

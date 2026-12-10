@@ -33,6 +33,13 @@ public sealed class ExpeditionRun : MonoBehaviour
     private float returnElapsed;
     private int warnedPhase;
     private bool winning;
+    private readonly ExpeditionRunSettings.SpawnPhase endlessPhase = new();
+
+    // An open-field map has no nests: no core pieces, no return hold, no win.
+    public bool OpenField => IsReady && nests.Count == 0;
+    // Extra field spawn pressure from other systems (live corruption cores).
+    public float FieldSpawnRate { get; set; } = 1f;
+    internal ExpeditionRunSettings.SpawnPhase CurrentTable => settings.PhaseTable(Phase, endlessPhase);
 
     public ExpeditionMap Map { get; private set; }
     public bool IsReady { get; private set; }
@@ -76,8 +83,11 @@ public sealed class ExpeditionRun : MonoBehaviour
         actions = run.Player.GetComponent<PlayerActionController>();
         if (actions == null || run.Health == null) return false;
         var pending = new Dictionary<ExpeditionNestId, Nest>();
+        bool openField = true;
+        foreach (var id in NestIds) openField &= !Map.TryGetNest(id, out _);
         foreach (var id in NestIds)
         {
+            if (openField) break;
             if (!Map.TryGetNest(id, out var placement) || placement.ReinforcementPoints.Count < 2 ||
                 !Map.TryGetSafeDrop(id, placement.SafeDrop, out var safeDrop)) return false;
             var cores = placement.CoreAnchor.GetComponentsInChildren<ExpeditionCore>(true);
@@ -143,9 +153,10 @@ public sealed class ExpeditionRun : MonoBehaviour
     private void OnInteract()
     {
         if (!IsActivePlay) return;
-        foreach (var id in NestIds)
+        foreach (var entry in nests)
         {
-            var nest = nests[id];
+            var id = entry.Key;
+            var nest = entry.Value;
             if (nest.State != ExpeditionCoreState.Dropped || !Within(nest.Drop.position, settings.pickupRadius) ||
                 Physics2D.Linecast(survival.Player.transform.position, nest.Drop.position, 1 << 8).collider != null) continue;
             nest.State = ExpeditionCoreState.Collected;
@@ -181,10 +192,11 @@ public sealed class ExpeditionRun : MonoBehaviour
         TickReturn(deltaTime);
         if (!IsActivePlay) return;
 
-        var table = settings.phases[Mathf.Min(Phase, settings.phases.Length) - 1];
-        foreach (var id in NestIds) TickNest(nests[id], id, table, deltaTime);
+        var table = CurrentTable;
+        foreach (var entry in nests) TickNest(entry.Value, entry.Key, table, deltaTime);
         // Holding the return zone speeds up the same seeded field spawns.
-        spawner.TickExpeditionField(Returning ? deltaTime * settings.returnSpawnRate : deltaTime, table, ref fieldRandom);
+        float rate = Mathf.Max(.1f, FieldSpawnRate) * (Returning ? settings.returnSpawnRate : 1);
+        spawner.TickExpeditionField(deltaTime * rate, table, ref fieldRandom);
         ActiveTick?.Invoke(deltaTime);
     }
 
@@ -239,6 +251,7 @@ public sealed class ExpeditionRun : MonoBehaviour
         get
         {
             if (!IsReady) return "원정 목표를 불러오지 못했습니다.";
+            if (nests.Count == 0) return "";
             string progress = $"핵 조각 {CollectedCount}/{RequiredCount} · " +
                 $"좌상 화산 {NestLabel(ExpeditionNestId.Volcano)} · 우상 미로 {NestLabel(ExpeditionNestId.Maze)}\n" +
                 $"좌하 범람 {NestLabel(ExpeditionNestId.Flood)} · 우하 군체 {NestLabel(ExpeditionNestId.Colony)}";

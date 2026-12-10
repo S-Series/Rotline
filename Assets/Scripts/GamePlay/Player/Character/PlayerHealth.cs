@@ -185,8 +185,20 @@ public sealed class PlayerHealth : MonoBehaviour
         }
         finally { evaluating = false; }
     }
+    // Status effects (heavy corruption) scale every heal and can switch life steal off.
+    public float HealingMultiplier { get; set; } = 1f;
+    public bool LifeStealBlocked { get; set; }
+    public void LifeSteal(float amount) { if (!LifeStealBlocked) Heal(amount); }
+    // Status loss that ignores defenses and invulnerability and never takes health below the floor.
+    public void Drain(float amount, float floor)
+    {
+        if (processing || stats == null || IsDead || !float.IsFinite(amount) || amount <= 0f || Current <= floor) return;
+        float before = Current; Current = Mathf.Max(floor, Current - amount);
+        NotifyChange(PlayerHealthChangeKind.Damage, before);
+    }
     public void Heal(float amount)
     {
+        amount *= Mathf.Max(0f, HealingMultiplier);
         if (evaluating || stats == null || IsDead || !float.IsFinite(amount) || amount <= 0f) return;
         float next = Mathf.Min(Maximum, Current + amount);
         if (next <= Current) return;

@@ -21,6 +21,20 @@ public sealed partial class CorruptionField : MonoBehaviour
     [Header("Purification")]
     [SerializeField, Min(0.01f)] private float resistancePerCell = 0.2f;
     [SerializeField, Min(0)] private float protectionSeconds = 5f;
+    [SerializeField, Tooltip("Off: every corrupted cell under the brush receives the full power.")]
+    private bool sharePowerAcrossCells = true;
+    [Header("Purified land (optional; leave the tilemap empty to disable)")]
+    [SerializeField] private Tilemap purifiedTilemap;
+    [SerializeField] private TileBase purifiedTile;
+    [SerializeField, Min(0.1f)] private float purifiedSeconds = 15f;
+    [SerializeField, Min(0)] private float purifiedFadeSeconds = 5f;
+    [SerializeField] private Color purifiedColor = new(0.55f, 1f, 0.6f, 0.45f);
+    // Cleansed cells belong to the player for a while: they cannot be corrupted again until they expire.
+    private readonly Dictionary<Vector3Int, float> purifiedUntil = new();
+    private float purifiedTimer, purifiedClock; // own clock: counts active play only
+    public int PurifiedCellCount => purifiedUntil.Count;
+    public float PurifiedSeconds => purifiedSeconds;
+    public bool IsPurified(Vector2 position) => groundTilemap != null && purifiedUntil.ContainsKey(Cell(position));
     private static readonly Vector3Int[] Directions = { Vector3Int.up, Vector3Int.down, Vector3Int.left, Vector3Int.right };
     private readonly HashSet<Vector3Int> infectedSet = new();
     // Only untouched corruption can be selected as a spreading source.
@@ -104,6 +118,7 @@ public sealed partial class CorruptionField : MonoBehaviour
     private void Update()
     {
         if (!spreadEnabled || Time.deltaTime <= 0 || (pressure != null && !pressure.IsActivePlay)) return;
+        AdvancePurified(Time.deltaTime);
         AdvanceGrowth(Time.deltaTime);
         if (pressure != null)
         {
@@ -187,7 +202,7 @@ public sealed partial class CorruptionField : MonoBehaviour
         if (!isActiveAndEnabled || power <= 0 || float.IsNaN(power) || float.IsInfinity(power)) return 0;
         Collect(position, radiusCells);
         if (scratch.Count == 0) return 0;
-        float share = power / scratch.Count; int count = 0;
+        float share = sharePowerAcrossCells ? power / scratch.Count : power; int count = 0;
         foreach (var cell in scratch)
         {
             float previous = remaining[cell];
@@ -217,10 +232,36 @@ public sealed partial class CorruptionField : MonoBehaviour
         infectedSet.Remove(cell); spreadingCells.Remove(cell); growingCells.Remove(cell); remaining.Remove(cell);
         corruptionTilemap.SetTile(cell,null);
         if(protectionSeconds > 0) protectedUntil[cell] = Time.time + protectionSeconds;
+        if (purifiedTilemap != null && purifiedTile != null)
+        {
+            purifiedUntil[cell] = purifiedClock + purifiedSeconds;
+            purifiedTilemap.SetTile(cell, purifiedTile);
+            purifiedTilemap.SetTileFlags(cell, TileFlags.None);
+            purifiedTilemap.SetColor(cell, purifiedColor);
+        }
         if (expeditionFlood != null) expeditionFlood.OnCellPurified(cell);
     }
     private void Complete(int count) { if(count <= 0) return; TotalPurifiedCells += count; Purified?.Invoke(count); }
-    private bool Protected(Vector3Int cell) => (protectedUntil.TryGetValue(cell,out float until) && until > Time.time) ||
+    // Expire purified land a few times a second, fading it out before it turns neutral again.
+    private void AdvancePurified(float deltaTime)
+    {
+        purifiedClock += deltaTime;
+        if (purifiedUntil.Count == 0 || (purifiedTimer -= deltaTime) > 0) return;
+        purifiedTimer = .25f;
+        scratch.Clear();
+        foreach (var entry in purifiedUntil)
+        {
+            float left = entry.Value - purifiedClock;
+            if (left <= 0) scratch.Add(entry.Key);
+            else if (left < purifiedFadeSeconds)
+            {
+                var color = purifiedColor; color.a *= left / purifiedFadeSeconds;
+                purifiedTilemap.SetColor(entry.Key, color);
+            }
+        }
+        foreach (var cell in scratch) { purifiedUntil.Remove(cell); purifiedTilemap.SetTile(cell, null); }
+    }
+    private bool Protected(Vector3Int cell) => purifiedUntil.ContainsKey(cell) || (protectedUntil.TryGetValue(cell,out float until) && until > Time.time) ||
         (expeditionFlood != null && expeditionFlood.Protects(cell));
     private Vector3Int Cell(Vector2 position) => expeditionMap != null
         ? NavigationGrid.WorldToGroundCell(groundTilemap, position)

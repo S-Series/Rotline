@@ -25,6 +25,24 @@ public sealed class ExpeditionRunSettings : ScriptableObject
     [Min(2)] public int maximumNestEnemies = 10;
     [Range(8, 512)] public int maximumEnemies = 96;
     public SpawnPhase[] phases = Array.Empty<SpawnPhase>();
+    [Header("After the last authored phase (endless runs)")]
+    [Min(0)] public float endlessHealthPerPhase = .25f;
+    [Min(0)] public float endlessDamagePerPhase = .15f;
+    [Min(0)] public float endlessSpawnRatePerPhase = .15f;
+
+    // The authored table, or the last one scaled up for every phase past the end.
+    internal SpawnPhase PhaseTable(int phase, SpawnPhase scratch)
+    {
+        var last = phases[Mathf.Min(phase, phases.Length) - 1];
+        int extra = phase - phases.Length;
+        if (extra <= 0) return last;
+        scratch.health = last.health * (1 + endlessHealthPerPhase * extra);
+        scratch.damage = last.damage * (1 + endlessDamagePerPhase * extra);
+        scratch.movement = last.movement;
+        scratch.spawnRate = last.spawnRate * (1 + endlessSpawnRatePerPhase * extra);
+        scratch.enemies = last.enemies;
+        return scratch;
+    }
 
     internal bool IsValid()
     {

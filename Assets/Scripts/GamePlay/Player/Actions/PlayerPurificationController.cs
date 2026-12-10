@@ -1,5 +1,10 @@
 using UnityEngine;
 
+// Aimed: purification mode cleans the aimed brush (default).
+// WalkOver: additionally cleans around the player in any mode.
+// AimedBeamDamage: the aimed beam also hurts enemies under the brush.
+public enum PurificationVariant { Aimed, WalkOver, AimedBeamDamage }
+
 [RequireComponent(typeof(PlayerActionController), typeof(PlayerStats), typeof(PlayerModeController))]
 public sealed class PlayerPurificationController : MonoBehaviour
 {
@@ -10,6 +15,14 @@ public sealed class PlayerPurificationController : MonoBehaviour
     [Header("Purification")]
     [SerializeField, Range(0,16)] private int purificationRadiusCells = 1;
     [SerializeField] private LayerMask blockingLayers = 1 << 8;
+    [Header("Variant under test (Docs/CorruptionExpedition.md 3.5)")]
+    [SerializeField] private PurificationVariant variant = PurificationVariant.Aimed;
+    [SerializeField, Range(0,4)] private int walkOverRadiusCells = 1;
+    [SerializeField, Min(0)] private float beamDamagePerPower = 4f;
+    [SerializeField, Min(0.05f)] private float beamDamageInterval = 0.25f;
+    private float beamTimer;
+    private readonly Collider2D[] beamHits = new Collider2D[16];
+    public PurificationVariant Variant { get => variant; set => variant = value; }
     private PlayerModeController mode;
     private InputReader input;
     private PlayerStats stats;
@@ -29,6 +42,18 @@ public sealed class PlayerPurificationController : MonoBehaviour
         if(input==null || gameplayCamera==null || corruptionField==null)return;
         Target=corruptionField.CellCenter(gameplayCamera.ScreenToWorldPoint(input.AimPosition));
         CanReach=CanPurifyAt(Target);
+        bool active=Time.deltaTime>0 && (run==null || run.IsRunning) && !(GetComponent<IsaacPassiveRuntime>()?.SuppressMainActions ?? false);
+        float basePower=Mathf.Max(0,stats.PurificationPower)*Mathf.Max(0,1f+stats.PurificationEfficiency);
+        if(active && variant==PurificationVariant.WalkOver)
+            corruptionField.ApplyPurification(transform.position,basePower*Time.deltaTime,walkOverRadiusCells);
+        if(active && variant==PurificationVariant.AimedBeamDamage && IsPurificationMode && CanReach && (beamTimer-=Time.deltaTime)<=0)
+        {
+            beamTimer=beamDamageInterval;
+            // No source: the beam is not a weapon hit, so it cannot crit, knock back or steal life.
+            float damage=basePower*beamDamagePerPower*beamDamageInterval;
+            int count=Physics2D.OverlapCircle(Target,purificationRadiusCells+.5f,new ContactFilter2D{useLayerMask=true,layerMask=1<<7,useTriggers=true},beamHits);
+            for(int i=0;i<count;i++) if(damage>0 && beamHits[i].TryGetComponent<EnemyActor>(out var enemy)) enemy.TakeDamage(damage);
+        }
         if(IsPurificationMode && CanReach && Time.deltaTime>0 && (run==null || run.IsRunning) &&
             !(GetComponent<IsaacPassiveRuntime>()?.SuppressMainActions ?? false))
         {

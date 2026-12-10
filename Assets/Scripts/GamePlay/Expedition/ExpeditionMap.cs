@@ -67,6 +67,7 @@ public sealed class ExpeditionMap : MonoBehaviour
         try
         {
             ValidateSettings();
+            if (nests.Length == 0 && slots.Length == 0) return InitializeOpenField(seed, out error);
             var volcano = FindRuntimeVolcano(out var volcanicNest, out var volcanoPattern);
             if (volcano != null)
                 volcano.Paint(seed, layoutVersion, volcanicNest, volcanoPattern, ReadVolcanoDetours(volcano.transform),
@@ -93,6 +94,30 @@ public sealed class ExpeditionMap : MonoBehaviour
             return false;
         }
         finally { initializing = false; }
+    }
+
+    // A map authored without nests or reward slots is one open field: only the fixed obstacles block it.
+    private bool InitializeOpenField(int seed, out string error)
+    {
+        var boundary = new ExpeditionBoundary(start.position, fieldWidth);
+        var source = new ExpeditionTerrain(ground, fixedObstacles, boundary, pathClearance, groundMode);
+        var open = new ExpeditionLayout { Walls = source.CombineWalls(Array.Empty<HashSet<Vector3Int>>()) };
+        if (!source.UsesEllipseFloor) open.Reachable = source.Flood(start.position, open.Walls);
+        if (!source.CanReachFromHub(start.position, returnPoint.position, open.Reachable, open.Walls) ||
+            !source.CanReachFromHub(start.position, shop.position, open.Reachable, open.Walls))
+        {
+            error = "Start, return and shop must share reachable ground.";
+            return false;
+        }
+        terrain = source;
+        Boundary = boundary;
+        Seed = seed;
+        StartPosition = start.position;
+        ReturnPosition = returnPoint.position;
+        ShopPosition = shop.position;
+        layout = open;
+        error = null;
+        return true;
     }
 
     // Authoring checks can inspect a saved scene without entering Play Mode or toggling variants.

@@ -24,7 +24,17 @@ public sealed class EnemyActor : MonoBehaviour
     public float CurrentHealth => currentHealth;
     public float MaximumHealth { get; private set; }
     public bool IsDead => isDead;
-    public float SpawnDamageMultiplier => contactMultiplier;
+    public float SpawnDamageMultiplier => contactMultiplier * (GroundBuffActive ? groundDamage : 1f);
+    // Ground rules (corruption) can strengthen whoever stands on them. Cleared on every spawn.
+    private Func<Vector2, bool> buffGround;
+    private float groundMovement = 1f, groundDamage = 1f;
+    public bool GroundBuffActive => buffGround != null && !isDead && buffGround(transform.position);
+    internal void SetGroundBuff(Func<Vector2, bool> ground, float movement, float damage)
+    {
+        buffGround = ground;
+        groundMovement = Mathf.Max(1f, movement);
+        groundDamage = Mathf.Max(1f, damage);
+    }
     public float SpawnMovementMultiplier { get; private set; } = 1f;
     public int ExpeditionSpawnPhase { get; private set; }
     private ExpeditionMovementLease expeditionMovement;
@@ -40,8 +50,9 @@ public sealed class EnemyActor : MonoBehaviour
         public void Dispose() { if (ReferenceEquals(Actor.expeditionMovement, this)) Actor.expeditionMovement = null; }
     }
 
-    public float ExpeditionMovementModifier => expeditionMovement != null && !IsDead && isActiveAndEnabled &&
-        expeditionMovement.Version == SpawnVersion && expeditionMovement.Eligible() ? expeditionMovement.Factor : 1f;
+    public float ExpeditionMovementModifier => (expeditionMovement != null && !IsDead && isActiveAndEnabled &&
+        expeditionMovement.Version == SpawnVersion && expeditionMovement.Eligible() ? expeditionMovement.Factor : 1f) *
+        (GroundBuffActive ? groundMovement : 1f);
 
     internal IDisposable RegisterExpeditionMovement(uint version, float factor, Func<bool> eligible)
     {
@@ -82,6 +93,7 @@ public sealed class EnemyActor : MonoBehaviour
     {
         this.definition = definition;
         expeditionMovement = null;
+        buffGround = null;
         targetHealth = target != null ? target.GetComponent<PlayerHealth>() : null;
         bodyCollider = GetComponent<Collider2D>();
         targetCollider = target != null ? target.GetComponent<Collider2D>() : null;
@@ -139,8 +151,10 @@ public sealed class EnemyActor : MonoBehaviour
 
     public void InitializeStationaryTarget(float health, bool grantsCombatKillEffects = true)
     {
-        if (SpawnVersion != 0 || !float.IsFinite(health) || health <= 0)
-            throw new InvalidOperationException("A stationary target can be initialized once with finite positive health.");
+        // A scene-saved target may be reused after it died (pooled corruption cores); an enemy may not become one.
+        if ((SpawnVersion != 0 && !(stationaryTarget && isDead)) || !float.IsFinite(health) || health <= 0)
+            throw new InvalidOperationException("A stationary target can be initialized once, or again after it died, with finite positive health.");
+        isDead = false;
         movementMotor = GetComponent<EnemyMovementMotor>();
         stationaryTarget = true;
         GrantsCombatKillEffects = grantsCombatKillEffects;
@@ -175,7 +189,7 @@ public sealed class EnemyActor : MonoBehaviour
                 distanceSquared <= definition.MeleeAttackRange * definition.MeleeAttackRange;
             if (inMeleeRange || (distanceSquared < 9f &&
                 bodyCollider.Distance(targetCollider).distance <= 0.04f))
-                targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * contactMultiplier, PlayerDamageKind.EnemyContact, this));
+                targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * SpawnDamageMultiplier, PlayerDamageKind.EnemyContact, this));
         }
     }
 
@@ -193,7 +207,7 @@ public sealed class EnemyActor : MonoBehaviour
     {
         if (isDead || definition == null || targetHealth == null) return;
         if (collider.GetComponentInParent<PlayerHealth>() == targetHealth)
-            targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * contactMultiplier, PlayerDamageKind.EnemyContact, this));
+            targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * SpawnDamageMultiplier, PlayerDamageKind.EnemyContact, this));
     }
 
 
@@ -235,7 +249,7 @@ public sealed class EnemyActor : MonoBehaviour
         }
         if (context.Source != null && context.Source.TryGetComponent<PlayerCharacter>(out var source) &&
             source.AbilityRuntime is BerserkAbilityRuntime berserk && berserk.ActiveLifeStealFraction > 0f)
-            source.GetComponent<PlayerHealth>()?.Heal(applied * berserk.ActiveLifeStealFraction);
+            source.GetComponent<PlayerHealth>()?.LifeSteal(applied * berserk.ActiveLifeStealFraction);
         var result = new DamageResult(applied, killed, damage, healthBefore, context.IsCritical);
         // Lock death before callbacks; a listener may deal damage recursively.
         if (killed) isDead = true;
@@ -267,6 +281,7 @@ public sealed class EnemyActor : MonoBehaviour
     public void ResetActor()
     {
         expeditionMovement = null;
+        buffGround = null;
         movementRuntime = null;
         definition = null;
         targetHealth = null;

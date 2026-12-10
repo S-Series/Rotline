@@ -5,6 +5,7 @@ using UnityEngine;
 public sealed class ExpeditionScene : MonoBehaviour
 {
     public const string SceneName = "OvalExpedition";
+    public const string CorruptionSceneName = "CorruptionExpedition";
 
     [SerializeField] private ExpeditionMap map;
     [SerializeField] private Transform player;
