@@ -120,7 +120,8 @@ public sealed class AttackBranchRunner : IDisposable
         if(IsBeam)
         {
             if(spec.homing)Home(dt);
-            position=(Vector2)owner.position+ownerOffset;Motion();DrawLine(position,position+direction*shot.Range);ScanBeam(position,position+direction*shot.Range);
+            position=(Vector2)owner.position+ownerOffset;Motion();DrawLine(position,position+direction*shot.Range);
+            AttackAreaTrace.ReportBody(this,position,position+direction*shot.Range,.05f);ScanBeam(position,position+direction*shot.Range);
             if(spec.bounce||spec.wrap)BeamBoundary();
             return;
         }
@@ -154,6 +155,7 @@ public sealed class AttackBranchRunner : IDisposable
         travelled+=Vector2.Distance(old,position);
         if(spec.kind!=AttackBranchKind.KnifeThrown&&!WorldCollision(old))return;
         Motion();
+        AttackAreaTrace.ReportBody(this,position,position,spec.kind==AttackBranchKind.KnifeThrown?.4f:spec.kind==AttackBranchKind.Bomb?.25f:recipe.radius);
         if(IsRing){DrawCircle(position,recipe.radius);ScanRing();}
         else if(spec.kind==AttackBranchKind.KnifeThrown){DrawLine(position-baseDirection*.4f,position+baseDirection*.4f);ScanCircle(.4f);}
         else if(spec.kind==AttackBranchKind.Bomb){DrawCircle(position,.25f);}
@@ -416,7 +418,7 @@ public sealed class AttackBranchRunner : IDisposable
             if(spec.kind==AttackBranchKind.Haemolacria&&!terminalProc){terminalProc=true;Split(6+random.Next(6),.66f,false);}
             if(spec.cricketsBody)Split(4,.5f,false);
         }
-        ended=true;reservedBlast?.End(position);handle.End(position,natural);if(view!=null)view.SetActive(false);
+        ended=true;AttackAreaTrace.ReportEnded(this);reservedBlast?.End(position);handle.End(position,natural);if(view!=null)view.SetActive(false);
     }
     public void Dispose(){if(!ended)Terminate(false);if(view!=null){view.SetActive(false);if(Application.isPlaying)UnityEngine.Object.Destroy(view);else UnityEngine.Object.DestroyImmediate(view);}}
 }

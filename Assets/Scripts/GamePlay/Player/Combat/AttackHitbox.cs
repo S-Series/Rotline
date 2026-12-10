@@ -57,6 +57,7 @@ public sealed class AttackHitbox : MonoBehaviour
         // 회전시킨 Collider의 최신 Transform을
         // 물리 쿼리에 반영한다.
         Physics2D.SyncTransforms();
+        AttackAreaTrace.ReportSwing(hitCollider);
 
         overlaps.Clear();
 
@@ -83,6 +84,7 @@ public sealed class AttackHitbox : MonoBehaviour
 
     public void End()
     {
+        if (active) AttackAreaTrace.ReportEnded(hitCollider);
         active = false;
 
         if (hitCollider != null)

@@ -148,6 +148,7 @@ public sealed class AttackBodyRuntime : IDisposable
     private void Scan(float time)
     {
         hitPolicy.BeginSample(time);
+        ReportArea();
         for (int i = 0; i < points.Count && !disposed; i++)
         {
             Vector2 a = visual.transform.TransformPoint(points[i]);
@@ -183,10 +184,25 @@ public sealed class AttackBodyRuntime : IDisposable
         hitPolicy.EndSample();
     }
 
+    // A round body or a straight line is reported as it is; a curved shape as the circle around it.
+    private void ReportArea()
+    {
+        var pose = visual.transform;
+        if (points.Count <= 2)
+        {
+            AttackAreaTrace.ReportBody(this, pose.TransformPoint(points[0]), pose.TransformPoint(points[points.Count - 1]), collisionRadius);
+            return;
+        }
+        float reach = 0f;
+        foreach (var point in points) reach = Mathf.Max(reach, point.magnitude);
+        AttackAreaTrace.ReportBody(this, pose.position, pose.position, reach + collisionRadius);
+    }
+
     public void Dispose()
     {
         if (disposed) return;
         disposed = true;
+        AttackAreaTrace.ReportEnded(this);
         if (visual != null) visual.SetActive(false);
         DestroyOwned(visual);
         DestroyOwned(material);
