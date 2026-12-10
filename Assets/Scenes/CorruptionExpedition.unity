@@ -4413,6 +4413,7 @@ Transform:
   - {fileID: 13330829}
   - {fileID: 950770276}
   - {fileID: 603997505}
+  - {fileID: 804697368}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &525749122
@@ -4464,7 +4465,24 @@ MonoBehaviour:
   rimThickness: 26
   solidRimThickness: 3
   wallTile: {fileID: 11400000, guid: 3c6e4a1c5ecea0249a89ca7a29a4f5ea, type: 2}
-  rimTilemap: {fileID: 1304976635}
+  wallVisual: {fileID: 1304976635}
+  edgeTiles:
+  - {fileID: 0}
+  - {fileID: 11400000, guid: 18dca40d38c8e9f4d9bf41550544dfdd, type: 2}
+  - {fileID: 11400000, guid: dcd1378305c2d37459d202f9f1ca85fa, type: 2}
+  - {fileID: 11400000, guid: e5f478fe50bdfa5458e042c2ab27d69b, type: 2}
+  - {fileID: 11400000, guid: 662150ab5624eb7408a92fba24bc1b76, type: 2}
+  - {fileID: 11400000, guid: a0bf411cb61f2dd429a8c13d835c7d73, type: 2}
+  - {fileID: 11400000, guid: ba38f3199c3c4bf478c38f81caf7eb75, type: 2}
+  - {fileID: 11400000, guid: 9b74ca70fa526344fbd045c4f4936d7a, type: 2}
+  - {fileID: 11400000, guid: c63f94ea143f25e4d85c94b1bb7a8297, type: 2}
+  - {fileID: 11400000, guid: 5bb64ae77ccce0743a21344c42444731, type: 2}
+  - {fileID: 11400000, guid: 746a97be1de3c874dbb53ddccb006d71, type: 2}
+  - {fileID: 11400000, guid: 4a32267c4c31f6141a437a5edd3eee83, type: 2}
+  - {fileID: 11400000, guid: 06ad3ae88a109e744811a0d27d9b04b7, type: 2}
+  - {fileID: 11400000, guid: 721dc75f19e860f4f896b39249a57c98, type: 2}
+  - {fileID: 11400000, guid: 9083af11b0a8ae7488d41d0720e64b03, type: 2}
+  - {fileID: 11400000, guid: 5c3746efa0a127b4e98488a2c63c21bf, type: 2}
 --- !u!1 &554681685
 GameObject:
   m_ObjectHideFlags: 0
@@ -4507,7 +4525,7 @@ TilemapRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 554681685}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 0
   m_ReceiveShadows: 0
   m_DynamicOccludee: 1
@@ -5158,7 +5176,7 @@ TilemapRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 603997502}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 0
   m_ReceiveShadows: 0
   m_DynamicOccludee: 1
@@ -7021,6 +7039,111 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!1 &804697367
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 804697368}
+  - component: {fileID: 804697371}
+  - component: {fileID: 804697370}
+  - component: {fileID: 804697369}
+  m_Layer: 8
+  m_Name: Corruption Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &804697368
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804697367}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 525749121}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &804697369
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804697367}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02cef491bacea4d4297d9b07d0c513af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CorruptionMaskView
+  field: {fileID: 290573434}
+  map: {fileID: 525749122}
+--- !u!23 &804697370
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804697367}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 68aa71a76447c16459ef751ddf5cb8d6, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: -924273187
+  m_SortingLayer: 1
+  m_SortingOrder: 2
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &804697371
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804697367}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &807178588
 GameObject:
   m_ObjectHideFlags: 0
@@ -58684,7 +58807,7 @@ TilemapRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1134623652}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 0
   m_ReceiveShadows: 0
   m_DynamicOccludee: 1
@@ -59742,7 +59865,7 @@ GameObject:
   - component: {fileID: 1304976635}
   - component: {fileID: 1304976634}
   m_Layer: 8
-  m_Name: Terrain Rim Tilemap
+  m_Name: Terrain Visual Tilemap
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -59757,7 +59880,7 @@ Transform:
   m_GameObject: {fileID: 1304976632}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -0.25, y: -0.25, z: 0}
   m_LocalScale: {x: 0.5, y: 0.5, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -59835,7 +59958,7 @@ Tilemap:
   m_TileColorArray: []
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
-  m_Color: {r: 0, g: 0.4226508, b: 1, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Origin: {x: 0, y: 0, z: 0}
   m_Size: {x: 0, y: 0, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}

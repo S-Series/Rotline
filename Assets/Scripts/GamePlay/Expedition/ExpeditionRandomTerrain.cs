@@ -27,17 +27,23 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
     [SerializeField, Min(0)] private float minimumPassageWidth = 1.5f;
     [Tooltip("World units of wall painted outward from the coast. Keep it wider than half the camera view so the unused field stays hidden.")]
     [SerializeField, Range(1, 60)] private int rimThickness = 26;
-    [Tooltip("World units of the rim nearest the land that go to the solid obstacle Tilemap. The rest goes to the rim Tilemap.")]
+    [Tooltip("World units of the rim nearest the land that get solid obstacle tiles when a wall visual draws the rest.")]
     [SerializeField, Min(1)] private float solidRimThickness = 3;
-    [Tooltip("A solid tile (collider type other than None).")]
+    [Tooltip("A solid tile (collider type other than None). The obstacle Tilemap is the collision and logic layer.")]
     [SerializeField] private TileBase wallTile;
-    [Tooltip("Optional Tilemap without a collider for the deep rim. Empty: the whole rim is solid obstacle tiles.")]
-    [SerializeField] private Tilemap rimTilemap;
+    [Tooltip("Optional picture of the walls: a Tilemap without a collider, offset by half a cell so each of its cells sits on a corner " +
+        "of four logic cells. Empty: the whole rim is solid obstacle tiles and those are what you see.")]
+    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("rimTilemap")] private Tilemap wallVisual;
+    [Tooltip("16 dual-grid tiles for the wall visual. Index = bottom-left 1 + bottom-right 2 + top-left 4 + top-right 8, " +
+        "counting the logic cells that are wall. Index 0 is never painted.")]
+    [SerializeField] private TileBase[] edgeTiles = Array.Empty<TileBase>();
 
     public float LandWidth => landWidth;
     public int LandCellCount { get; private set; }
     // World area of the walkable land.
     public float LandArea { get; private set; }
+    // The ground cells this terrain generated: land, rocks and rim.
+    public BoundsInt CellBounds { get; private set; }
 
     // Returns the ground cells that are land and connected to the start.
     internal HashSet<Vector3Int> Paint(int seed, int layoutVersion, ExpeditionBoundary boundary, Tilemap ground, Tilemap obstacles,
@@ -98,9 +104,11 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
         }
 
         // Grow the rim outward from the land, one cell per step.
+        bool dualGrid = wallVisual != null;
+        if (dualGrid && (wallVisual == obstacles || wallVisual.TryGetComponent<Collider2D>(out _) || edgeTiles.Length != 16 ||
+            Array.FindIndex(edgeTiles, 1, tile => tile == null) >= 0))
+            throw new ArgumentException("The wall visual needs its own Tilemap without a collider and 16 edge tiles.");
         var positions = new List<Vector3Int>();
-        var deepPositions = new List<Vector3Int>();
-        Vector3Int toRimCell = rimTilemap != null ? rimTilemap.WorldToCell(ground.GetCellCenterWorld(origin)) - origin : default;
         Vector3Int toObstacleCell = obstacles.WorldToCell(ground.GetCellCenterWorld(origin)) - origin;
         for (int i = 0; i < distanceToLand.Length; i++) if (distanceToLand[i] == 0) queue.Enqueue(i);
         while (queue.Count > 0)
@@ -113,8 +121,7 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
                     distanceToLand[next] = distanceToLand[cell] + 1;
                     queue.Enqueue(next);
                     var groundCell = new Vector3Int(origin.x + next % width - halfX, origin.y + next / width - halfY, 0);
-                    if (rimTilemap == null || distanceToLand[next] <= solidCells) positions.Add(groundCell + toObstacleCell);
-                    else deepPositions.Add(groundCell + toRimCell);
+                    if (!dualGrid || distanceToLand[next] <= solidCells) positions.Add(groundCell + toObstacleCell);
                 }
         }
 
@@ -122,18 +129,39 @@ public sealed class ExpeditionRandomTerrain : MonoBehaviour
         Array.Fill(tiles, wallTile);
         obstacles.SetTiles(positions.ToArray(), tiles);
         obstacles.CompressBounds();
-        if (deepPositions.Count > 0)
-        {
-            var deepTiles = new TileBase[deepPositions.Count];
-            Array.Fill(deepTiles, wallTile);
-            rimTilemap.SetTiles(deepPositions.ToArray(), deepTiles);
-            rimTilemap.CompressBounds();
-        }
+        if (dualGrid) PaintWallVisual(distanceToLand, width, height, ground, new Vector3Int(origin.x - halfX, origin.y - halfY, 0));
+        CellBounds = new BoundsInt(origin.x - halfX, origin.y - halfY, 0, width, height, 1);
         wallCollider.ProcessTilemapChanges();
         Physics2D.SyncTransforms();
         LandCellCount = land.Count;
         LandArea = land.Count * cellSize * cellSize;
         return land;
+    }
+
+    // Dual grid: each visual cell is centered on the corner shared by four logic cells and picks its tile from which of them are wall.
+    private void PaintWallVisual(int[] distanceToLand, int width, int height, Tilemap ground, Vector3Int minCell)
+    {
+        // The visual cell whose center is the bottom-left corner of the first logic cell.
+        Vector3Int toVisualCell = wallVisual.WorldToCell(ground.CellToWorld(minCell)) - minCell;
+        if (((Vector2)wallVisual.GetCellCenterWorld(minCell + toVisualCell) - (Vector2)ground.CellToWorld(minCell)).sqrMagnitude > .0001f)
+            throw new ArgumentException("Offset the wall visual Tilemap by half a cell from the ground Tilemap.");
+
+        // Cells outside the painted rim count as wall, so the rim has no outer edge.
+        bool Wall(int x, int y) => x < 0 || y < 0 || x >= width || y >= height || distanceToLand[y * width + x] != 0;
+        bool Painted(int x, int y) => x >= 0 && y >= 0 && x < width && y < height && distanceToLand[y * width + x] > 0;
+
+        var positions = new List<Vector3Int>();
+        var tiles = new List<TileBase>();
+        for (int y = 0; y <= height; y++)
+            for (int x = 0; x <= width; x++)
+            {
+                if (!Painted(x - 1, y - 1) && !Painted(x, y - 1) && !Painted(x - 1, y) && !Painted(x, y)) continue;
+                int index = (Wall(x - 1, y - 1) ? 1 : 0) | (Wall(x, y - 1) ? 2 : 0) | (Wall(x - 1, y) ? 4 : 0) | (Wall(x, y) ? 8 : 0);
+                positions.Add(minCell + new Vector3Int(x, y, 0) + toVisualCell);
+                tiles.Add(edgeTiles[index]);
+            }
+        wallVisual.SetTiles(positions.ToArray(), tiles.ToArray());
+        wallVisual.CompressBounds();
     }
 
     // Morphological opening: a cell stays open only if some fully open size × size block covers it.

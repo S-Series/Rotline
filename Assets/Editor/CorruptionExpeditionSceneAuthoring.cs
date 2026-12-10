@@ -130,27 +130,110 @@ public static class CorruptionExpeditionSceneAuthoring
             changed = true;
         }
 
-        var terrain = map.GetComponent<ExpeditionRandomTerrain>();
-        if (terrain != null && new SerializedObject(terrain).FindProperty("rimTilemap").objectReferenceValue == null)
+        return SplitVisuals(map) || changed;
+    }
+
+    // Batch entry: -executeMethod CorruptionExpeditionSceneAuthoring.SplitVisualsBatch
+    public static void SplitVisualsBatch()
+    {
+        try
         {
-            var obstacles = (Tilemap)Ref(map, "fixedObstacles");
-            var rim = new GameObject("Terrain Rim Tilemap", typeof(Tilemap), typeof(TilemapRenderer));
-            rim.layer = obstacles.gameObject.layer;
-            rim.transform.SetParent(grid, false);
-            rim.transform.localScale = obstacles.transform.localScale;
-            rim.transform.SetSiblingIndex(obstacles.transform.GetSiblingIndex() + 1);
-            rim.GetComponent<Tilemap>().color = obstacles.color;
+            var scene = EditorSceneManager.OpenScene(Target);
+            if (SplitVisuals(Find<ExpeditionMap>()))
+            {
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save " + Target);
+            }
+            AssetDatabase.SaveAssets();
+            EditorApplication.Exit(0);
+        }
+        catch (Exception exception) { Debug.LogException(exception); EditorApplication.Exit(1); }
+    }
+
+    // Logic and picture apart: the obstacle, corruption and purified Tilemaps keep collision and data with their renderers off.
+    // Walls are drawn by a dual-grid Tilemap, corruption and purified land by one mask quad.
+    private static bool SplitVisuals(ExpeditionMap map)
+    {
+        var terrain = map.GetComponent<ExpeditionRandomTerrain>();
+        var field = Find<CorruptionField>();
+        if (terrain == null) return false;
+        var grid = map.Ground.layoutGrid.transform;
+        var obstacles = (Tilemap)Ref(map, "fixedObstacles");
+        var corruption = (Tilemap)Ref(field, "corruptionTilemap");
+        var purified = (Tilemap)Ref(field, "purifiedTilemap");
+        bool changed = false;
+
+        var terrainData = new SerializedObject(terrain);
+        var wallVisual = (Tilemap)terrainData.FindProperty("wallVisual").objectReferenceValue;
+        if (wallVisual == null)
+        {
+            var created = new GameObject("Terrain Visual Tilemap", typeof(Tilemap), typeof(TilemapRenderer));
+            created.layer = obstacles.gameObject.layer;
+            created.transform.SetParent(grid, false);
+            created.transform.SetSiblingIndex(obstacles.transform.GetSiblingIndex() + 1);
+            wallVisual = created.GetComponent<Tilemap>();
             var source = obstacles.GetComponent<TilemapRenderer>();
-            var renderer = rim.GetComponent<TilemapRenderer>();
+            var renderer = created.GetComponent<TilemapRenderer>();
             renderer.sharedMaterial = source.sharedMaterial;
             renderer.sortingLayerID = source.sortingLayerID;
             renderer.sortingOrder = source.sortingOrder;
-            Set(terrain, o => o.FindProperty("rimTilemap").objectReferenceValue = rim.GetComponent<Tilemap>());
+        }
+        if (terrainData.FindProperty("edgeTiles").arraySize != 16)
+        {
+            // Half a cell down and left: each visual cell is centered on a corner of the logic cells.
+            wallVisual.name = "Terrain Visual Tilemap";
+            wallVisual.color = Color.white;
+            wallVisual.transform.localScale = obstacles.transform.localScale;
+            wallVisual.transform.localPosition = obstacles.transform.localPosition - obstacles.transform.localScale * .5f + Vector3.forward * (obstacles.transform.localScale.z * .5f);
+            Set(terrain, o =>
+            {
+                o.FindProperty("wallVisual").objectReferenceValue = wallVisual;
+                Array(o.FindProperty("edgeTiles"), TerrainEdgeTileBaker.LoadOrBake());
+            });
+            changed = true;
+        }
+
+        foreach (var tilemap in new[] { obstacles, corruption, purified })
+        {
+            var renderer = tilemap.GetComponent<TilemapRenderer>();
+            if (renderer == null || !renderer.enabled) continue;
+            renderer.enabled = false;
+            EditorUtility.SetDirty(renderer);
+            changed = true;
+        }
+
+        if (Object.FindFirstObjectByType<CorruptionMaskView>(FindObjectsInactive.Include) == null)
+        {
+            const string materialPath = "Assets/Expedition/Visual/CorruptionMask.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (material == null)
+            {
+                var shader = Shader.Find("Rotline/CorruptionMask");
+                if (shader == null) throw new InvalidOperationException("Missing shader Rotline/CorruptionMask.");
+                material = new Material(shader);
+                material.SetColor("_PurifiedColor", new SerializedObject(field).FindProperty("purifiedColor").colorValue);
+                AssetDatabase.CreateAsset(material, materialPath);
+            }
+            var view = new GameObject("Corruption Visual", typeof(MeshFilter), typeof(MeshRenderer), typeof(CorruptionMaskView));
+            view.layer = corruption.gameObject.layer;
+            view.transform.SetParent(map.transform, false);
+            view.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            var source = corruption.GetComponent<TilemapRenderer>();
+            var renderer = view.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.sortingLayerID = source.sortingLayerID;
+            renderer.sortingOrder = source.sortingOrder;
+            Set(view.GetComponent<CorruptionMaskView>(), o =>
+            {
+                o.FindProperty("field").objectReferenceValue = field;
+                o.FindProperty("map").objectReferenceValue = map;
+            });
             changed = true;
         }
         return changed;
     }
-
     // Repaints every painted cell as factor × factor smaller cells, so saved tiles keep their world place and size.
     private static void Subdivide(Tilemap tilemap, int factor)
     {

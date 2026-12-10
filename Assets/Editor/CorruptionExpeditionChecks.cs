@@ -284,6 +284,13 @@ public static class CorruptionExpeditionChecks
             foreach (var hud in Object.FindObjectsByType<CorruptionExpeditionHud>(FindObjectsSortMode.None))
                 typeof(CorruptionExpeditionHud).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(hud, null);
             Canvas.ForceUpdateCanvases();
+            // Something for the mask view to draw: a corrupted patch, part of it cleansed.
+            var corruption = run.GetComponent<ExpeditionScene>().Corruption;
+            Vector2 patch = (Vector2)run.Player.transform.position + new Vector2(-12, 7);
+            for (int x = 0; x < 4; x++) for (int y = 0; y < 3; y++) corruption.Seed(patch + new Vector2(x * 1.5f + y * .7f, y * 1.5f));
+            corruption.Purify(patch + new Vector2(5, 3), 1);
+            foreach (var view in Object.FindObjectsByType<CorruptionMaskView>(FindObjectsSortMode.None))
+                typeof(CorruptionMaskView).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(view, null);
             var texture = new RenderTexture(1280, 720, 24);
             camera.targetTexture = texture;
             camera.Render();
@@ -319,6 +326,22 @@ public static class CorruptionExpeditionChecks
         while (map.IsTerrainWalkable(Cell(run, coast))) coast += Vector2.right;
         Need((coast - home).x < terrain.LandWidth && Physics2D.OverlapPoint(run.Expedition.Map.Ground.GetCellCenterWorld(Cell(run, coast))) != null,
             "A solid wall stands at the coast.");
+
+        // Logic and picture are apart: the data Tilemaps are hidden, a dual-grid Tilemap and a mask quad draw instead.
+        var view = Object.FindFirstObjectByType<CorruptionMaskView>();
+        var material = view != null ? view.GetComponent<MeshRenderer>().sharedMaterial : null;
+        Need(view != null && view.enabled && material != null && material.GetTexture("_MaskTex") is Texture2D,
+            "The corruption mask view is live with its mask texture.");
+        bool hidden = true;
+        int visualTiles = 0;
+        foreach (var tilemap in map.Ground.layoutGrid.GetComponentsInChildren<UnityEngine.Tilemaps.Tilemap>())
+        {
+            bool collides = tilemap.GetComponent<Collider2D>() != null;
+            var renderer = tilemap.GetComponent<UnityEngine.Tilemaps.TilemapRenderer>();
+            if (tilemap.name == "Terrain Visual Tilemap") visualTiles = collides ? 0 : tilemap.GetUsedTilesCount();
+            else if (collides || tilemap.name.Contains("Corruption") || tilemap.name.Contains("Purified")) hidden &= renderer == null || !renderer.enabled;
+        }
+        Need(hidden && visualTiles >= 8, $"Data Tilemaps are hidden and the wall visual uses its edge tiles ({visualTiles}).");
 
         // A map of the generated land for a quick look: white land, dark wall, red hub.
         int halfX = Mathf.CeilToInt(terrain.LandWidth * .75f), halfY = Mathf.CeilToInt(terrain.LandWidth * .45f);

@@ -49,6 +49,17 @@ updated: 2026-12-10
 - 검사: `CorruptionExpeditionChecks.RunBatch` 67 통과(땅 206887칸, 넓이는 전과 같은 11.0%), `RunSoak`, `ExpeditionMapChecks` 2089, `ExpeditionMechanicChecks.RunIntegrated`, `PurificationChecks` 통과. 씬 로딩은 약 0.8초에서 1.3초로 늘었다.
 - 볼 것: 적이 바위 모서리에서 걸리는지. 길찾기는 칸 중심을 따라가므로 벽에서 0.25 떨어진 경로가 나올 수 있다.
 
+## 판정과 화면 분리 (2026-12-10 추가)
+
+사용자 승인: 타일맵은 판정용, 화면은 더 자잘한 픽셀. 벽은 듀얼 그리드, 오염·정화는 마스크 셰이더. 임시 그림으로 구조만.
+
+- 새 파일: `Corruption/CorruptionMaskView.cs`, `Assets/Expedition/Visual/CorruptionMask.shader`와 `.mat`, `Assets/Editor/TerrainEdgeTileBaker.cs`, `Assets/Expedition/Tiles/TerrainEdge/`(PNG 15장과 Tile 15개).
+- `ExpeditionRandomTerrain`: `wallVisual`과 `edgeTiles`가 있으면 듀얼 그리드로 벽을 그리고, 충돌 타일은 해안 3단위까지만 칠한다. `CellBounds` 공개.
+- `CorruptionField`: `VisualChanged`, `VisualCells`, `ReadVisual` 추가. 타일맵 갱신은 그대로라 다른 씬은 영향이 없다.
+- 씬(`SplitVisualsBatch`): 판정용 타일맵 렌더러 3개를 끄고, `Terrain Rim Tilemap`을 `Terrain Visual Tilemap`으로 바꿔 반 칸 옮기고, `Map/Corruption Visual`을 추가했다.
+- 검사: `CorruptionExpeditionChecks.RunBatch` 69 통과, `RunSoak`, `ExpeditionMapChecks`, `ExpeditionMechanicChecks.RunIntegrated`/`RunSpawn`, `PurificationChecks` 통과. 화면은 `Logs/corruption-expedition-hud.png`로 확인.
+- 남은 것: 실제 타일 그림, 마스크 색과 질감 조정. 마스크 텍스처는 바뀐 프레임마다 통째로 올린다(약 1000×630 RGBA). 느리면 바뀐 영역만 올리도록 바꾼다.
+
 ## 돌린 검사 (2026-12-10, worktree의 batch-mode Editor)
 
 | 검사 | 결과 |

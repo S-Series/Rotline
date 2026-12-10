@@ -236,6 +236,13 @@
   - 오염·정화 수치는 뜻이 바뀌지 않는다. `CorruptionField`가 칸 크기를 읽어서 "칸" 단위 설정(씨앗 반경, 정화 반경, 틱당 확산, 최대 오염 칸, 오염핵의 오염 칸 수)을 월드 넓이 기준으로 환산한다. HUD의 칸 수도 예전 1×1 칸 기준이다.
   - 폭이 `minimumPassageWidth`(기본 1.5)보다 좁은 틈은 생성 때 메운다. 적이 좁은 틈에 끼지 않게 하기 위해서다.
   - 해안에서 `solidRimThickness`(기본 3)까지만 충돌 타일이고, 그 바깥 테두리는 충돌 없는 `Terrain Rim Tilemap`에 칠한다.
+- 판정과 화면 분리 **[확정, 2026-12-10]**. 타일맵은 판정용이고, 보이는 그림은 따로 더 자잘한 픽셀로 그린다. 지금 그림은 전부 임시다.
+  - 판정: `Obstacle Tilemap`(충돌), `Corruption Tilemap`, `Purified Tilemap`은 데이터만 들고 렌더러는 꺼 둔다. 칸은 0.5 그대로다.
+  - 지형 벽: `Terrain Visual Tilemap`이 듀얼 그리드로 그린다. 판정 칸에서 반 칸 어긋나 있어서 한 칸이 판정 칸 네 개의 꼭짓점에 놓이고, 네 칸 중 어디가 벽인지로 타일 16종 중 하나를 고른다(번호 = 왼쪽 아래 1 + 오른쪽 아래 2 + 왼쪽 위 4 + 오른쪽 위 8).
+  - 임시 타일은 `Assets/Expedition/Tiles/TerrainEdge/edge_01~15.png`(16×16 픽셀)이다. 같은 이름으로 그림을 바꾸면 바로 적용된다. `Tools/Rotline/Bake Missing Terrain Edge Tiles`는 없는 파일만 만든다.
+  - 오염·정화지: `Map/Corruption Visual`의 `CorruptionMaskView`가 판정 칸 하나를 텍셀 하나로 하는 마스크 텍스처를 만들고(R 오염 세기, G 정화지, B 정화지 사라짐), `Rotline/CorruptionMask` 셰이더가 그것을 번지게 읽어 문턱값으로 자른다. 칸들이 둥글게 이어지고 가장자리가 일렁인다.
+  - 색, 픽셀 크기(`_PixelsPerCell`), 가장자리 폭, 일렁임은 `Assets/Expedition/Visual/CorruptionMask.mat`에서 바꾼다.
+  - 다른 씬(생존, 기존 원정)은 예전처럼 타일맵을 그대로 그린다.
   - 더 촘촘하게(0.25) 하려면 `CorruptionExpeditionSceneAuthoring.CellScale`과 같은 방식으로 Tilemap 스케일을 바꾸면 되지만, 칸 수가 16배가 되어 로딩과 길찾기가 무거워진다.
 - 스토리, 대사, 상점 주인 캐릭터와 아트.
 - 둥지 4곳과 기믹, 핵 수호자, 둥지 전용 적.

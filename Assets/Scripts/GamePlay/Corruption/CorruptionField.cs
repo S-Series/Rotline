@@ -249,6 +249,7 @@ public sealed partial class CorruptionField : MonoBehaviour
             purifiedTilemap.SetColor(cell, purifiedColor);
         }
         if (expeditionFlood != null) expeditionFlood.OnCellPurified(cell);
+        VisualChanged?.Invoke(cell);
     }
     private void Complete(int count)
     {
@@ -275,9 +276,10 @@ public sealed partial class CorruptionField : MonoBehaviour
             {
                 var color = purifiedColor; color.a *= left / purifiedFadeSeconds;
                 purifiedTilemap.SetColor(entry.Key, color);
+                VisualChanged?.Invoke(entry.Key);
             }
         }
-        foreach (var cell in scratch) { purifiedUntil.Remove(cell); purifiedTilemap.SetTile(cell, null); }
+        foreach (var cell in scratch) { purifiedUntil.Remove(cell); purifiedTilemap.SetTile(cell, null); VisualChanged?.Invoke(cell); }
     }
     private bool Protected(Vector3Int cell) => purifiedUntil.ContainsKey(cell) || (protectedUntil.TryGetValue(cell,out float until) && until > Time.time) ||
         (expeditionFlood != null && expeditionFlood.Protects(cell));
@@ -317,6 +319,7 @@ public sealed partial class CorruptionField : MonoBehaviour
     {
         float amount = Mathf.Clamp01(strength / Mathf.Max(0.01f, resistancePerCell));
         corruptionTilemap.SetColor(cell, Color.Lerp(new Color(0.3f, 1f, 0.85f, 0.08f), Color.white, amount));
+        VisualChanged?.Invoke(cell);
     }
     private void Spread()
     {
