@@ -18,7 +18,7 @@ MonoBehaviour:
     \uACE0\uC815 \uD53C\uD574 2.5\uB97C \uC90D\uB2C8\uB2E4. \uC624\uB77C \uC548\uC758
     \uBCF8\uCCB4 \uBC1C\uC0AC \uD53C\uD574\uB294 1.5\uBC30\uAC00 \uB429\uB2C8\uB2E4.
     [\uCD5C\uB300 1\uC911\uCCA9]"
-  rarity: 1
+  quality: 2
   icon: {fileID: 0}
   modifiers: []
   maximumStacks: 1

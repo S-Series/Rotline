@@ -19,6 +19,7 @@ MonoBehaviour:
     \uADFC\uC811 \uBB34\uAE30\uC5D0\uB294 \uCD94\uC801 \uBCF4\uC870\uD0C4\uC744 \uB354\uD569\uB2C8\uB2E4.
     [\uCD5C\uB300 1\uC911\uCCA9]"
   rarity: 1
+  quality: 2
   icon: {fileID: 21300000, guid: ca71579dd3745f0489d951bfb5b8665a, type: 3}
   modifiers: []
   maximumStacks: 1

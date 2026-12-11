@@ -18,7 +18,7 @@ MonoBehaviour:
     \uD53C\uD574\uB97C 2\uBC30, \uD06C\uAE30\uB97C 1.25\uBC30\uB85C \uB9CC\uB4ED\uB2C8\uB2E4.
     \uAC70\uBBF8\uB294 \uC81C\uC678\uD558\uBA70 \uC11C\uD050\uBC84\uC2A4\uB294 \uC624\uB77C
     \uBC18\uACBD\uC774 2\uAC00 \uB429\uB2C8\uB2E4. [\uCD5C\uB300 1\uC911\uCCA9]"
-  rarity: 1
+  quality: 2
   icon: {fileID: 0}
   modifiers: []
   maximumStacks: 1

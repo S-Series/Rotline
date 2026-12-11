@@ -347,26 +347,28 @@ public static class CorruptionExpeditionChecks
         Tick(run, 361f);
         Need(shop.CanRefresh, "The keeper restocks within six minutes and allows another refresh.");
 
-        // Stock frequency comes from item grades: treasure-pool items must be graded, and many rolls must match the shop's odds.
+        // Stock frequency comes from item quality: treasure-pool items must be rated, and many rolls must match the shop's odds.
         foreach (var reward in run.Definition.EnumerateTreasureRewards())
-            Need(reward.item == null || reward.item.Rarity != ItemRarity.Common, $"Treasure item {reward.item?.Id} is graded Common; set its Rarity to Rare or Legendary.");
+            Need(reward.item == null || reward.item.Quality > 0, $"Treasure item {reward.item?.Id} has quality 0; rate it 1 or higher.");
         var roll = typeof(CorruptionShop).GetMethod("Roll", BindingFlags.Instance | BindingFlags.NonPublic);
-        int goods = 0, graded = 0, legendary = 0;
-        for (int i = 0; i < 300; i++)
+        var counts = new int[ItemDefinition.MaximumQuality + 1];
+        int goods = 0;
+        for (int i = 0; i < 1000; i++)
         {
             roll.Invoke(shop, null);
             foreach (var offer in shop.Offers)
-            {
-                if (offer.Reward == null) continue;
-                goods++;
-                if (offer.Rarity != ItemRarity.Common) graded++;
-                if (offer.Rarity == ItemRarity.Legendary) legendary++;
-            }
+                if (offer.Reward != null) { goods++; counts[offer.Quality]++; }
         }
-        float share = (float)graded / goods, odds = shop.RareChance + shop.LegendaryChance;
-        Debug.Log($"[CorruptionExpeditionChecks] shop: {share:P1} of {goods} goods are rare or better (odds {odds:P1}), {legendary} legendary.");
-        Need(Mathf.Abs(share - odds) < .08f, $"Rare-or-better goods appear at the shop's grade odds ({share:P1} vs {odds:P1}).");
-        Need(shop.LegendaryChance > 0 || legendary == 0, "No legendary goods before the investment unlock.");
+        float odds = 0;
+        for (int q = 0; q < counts.Length; q++)
+        {
+            float share = (float)counts[q] / goods, chance = shop.Chance(q);
+            odds += chance;
+            Debug.Log($"[CorruptionExpeditionChecks] shop quality {q}: {share:P1} of {goods} goods (odds {chance:P1}).");
+            Need(Mathf.Abs(share - chance) < .03f, $"Quality {q} goods appear at the shop's odds ({share:P1} vs {chance:P1}).");
+        }
+        Need(Mathf.Approximately(odds, 1) && shop.Chance(0) > shop.Chance(1) && shop.Chance(1) > shop.Chance(2), "Quality odds add up and fall as quality rises.");
+        Need(shop.Invested >= 30 || shop.Chance(4) + shop.Chance(5) == 0, "The top qualities stay out of stock before the investment unlock.");
 
         int invested = shop.Invested;
         coins = alpha.Coins;

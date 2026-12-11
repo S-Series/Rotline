@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: "\uAD70\uCCB4 \uC758\uC2DD"
   description: "\uD50C\uB808\uC774\uC5B4\uAC00 \uC18C\uD658\uD55C \uD30C\uB9AC\xB7\uAC70\uBBF8
     \uD53C\uD574\uB97C 2\uBC30\uB85C \uB9CC\uB4ED\uB2C8\uB2E4. [\uCD5C\uB300 1\uC911\uCCA9]"
-  rarity: 1
+  quality: 1
   icon: {fileID: 0}
   modifiers: []
   maximumStacks: 1

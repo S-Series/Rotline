@@ -59,8 +59,7 @@ public sealed class CorruptionShopView : MonoBehaviour
         if (investFill != null) investFill.fillAmount = next == null ? 1 : Mathf.Clamp01((float)shop.Invested / next.Value.threshold);
     }
 
-    private static string GradeLabel(CorruptionShop.Offer offer) => offer.Reward == null ? "" :
-        offer.Rarity == ItemRarity.Legendary ? "[전설] " : offer.Rarity == ItemRarity.Rare ? "[희귀] " : "";
+    private static string GradeLabel(CorruptionShop.Offer offer) => offer.Reward == null || offer.Quality == 0 ? "" : $"[{offer.Quality}퀄리티] ";
 
     private void OnDestroy() { if (shop != null) shop.Changed -= Refresh; }
 }

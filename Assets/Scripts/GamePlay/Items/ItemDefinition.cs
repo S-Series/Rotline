@@ -18,6 +18,8 @@ public sealed class ItemDefinition : ScriptableObject
     [SerializeField] private string displayName;
     [SerializeField, TextArea] private string description;
     [SerializeField] private ItemRarity rarity;
+    // Power tier, 0 weakest. Shops roll stock and set prices by it; tier names live in UI only.
+    [SerializeField, Range(0, MaximumQuality)] private int quality;
     [SerializeField] private Sprite icon;
     [SerializeField] private ItemStatModifier[] modifiers = Array.Empty<ItemStatModifier>();
     [SerializeField, Min(0)] private int maximumStacks; // Zero keeps legacy stat items unlimited.
@@ -30,7 +32,9 @@ public sealed class ItemDefinition : ScriptableObject
     public string Id => id;
     public string DisplayName => displayName;
     public string Description => description;
+    public const int MaximumQuality = 5;
     public ItemRarity Rarity => rarity;
+    public int Quality => Mathf.Clamp(quality, 0, MaximumQuality);
     public Sprite Icon => icon;
     public int MaximumStacks => Mathf.Max(0, maximumStacks);
     internal ItemStatModifier[] CopyModifiers() => (ItemStatModifier[])(modifiers ?? Array.Empty<ItemStatModifier>()).Clone();

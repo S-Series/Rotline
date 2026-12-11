@@ -20,7 +20,7 @@ MonoBehaviour:
     \uB2E8\uC810: \uC644\uC804 \uCDA9\uC804\uC774 \uD544\uC694\uD558\uBA70 \uCDA9\uC804
     \uC2DC\uAC04\uC774 \uC77C\uBC18 \uCDA9\uC804\uC758 4.3\uBC30 \uAE30\uC900. [\uCD5C\uB300
     1\uC911\uCCA9]"
-  rarity: 1
+  quality: 3
   icon: {fileID: 0}
   modifiers: []
   maximumStacks: 1

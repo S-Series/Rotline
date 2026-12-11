@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The fixed-location shop of the corruption expedition. Time keeps running while it is open.
-// The keeper restocks on a hidden timer, destroyed cores raise the odds of better goods,
+// The keeper restocks on a hidden timer, each slot rolls an item quality, destroyed cores raise the odds of better goods,
 // and deposited coins unlock permanent shop upgrades. See Docs/CorruptionExpedition.md.
 [RequireComponent(typeof(ExpeditionRun), typeof(SurvivalRunController), typeof(AlphaRunController))]
 [DisallowMultipleComponent]
@@ -12,7 +12,7 @@ public sealed class CorruptionShop : MonoBehaviour
     public sealed class Offer
     {
         public RunReward Reward; // null sells healing
-        public ItemRarity Rarity;
+        public int Quality;
         public int Price;
         public bool Sold;
         public string Title => Reward == null ? "응급 치료" : Reward.title;
@@ -21,28 +21,29 @@ public sealed class CorruptionShop : MonoBehaviour
     [SerializeField] private CorruptionShopView view;
     [Header("Display")]
     [SerializeField, Range(1, 5)] private int baseSlots = 4;
-    [SerializeField] private int commonPrice = 8, rarePrice = 12, legendaryPrice = 20;
+
     [SerializeField, Min(0)] private int healPrice = 8;
     [SerializeField, Min(0)] private float healAmount = 30f;
-    [Header("Grade odds (each destroyed core adds to them)")]
-    [SerializeField, Range(0, 1)] private float rareChance = 0.2f;
-    [SerializeField, Range(0, 1)] private float legendaryChance = 0.03f;
-    [SerializeField, Range(0, 1)] private float rarePerCore = 0.03f;
-    [SerializeField, Range(0, 1)] private float legendaryPerCore = 0.01f;
-    [SerializeField, Range(0, 1)] private float maximumRareChance = 0.5f;
-    [SerializeField, Range(0, 1)] private float maximumLegendaryChance = 0.25f;
+    [Header("Quality (index = ItemDefinition.Quality)")]
+    [SerializeField] private float[] qualityOdds = { 70, 20, 5, 3, 1.5f, 0.5f }; // relative weights of one slot's roll
+    [SerializeField] private int[] qualityPrices = { 8, 12, 18, 26, 36, 50 };
+    [SerializeField, Range(0, ItemDefinition.MaximumQuality)] private int attackRewardQuality = 2; // attack-only rewards carry no item
+    [Tooltip("Each destroyed core multiplies the odds of quality 1 and above by this much more.")]
+    [SerializeField, Min(0)] private float oddsBoostPerCore = 0.1f;
+    [SerializeField, Min(0)] private float maximumCoreBoost = 1.5f;
     [Header("Refresh")]
     [SerializeField, Min(1)] private float keeperRefreshMinimum = 180f;
     [SerializeField, Min(1)] private float keeperRefreshMaximum = 360f;
     [SerializeField, Min(0)] private int refreshCost = 100;
     [Header("Investment (cumulative deposits, kept across runs)")]
     [SerializeField, Min(1)] private int investStep = 10;
-    [SerializeField, Min(0)] private int legendaryUnlock = 30;
+    [SerializeField, Min(0)] private int qualityUnlock = 30; // stocks lockedQuality and above
+    [SerializeField, Range(1, ItemDefinition.MaximumQuality)] private int lockedQuality = 4;
     [SerializeField, Min(0)] private int startCoinsUnlock = 80;
     [SerializeField, Min(0)] private int startCoins = 10;
     [SerializeField, Min(0)] private int extraSlotUnlock = 150;
     [SerializeField, Min(0)] private int betterOddsUnlock = 250;
-    [SerializeField, Range(0, 1)] private float betterOddsBonus = 0.1f;
+    [SerializeField, Min(0)] private float betterOddsBoost = 0.5f;
     [SerializeField, Min(0)] private int freeRefreshUnlock = 400;
 
     private readonly List<Offer> offers = new();
@@ -63,8 +64,7 @@ public sealed class CorruptionShop : MonoBehaviour
     public int Slots => Mathf.Min(5, baseSlots + (Invested >= extraSlotUnlock ? 1 : 0));
     public bool CanRefresh => bound && !playerRefreshUsed && Coins >= RefreshPrice;
     public int RefreshPrice => Invested >= freeRefreshUnlock && !freeRefreshUsed ? 0 : refreshCost;
-    public float RareChance => Mathf.Min(maximumRareChance, rareChance + rarePerCore * Cores + (Invested >= betterOddsUnlock ? betterOddsBonus : 0));
-    public float LegendaryChance => Invested < legendaryUnlock ? 0 : Mathf.Min(maximumLegendaryChance, legendaryChance + legendaryPerCore * Cores);
+    private float Boost => Mathf.Min(maximumCoreBoost, oddsBoostPerCore * Cores) + (Invested >= betterOddsUnlock ? betterOddsBoost : 0);
     private int Cores => corruption != null ? corruption.CoresDestroyed : 0;
     public event Action Changed;
 
@@ -78,10 +78,10 @@ public sealed class CorruptionShop : MonoBehaviour
             {
                 if (Invested < threshold && (next == null || threshold < next.Value.threshold)) next = (threshold, label);
             }
-            Consider(legendaryUnlock, "전설 등급 물품 입고");
+            Consider(qualityUnlock, $"{lockedQuality}퀄리티 이상 물품 입고");
             Consider(startCoinsUnlock, $"시작 동전 +{startCoins}");
             Consider(extraSlotUnlock, "진열 칸 +1");
-            Consider(betterOddsUnlock, "희귀 등급 확률 상승");
+            Consider(betterOddsUnlock, "높은 퀄리티 확률 상승");
             Consider(freeRefreshUnlock, "판마다 첫 새로고침 무료");
             return next;
         }
@@ -144,38 +144,57 @@ public sealed class CorruptionShop : MonoBehaviour
         int slots = Slots;
         while (offers.Count < slots && candidates.Count > 0)
         {
-            float roll = Next01();
-            var grade = roll < LegendaryChance ? ItemRarity.Legendary : roll < LegendaryChance + RareChance ? ItemRarity.Rare : ItemRarity.Common;
-            // Fall back to a lower grade, then to anything left, when the rolled grade is sold out.
-            int index = -1;
-            for (int g = (int)grade; g >= 0 && index < 0; g--) index = Pick((ItemRarity)g);
-            if (index < 0) index = random.NextIndex(candidates.Count);
+            // Sold out at the rolled quality: step down, then up through the stocked ones.
+            int quality = RollQuality(), index = -1;
+            for (int q = quality; q >= 0 && index < 0; q--) index = Pick(q);
+            for (int q = quality + 1; q < qualityOdds.Length && index < 0; q++) if (Weight(q) > 0) index = Pick(q);
+            if (index < 0) break;
             var reward = candidates[index];
             candidates.RemoveAt(index);
-            var rarity = Grade(reward);
-            if (rarity == ItemRarity.Legendary && LegendaryChance <= 0) continue;
-            offers.Add(new Offer { Reward = reward, Rarity = rarity, Price = Price(rarity) });
+            offers.Add(new Offer { Reward = reward, Quality = Quality(reward), Price = Price(Quality(reward)) });
         }
         Changed?.Invoke();
     }
 
-    private int Pick(ItemRarity grade)
+    // Chance that one display slot rolls this quality: the authored odds, with quality 1 and above
+    // boosted by destroyed cores and investment, and locked qualities left out.
+    public float Chance(int quality)
+    {
+        float total = 0;
+        for (int q = 0; q < qualityOdds.Length; q++) total += Weight(q);
+        return total > 0 ? Weight(quality) / total : 0;
+    }
+
+    private float Weight(int quality)
+    {
+        if (quality < 0 || quality >= qualityOdds.Length || (quality >= lockedQuality && Invested < qualityUnlock)) return 0;
+        return qualityOdds[quality] * (quality > 0 ? 1 + Boost : 1);
+    }
+
+    private int RollQuality()
+    {
+        float roll = Next01();
+        for (int q = qualityOdds.Length - 1; q > 0; q--)
+            if ((roll -= Chance(q)) < 0) return q;
+        return 0;
+    }
+
+    private int Pick(int quality)
     {
         int count = 0;
-        foreach (var reward in candidates) if (Grade(reward) == grade) count++;
+        foreach (var reward in candidates) if (Quality(reward) == quality) count++;
         if (count == 0) return -1;
         int chosen = random.NextIndex(count);
         for (int i = 0; i < candidates.Count; i++)
-            if (Grade(candidates[i]) == grade && chosen-- == 0) return i;
+            if (Quality(candidates[i]) == quality && chosen-- == 0) return i;
         return -1;
     }
 
-    // Attack-only rewards carry no rarity; sell them as rare.
-    private static ItemRarity Grade(RunReward reward) => reward.item != null ? reward.item.Rarity : ItemRarity.Rare;
+    private int Quality(RunReward reward) => reward.item != null ? reward.item.Quality : attackRewardQuality;
 
-    private int Price(ItemRarity rarity)
+    private int Price(int quality)
     {
-        int price = rarity == ItemRarity.Legendary ? legendaryPrice : rarity == ItemRarity.Rare ? rarePrice : commonPrice;
+        int price = qualityPrices[Mathf.Min(quality, qualityPrices.Length - 1)];
         return survival.Player.GetComponent<IsaacPassiveRuntime>()?.Price(price) ?? price;
     }
 
