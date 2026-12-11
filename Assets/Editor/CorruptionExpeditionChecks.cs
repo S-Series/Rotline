@@ -152,7 +152,7 @@ public static class CorruptionExpeditionChecks
                 else Need(shape != startShape, "Another seed gives another start region.");
                 // This scene is thrown away below, so its cores can be spent on a placement test.
                 for (int i = 0; i < 30; i++)
-                    Need(!expedition.TrySpawnCore() || !field.IsStartRegion(expedition.Cores[^1].transform.position), "Cores never appear inside the start region.");
+                    Need(!expedition.TrySpawnCore() || !field.IsSanctuary(expedition.Cores[^1].transform.position), "Cores never appear inside the sanctuary.");
                 AlphaSession.Begin(0, false, phase == 2 ? 43 : 42);
                 SceneManager.LoadScene(ExpeditionScene.CorruptionSceneName);
                 next = EditorApplication.timeSinceStartup + 1.25;
@@ -175,6 +175,7 @@ public static class CorruptionExpeditionChecks
 
             Vector2 home = run.Expedition.Map.StartPosition;
             Terrain(run, field, home);
+            Sanctuary(field, home);
             NeutralGround(field, home, 4);
             Gauge(run, status, field, Clear(run, field, home + new Vector2(14, 0)));
             Purified(run, status, field, Clear(run, field, home + new Vector2(-14, 0)));
@@ -226,6 +227,22 @@ public static class CorruptionExpeditionChecks
             for (int x = -100; x <= 100; x++) shape.Append(field.IsPurified(home + new Vector2(x, y)) ? '1' : '0');
         Debug.Log($"[CorruptionExpeditionChecks] start region: seed {map.Seed}, {share:P1} of {land} land cells, reach {nearest:0} to {farthest:0}.");
         return shape.ToString();
+    }
+
+    // Only the sanctuary keeps its purified land; the rest of the start region runs out like any other.
+    private static void Sanctuary(CorruptionField field, Vector2 home)
+    {
+        Vector2 outside = home;
+        for (int i = 0; i < 16 && outside == home; i++)
+        {
+            Vector2 point = home + new Vector2(Mathf.Cos(i * Mathf.PI / 8), Mathf.Sin(i * Mathf.PI / 8)) * 16;
+            if (field.IsPurified(point) && !field.IsSanctuary(point)) outside = point;
+        }
+        Need(field.IsSanctuary(home) && outside != home, "The start stands in a sanctuary inside the larger start region.");
+        var advance = typeof(CorruptionField).GetMethod("AdvancePurified", BindingFlags.Instance | BindingFlags.NonPublic);
+        for (int i = 0; i < 80; i++) advance.Invoke(field, new object[] { .25f });
+        Need(field.IsPurified(home) && field.Seed(home) == 0, "Sanctuary ground stays purified.");
+        Need(!field.IsPurified(outside) && field.PurifiedCellCount < 400, $"The rest of the start region returns to neutral ({field.PurifiedCellCount} cells left).");
     }
 
     // The rules below start from neutral ground: cleanse the hub's surroundings and let all purified land, the start region included, run out.

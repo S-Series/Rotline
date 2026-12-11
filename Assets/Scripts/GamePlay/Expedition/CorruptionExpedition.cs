@@ -134,7 +134,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
             float distance = Mathf.Lerp(minimumDistance, maximumDistance, Next01());
             Vector2 point = field.ExpeditionCellCenter(field.ExpeditionCell(player + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance));
             if (!map.Boundary.Contains(point) || TooClose(point, map.StartPosition) || TooClose(point, map.ShopPosition) ||
-                TooClose(point, map.ReturnPosition) || map.TryLocateNest(point, out _) || !map.IsReachable(point) || field.IsStartRegion(point) ||
+                TooClose(point, map.ReturnPosition) || map.TryLocateNest(point, out _) || !map.IsReachable(point) || field.IsSanctuary(point) ||
                 Physics2D.OverlapCircle(point, 1f, 1 << 8) != null) continue;
             SpawnCoreAt(point);
             return true;

@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 
 // A run that starts rotten: all the land is corrupted except a purified region around the start.
+// That region fades like any purified land; only the ground inside a PurifiedSanctuary stays purified.
 public sealed partial class CorruptionField
 {
     [Header("Corrupted start (expedition only)")]
@@ -14,11 +15,9 @@ public sealed partial class CorruptionField
     [SerializeField, Range(0, .9f)] private float startRegionRoughness = .6f;
     [Tooltip("World size of one bulge or dent in the region's edge.")]
     [SerializeField, Min(1)] private float startRegionFeatureSize = 25;
-    [Tooltip("On: the start region stays purified for the whole run. Off: it fades like any purified land and can rot again.")]
-    [SerializeField] private bool startRegionPermanent = true;
 
-    private HashSet<Vector3Int> startRegion;
-    public bool IsStartRegion(Vector2 position) => startRegion != null && startRegion.Contains(Cell(position));
+    private readonly HashSet<Vector3Int> sanctuaryCells = new();
+    public bool IsSanctuary(Vector2 position) => sanctuaryCells.Contains(Cell(position));
 
     private void CorruptAllButStart()
     {
@@ -38,7 +37,7 @@ public sealed partial class CorruptionField
             return (point - center).magnitude * (1 + startRegionRoughness * (noise * 2 - 1));
         }
         int target = Mathf.RoundToInt(land.Count * startPurifiedShare);
-        var region = startRegion = new HashSet<Vector3Int>();
+        var region = new HashSet<Vector3Int>();
         var seen = new HashSet<Vector3Int> { start };
         var edge = new SortedSet<(float score, int x, int y)> { (0, start.x, start.y) };
         while (region.Count < target && edge.Count > 0)
@@ -51,17 +50,25 @@ public sealed partial class CorruptionField
                 if (land.Contains(cell + step) && seen.Add(cell + step)) edge.Add((Score(cell + step), cell.x + step.x, cell.y + step.y));
         }
 
+        var sanctuaries = FindObjectsByType<PurifiedSanctuary>(FindObjectsSortMode.None);
+        bool InSanctuary(Vector3Int cell)
+        {
+            Vector2 point = groundTilemap.GetCellCenterWorld(cell);
+            foreach (var sanctuary in sanctuaries) if (sanctuary.Contains(point)) return true;
+            return false;
+        }
         float strength = Mathf.Max(.01f, resistancePerCell);
-        float until = startRegionPermanent ? float.PositiveInfinity : purifiedClock + purifiedSeconds;
         var corrupted = new List<Vector3Int>(land.Count);
         infectedSet.EnsureCapacity(land.Count);
         remaining.EnsureCapacity(land.Count);
         foreach (var cell in land)
         {
-            if (region.Contains(cell))
+            bool sanctuary = InSanctuary(cell);
+            if (sanctuary) sanctuaryCells.Add(cell);
+            if (sanctuary || region.Contains(cell))
             {
                 if (infectedSet.Contains(cell)) Remove(cell); // corruption painted in the scene
-                MarkPurified(cell, until);
+                MarkPurified(cell, sanctuary ? float.PositiveInfinity : purifiedClock + purifiedSeconds);
             }
             else if (infectedSet.Add(cell))
             {
@@ -73,8 +80,8 @@ public sealed partial class CorruptionField
         var tiles = new TileBase[corrupted.Count];
         Array.Fill(tiles, corruptionTile);
         corruptionTilemap.SetTiles(corrupted.ToArray(), tiles);
-        // Only corruption next to the region has a clean neighbour.
-        foreach (var cell in region)
+        // Only corruption next to purified land has a clean neighbour.
+        foreach (var cell in purifiedUntil.Keys)
             foreach (var step in Directions) UpdateFrontier(cell + step);
     }
 }
