@@ -17,6 +17,9 @@ public sealed partial class CorruptionField
     [Tooltip("On: the start region stays purified for the whole run. Off: it fades like any purified land and can rot again.")]
     [SerializeField] private bool startRegionPermanent = true;
 
+    private HashSet<Vector3Int> startRegion;
+    public bool IsStartRegion(Vector2 position) => startRegion != null && startRegion.Contains(Cell(position));
+
     private void CorruptAllButStart()
     {
         var land = expeditionMap.ReachableCells;
@@ -35,7 +38,7 @@ public sealed partial class CorruptionField
             return (point - center).magnitude * (1 + startRegionRoughness * (noise * 2 - 1));
         }
         int target = Mathf.RoundToInt(land.Count * startPurifiedShare);
-        var region = new HashSet<Vector3Int>();
+        var region = startRegion = new HashSet<Vector3Int>();
         var seen = new HashSet<Vector3Int> { start };
         var edge = new SortedSet<(float score, int x, int y)> { (0, start.x, start.y) };
         while (region.Count < target && edge.Count > 0)

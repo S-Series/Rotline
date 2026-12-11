@@ -150,6 +150,9 @@ public static class CorruptionExpeditionChecks
                 string shape = StartRegion(run, field);
                 if (phase == 2) startShape = shape;
                 else Need(shape != startShape, "Another seed gives another start region.");
+                // This scene is thrown away below, so its cores can be spent on a placement test.
+                for (int i = 0; i < 30; i++)
+                    Need(!expedition.TrySpawnCore() || !field.IsStartRegion(expedition.Cores[^1].transform.position), "Cores never appear inside the start region.");
                 AlphaSession.Begin(0, false, phase == 2 ? 43 : 42);
                 SceneManager.LoadScene(ExpeditionScene.CorruptionSceneName);
                 next = EditorApplication.timeSinceStartup + 1.25;

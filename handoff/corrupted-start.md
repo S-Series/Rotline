@@ -16,6 +16,7 @@ updated: 2026-12-11
 - `ExpeditionMap.cs`: `ReachableCells`(출발점에서 걸어갈 수 있는 칸 집합) 노출.
 - `Assets/Scenes/CorruptionExpedition.unity`: `CorruptionField`에 값 4줄만 추가(0.1 / 0.6 / 25 / 켬). 다른 씬은 기본값 0이라 그대로다.
 - `Assets/Editor/CorruptionExpeditionChecks.cs`: 시작 구역 검사(넓이, 시드 재현, 불규칙한 테두리) 추가. 기존 규칙 검사는 중립 땅이 필요해 `NeutralGround`로 출발점 둘레를 중립으로 만든 뒤 돈다. `RunSpread`는 "중립이 된 땅으로 오염이 되돌아온다"로 고쳐 썼다(예전: 씨앗 20곳이 각자 자란다). `RunPerf`의 구멍 위치는 20 → 80.
+- 사용자 확정(2026-12-11): 시작 구역은 영구 유지, 구조물을 놓을 예정. 오염핵은 시작 구역 안에 생기지 않게 했다(`IsStartRegion`, `CorruptionExpedition.TrySpawnCore`). 규칙 검사 215개 항목 통과.
 - 검사 결과는 아래 "검사" 참고.
 
 ## 검사
@@ -28,7 +29,7 @@ worktree에서 2026-12-11에 돌렸고 전부 종료 코드 0이다.
 
 ## Next
 
-- 사용자 결정 대기(문서 9절 0번): 시작 구역 영구 여부, 오염핵 유지·위치, 재오염 속도, 구역 밖 적 강화·오염도 수치, 되찾은 비율 HUD.
+- 사용자 결정 대기(문서 9절 0번): 재오염 속도, 구역 밖 적 강화·오염도 수치, 되찾은 비율 HUD.
 - 씬 로딩 때 약 0.9초(에디터)가 든다. 줄이려면 오염 Tilemap 일괄 칠하기(약 0.35초)를 렌더러가 꺼진 씬에서 건너뛰는 방법이 있다.
 
 ## Blockers
