@@ -127,7 +127,7 @@ public static class RunUIRepair
             Field(plan, marker, hud, "HUD", typeof(GameObject), plan.hudCanvas, field);
         foreach (var field in new[] { "status|Status/Status Text", "inventory|Recent Rewards", "objective|Objective", "heading|Choice Overlay/Heading", "details|Choice Overlay/Details" })
             Field(plan, marker, hud, "HUD", typeof(Text), plan.hudCanvas, field);
-        foreach (var field in new[] { "healthFill|Status/Health Bar/Fill", "experienceFill|Status/Experience Bar/Fill", "resourceFill|Status/Resource Bar/Fill" })
+        foreach (var field in new[] { "healthFill|Status/Health Bar/Fill", "resourceFill|Status/Resource Bar/Fill" })
             Field(plan, marker, hud, "HUD", typeof(Image), plan.hudCanvas, field);
         foreach (var field in new[] { "resume|Choice Overlay/Resume", "restart|Choice Overlay/Restart", "mainMenu|Choice Overlay/Main Menu", "equipment|Choice Overlay/Equipment", "settings|Choice Overlay/Settings" })
             Field(plan, marker, hud, "HUD", typeof(Button), plan.hudCanvas, field);

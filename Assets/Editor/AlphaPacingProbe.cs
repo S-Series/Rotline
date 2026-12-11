@@ -81,7 +81,7 @@ public static class AlphaPacingProbe
             }
             if (run.Elapsed < 60f) { next = EditorApplication.timeSinceStartup + 0.08; return; }
             Debug.Log($"[AlphaPacing] {run.Player.Definition.CharacterId}: first kill {firstKill:0.0}s, " +
-                $"kills {run.Kills}, peak active {maxEnemies}, level {run.Experience.Level}, health {run.Health.Current:0} at 60s.");
+                $"kills {run.Kills}, peak active {maxEnemies}, health {run.Health.Current:0} at 60s.");
             if (errors) throw new InvalidOperationException("Pacing sample logged a runtime error.");
             if (character == 0)
             {

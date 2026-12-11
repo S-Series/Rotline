@@ -416,13 +416,13 @@ public static class IsaacPassiveChecks
     {
         // Kills pay coins only, so the Contract doubles or removes the kill coins.
         Hit(10); var source = Acquire(IsaacPassiveKind.ContractFromBelow);
-        int drops = run.Pickups.ActiveCount, coins = alpha.Coins, kills = run.Kills;
+        int coins = alpha.Coins, kills = run.Kills;
         Seed(v => v < 2f / 3f); Spawn(8).TakeDamage(float.MaxValue);
-        Need(run.Kills == kills + 1 && alpha.Coins == coins + 4 && run.Pickups.ActiveCount == drops,
-            "Winning Contract roll doubles the kill coins but not kill progression, and drops nothing.");
+        Need(run.Kills == kills + 1 && alpha.Coins == coins + 4 && run.State == SurvivalRunState.Running,
+            "Winning Contract roll doubles the kill coins but not kill progression, and opens no reward.");
         coins = alpha.Coins; kills = run.Kills;
         Seed(v => v >= 2f / 3f); Spawn(8).TakeDamage(float.MaxValue);
-        Need(run.Kills == kills + 1 && alpha.Coins == coins && run.Pickups.ActiveCount == drops,
+        Need(run.Kills == kills + 1 && alpha.Coins == coins && run.State == SurvivalRunState.Running,
             "Losing1/3 roll really removes the kill coins while preserving kill progression.");
         Remove(source); Clean();
         Debug.Log("[IsaacPassiveSingle] ContractFromBelow PASS");

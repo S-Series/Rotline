@@ -72,12 +72,8 @@ public static class SurvivalRunChecks
                 var enemy = Object.FindFirstObjectByType<EnemyActor>();
                 int before = run.Kills;
                 enemy.TakeDamage(float.MaxValue);
-                Require(run.Kills == before + 1 && run.Pickups.ActiveCount == 0 && run.Experience.Current == 0d &&
-                    run.State == SurvivalRunState.Running, "A kill must count once and drop no experience, healing or treasure.");
-                run.Player.GetComponent<PlayerItemInventory>().AddItem(run.Definition.levelRewards[0]);
-                run.CollectExperience(4f);
-                Require(run.Experience.Level == 2 && run.State == SurvivalRunState.ChoosingReward, "XP +50% must trigger level reward.");
-                Require(run.Experience.Current >= 1d, "XP overflow must be retained.");
+                Require(run.Kills == before + 1 && run.State == SurvivalRunState.Running, "A kill must count once and open no reward.");
+                run.QueueReward(false);
                 Require(Time.timeScale == 0f && run.Choices.Count == 3 && run.Choices.Select(c => c.item).Distinct().Count() == 3, "Three distinct choices must pause simulation.");
                 Require(!run.ChooseReward(-1), "Invalid reward selection must not consume a reward.");
                 phase++; next = EditorApplication.timeSinceStartup + 0.8;
@@ -108,10 +104,10 @@ public static class SurvivalRunChecks
                 int attackStacks = combat.CountAttackItem(attack);
                 Require(attackIndex >= 0 && run.ChooseReward(attackIndex), "Treasure must offer and grant a supported attack modifier.");
                 Require(combat.CountAttackItem(attack) == attackStacks + 1, "Treasure must update the live owned attack contribution, including no-shape sword modifiers.");
-                run.CollectExperience(50f);
+                for (int i = 0; i < 3; i++) run.QueueReward(false);
                 int rewards = 0;
                 while (run.State == SurvivalRunState.ChoosingReward && rewards++ < 32) Require(run.ChooseReward(0), "Overflow rewards must be selectable.");
-                Require(rewards > 1 && run.IsRunning, "Multiple levels must queue all rewards and resume.");
+                Require(rewards > 1 && run.IsRunning, "Queued rewards must all be offered in turn and then resume.");
                 run.TogglePause(); Require(run.State == SurvivalRunState.Paused && Time.timeScale == 0f, "Pause must freeze run.");
                 run.TogglePause(); Require(run.IsRunning, "Resume must restore run.");
                 // Advance through the normal Update path to test stage escalation and victory.
@@ -128,7 +124,7 @@ public static class SurvivalRunChecks
             }
             else if (phase == 4)
             {
-                Require(run != firstRun && run.IsRunning && run.Kills == 0 && run.Experience.Level == 1 && run.Acquired.Count == 0,
+                Require(run != firstRun && run.IsRunning && run.Kills == 0 && run.Acquired.Count == 0,
                     "Restart must reset run progression and preserve usable input.");
                 Require(run.Player.GetComponent<PlayerItemInventory>().ItemCount == 0 && run.Health.Current == run.Health.Maximum,
                     "Restart must clear acquired modifiers and restore health.");
@@ -139,7 +135,7 @@ public static class SurvivalRunChecks
             {
                 Require(run.State == SurvivalRunState.Won && Time.timeScale == 0f, "Duration must trigger victory.");
                 Require(!errors, "Runtime logged errors.");
-                Debug.Log($"[SurvivalChecks] {checks} checks passed: contact, XP, choices, item effects, treasure, pause, death, restart and victory.");
+                Debug.Log($"[SurvivalChecks] {checks} checks passed: contact, kills, choices, item effects, treasure, pause, death, restart and victory.");
                 Exit(0);
             }
         }

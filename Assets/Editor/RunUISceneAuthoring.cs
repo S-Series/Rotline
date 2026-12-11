@@ -48,7 +48,6 @@ public static class RunUISceneAuthoring
         var panel = Panel(canvas.transform, "Status", new Vector2(18, -18), new Vector2(420, 162), new Color(0.025f, 0.035f, 0.055f, 0.95f));
         var status = Label(panel, "Status Text", "", new Vector2(14, -8), new Vector2(395, 78), 17);
         var health = Bar(panel, "Health Bar", new Vector2(14, -92), new Color(0.95f, 0.3f, 0.35f));
-        var experience = Bar(panel, "Experience Bar", new Vector2(14, -115), new Color(0.2f, 0.8f, 0.95f));
         var resource = Bar(panel, "Resource Bar", new Vector2(14, -138), new Color(0.85f, 0.65f, 0.3f));
         var inventory = Label(canvas.transform, "Recent Rewards", "", new Vector2(18, -190), new Vector2(390, 320), 16);
         var objective = Label(canvas.transform, "Objective", "", new Vector2(470, -18), new Vector2(780, 170), 20);
@@ -76,7 +75,6 @@ public static class RunUISceneAuthoring
         Set(data, "objective", objective);
         Set(data, "hints", hints.gameObject);
         Set(data, "healthFill", health);
-        Set(data, "experienceFill", experience);
         Set(data, "resourceFill", resource);
         Set(data, "overlay", overlay.gameObject);
         Set(data, "heading", heading);
@@ -112,7 +110,7 @@ public static class RunUISceneAuthoring
         var settings = Group(canvas.transform, "Settings");
         var volume = Button(settings, "Volume", "", new Vector2(76, -240), new Vector2(430, 70));
         var volumeLabel = volume.GetComponentInChildren<Text>();
-        Label(settings, "Controls", "WASD 이동 · 자동 공격 · 좌클릭 차지 · Shift 회피\nQ/E 전투·정화 · R 능력 · F 상호작용\n붉은 탄막을 피하고, 파란 경험치 조각을 모으세요.\n아이템 효과는 같은 종류도 중첩됩니다.",
+        Label(settings, "Controls", "WASD 이동 · 자동 공격 · 좌클릭 차지 · Shift 회피\nQ/E 전투·정화 · R 능력 · F 상호작용\n붉은 탄막을 피하세요.\n아이템 효과는 같은 종류도 중첩됩니다.",
             new Vector2(76, -345), new Vector2(1100, 190), 26);
 
         var inventory = Group(canvas.transform, "Equipment");

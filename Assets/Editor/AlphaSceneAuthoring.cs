@@ -55,7 +55,6 @@ public static class AlphaSceneAuthoring
 
         var square = Square();
         var run = RunUIRepair.Apply(plan);
-        var pickups = Ensure<RunPickupField>(root); SetMissing(pickups, "sprite", square);
         var shots = Ensure<AlphaHostileShots>(root); SetMissing(shots, "sprite", square);
         SetMissing(arena, "tileSprite", square);
         if (!hasProps)

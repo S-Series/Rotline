@@ -5,30 +5,33 @@ branch: claude/project-thread-y6zrv1
 updated: 2026-12-11
 ---
 
-# 처치 드롭 제거
+# 처치 드롭과 경험치·레벨 제거
 
-적을 처치하면 경험치·회복·보물이 떨어지던 시스템을 모든 모드에서 없앤다. worktree는 `.worktrees/kill-drops`.
+적 처치 드롭(경험치·회복·보물)과 경험치·레벨 시스템을 모든 모드에서 없앴다. 사용자 결정(2026-12-11): 회복 드롭도 제거, 레벨 시스템은 아예 제거. worktree는 `.worktrees/kill-drops`.
 
 ## Done
 
-- `SurvivalRunController.OnEnemyKilled`: 처치 수와 처치 동전(2, 계약 아이템 배수)만 남김. `Collect(kind, amount)`는 `CollectExperience(amount)`로 바뀜.
-- `RunPickupField`: 경험치 조각 전용으로 단순화(`Spawn(position, amount)`). 오염핵 파괴 보상만 사용한다.
-- `SurvivalRunDefinition`과 `Assets/Data/Runs/SurvivalRun.asset`: `treasureEveryKills`, `experiencePerKill`, `healingDropChance`, `healAmount` 삭제.
-- 검사: `SurvivalRunChecks`, `IsaacPassiveChecks`(Contract), `CorruptionExpeditionChecks`(처치 시 드롭 없음, 오염핵은 조각 하나).
-- 문서: `SurvivalRun.md`, `Expedition.md`, `AlphaGuide.md`, `CorruptionExpedition.md`, `CombatArchitecture.md`, `TemporaryItems.md`.
+- `SurvivalRunController`: 처치는 처치 수와 처치 동전(2, 계약 아이템 배수)만 올린다. 경험치, 레벨업 보상, 드롭 수집 코드는 삭제.
+- `PlayerExperience`, `RunPickupField` 스크립트 삭제. 씬 4개(`CorruptionExpedition`, `Gameplay`, `OvalExpedition`, `ItemTest`)의 YAML에서 해당 컴포넌트와 HUD의 `Experience Bar`, `experienceFill` 바인딩을 직접 지웠다.
+- `SurvivalRunHUD`: 레벨·경험치 표시 삭제.
+- `CorruptionExpedition`: 오염핵 파괴 보상에서 경험치 삭제(동전 15는 유지).
+- `ExpeditionVolcanoReward`(OvalExpedition 전용): 경험치 3 대신 동전 10을 준다. 임시값이며 사용자 확인 전이다.
+- `SurvivalRunDefinition`과 `SurvivalRun.asset`: 처치 드롭 수치 4개 삭제.
+- 에디터 도구(`BatchCheckGuard`, `RunUIRepair`, `RunUISceneAuthoring`, `AlphaSceneAuthoring`, `SurvivalRunSetup`, `AlphaPacingProbe`)와 검사, 문서 갱신.
 
-남긴 것: 처치 동전, 오염핵 파괴 경험치 조각, 레벨업 선택, 잠긴 상자와 알파 보물 방의 보물 선택, 화산 보상 경험치.
+남긴 것: 보상 선택 화면(`QueueReward`), 잠긴 상자와 알파 보물 방의 보물 선택, 상점, 처치 동전. `QueueReward(false)`와 `levelRewards`는 이름만 "레벨"이고 기본 보상 후보 풀로 계속 쓰인다.
 
 검사 결과(2026-12-11, 이 worktree):
 
-- `CorruptionExpeditionChecks.RunBatch`: 통과(77 assertions).
-- `SurvivalRunChecks.RunBatch`: 3회 모두 "Treasure must offer and grant a supported attack modifier."에서 실패. 예전부터 있던 무작위 실패이고, 이번에 바꾼 처치·경험치 단언은 그 앞에서 통과했다.
-- `IsaacPassiveChecks.RunBatch`: Play 전 전제("Saved candidate service and references must exist before Play.")에서 실패해 Contract 검사까지 가지 못했다. 고친 Contract 검사는 컴파일만 확인됐다.
+- 통과: `CorruptionExpeditionChecks.RunBatch`(77), `ExpeditionMechanicChecks.RunVolcano`(19), `ExpeditionMechanicChecks.RunIntegrated`(19), `AlphaChecks.RunBatch`(40).
+- `SurvivalRunChecks.RunBatch`: "Treasure must offer and grant a supported attack modifier."에서 실패. 예전부터 있던 무작위 보물 후보 실패이고, 바꾼 단언은 그 앞에서 통과했다.
+- `IsaacPassiveChecks.RunBatch`: 드롭 제거 커밋 시점에 Play 전 전제("Saved candidate service and references must exist before Play.")에서 실패. 고친 Contract 검사는 컴파일만 확인됐다.
 
 ## Next
 
-- 사용자 확인 대기: 회복 드롭까지 지운 것이 맞는지, 경험치·레벨 자체도 없앨지. Gameplay 단독 생존 런은 이제 경험치 경로가 없다.
-- 씬에 남은 `RunPickupField`의 옛 직렬화 값(healingColor 등)은 씬을 다시 저장하면 사라진다. 일부러 씬은 건드리지 않았다.
+- 쓰이지 않게 된 것 정리(사용자 결정 필요): `ExperienceGainRate` 능력치와 `Item_Experience50`(학습 노트, 보상·상점 후보에 그대로 나옴), `PickupRange` 능력치와 프로필의 `magnet` 강화. 아이템 데이터는 상점 등급 작업(`claude/project-thread-4m3q7b`)과 겹쳐서 건드리지 않았다.
+- HUD의 `Resource Bar`는 경험치 바가 있던 자리 아래에 그대로 있다. 배치는 Editor에서 조정.
+- Gameplay 단독 생존 런은 보상 선택을 여는 경로가 없다.
 
 ## Blockers
 

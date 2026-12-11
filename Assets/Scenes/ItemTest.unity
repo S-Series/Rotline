@@ -4594,7 +4594,6 @@ GameObject:
   - component: {fileID: 584573817}
   - component: {fileID: 584573814}
   - component: {fileID: 584573812}
-  - component: {fileID: 584573816}
   - component: {fileID: 584573815}
   m_Layer: 6
   m_Name: Player
@@ -4685,20 +4684,6 @@ MonoBehaviour:
   enemyLayers:
     serializedVersion: 2
     m_Bits: 128
---- !u!114 &584573816
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 584573810}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f8eaf6b341f7128489ed3c034a418c28, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerExperience
-  firstLevelExperience: 5
-  levelGrowth: 1.25
 --- !u!50 &584573817
 Rigidbody2D:
   serializedVersion: 5

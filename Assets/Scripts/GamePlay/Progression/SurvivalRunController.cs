@@ -13,9 +13,7 @@ public sealed class SurvivalRunController : MonoBehaviour
     [SerializeField] private PlayerCharacter player;
     [SerializeField] private SpawnDirector spawner;
     private PlayerHealth health;
-    private PlayerExperience experience;
     private PlayerItemInventory inventory;
-    private RunPickupField pickups;
     private ExpeditionScene expeditionScene;
     public ExpeditionRun Expedition { get; private set; }
     private readonly Queue<bool> pendingRewards = new();
@@ -29,12 +27,10 @@ public sealed class SurvivalRunController : MonoBehaviour
     public bool IsRunning => ready && State == SurvivalRunState.Running;
     public PlayerCharacter Player => player;
     public PlayerHealth Health => health;
-    public PlayerExperience Experience => experience;
     public SurvivalRunDefinition Definition => definition;
     public IReadOnlyList<RunReward> Choices => choices;
     public IReadOnlyList<string> Acquired => acquired;
     public void RecordAcquisition(string title) { if (!string.IsNullOrEmpty(title)) acquired.Add(title); }
-    public RunPickupField Pickups => pickups;
     public int Kills { get; private set; }
     public float Elapsed { get; private set; }
     public int Stage => expeditionScene != null ? 1 : 1 + Mathf.FloorToInt(Elapsed / Mathf.Max(1f, definition.stageSeconds));
@@ -61,13 +57,8 @@ public sealed class SurvivalRunController : MonoBehaviour
         previousTimeScale = Time.timeScale;
         expeditionScene = GetComponent<ExpeditionScene>();
         health = player.GetComponent<PlayerHealth>();
-        experience = player.GetComponent<PlayerExperience>();
         inventory = player.GetComponent<PlayerItemInventory>();
-        pickups = GetComponent<RunPickupField>();
-        if (pickups == null) { Debug.LogError("Survival Run needs its authored RunPickupField.", this); enabled = false; return; }
-        pickups.Initialize(this);
         health.Died += OnDeath;
-        experience.LeveledUp += OnLevelUp;
         spawner.EnemyKilled += OnEnemyKilled;
         Expedition = GetComponent<ExpeditionRun>();
         bool expeditionReady = expeditionScene == null || expeditionScene.IsReady;
@@ -106,15 +97,10 @@ public sealed class SurvivalRunController : MonoBehaviour
     {
         if (!IsRunning) return;
         Kills++;
-        // A kill pays coins only; it drops no experience, healing or treasure.
+        // A kill pays coins only. There are no drops, experience or levels.
         int copies = player.GetComponent<IsaacPassiveRuntime>()?.KillRewardCopies() ?? 1;
         GetComponent<AlphaRunController>()?.GrantKillCoins(2 * copies);
     }
-    public void CollectExperience(float amount)
-    {
-        if (IsRunning) experience.AddExperience(amount);
-    }
-    private void OnLevelUp(int level) => QueueReward(false);
     public void QueueReward(bool treasure)
     {
         if (!ready || State == SurvivalRunState.Won || State == SurvivalRunState.Lost) return;
@@ -224,7 +210,6 @@ public sealed class SurvivalRunController : MonoBehaviour
     {
         if (!ready) return;
         if (health != null) health.Died -= OnDeath;
-        if (experience != null) experience.LeveledUp -= OnLevelUp;
         if (spawner != null) spawner.EnemyKilled -= OnEnemyKilled;
         Time.timeScale = previousTimeScale;
         if (AppRoot.Instance != null) AppRoot.Instance.Input.SetGameplayEnabled(true);

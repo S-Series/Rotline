@@ -4,7 +4,7 @@ using UnityEngine;
 public sealed class ExpeditionVolcanoReward : ExpeditionNestMechanic
 {
     [SerializeField] private Transform marker;
-    [SerializeField, Min(.1f)] private float experienceAmount = 3;
+    [SerializeField, Min(0)] private int coinReward = 10;
     [SerializeField, Min(.1f)] private float interactRadius = 1.25f;
 
     private VolcanoRuntimeTerrain terrain;
@@ -22,8 +22,8 @@ public sealed class ExpeditionVolcanoReward : ExpeditionNestMechanic
         if (!Nest.PatternRoot.TryGetComponent<VolcanoRuntimeTerrain>(out var source) ||
             !source.TryGetZone(Nest.Core, out var core) || !source.TryGetRoom(core.RoomId, out _)) return true;
 
-        if (marker == null || marker == transform || !marker.IsChildOf(transform) || Survival.Experience == null ||
-            !float.IsFinite(experienceAmount) || experienceAmount <= 0 || !float.IsFinite(interactRadius) || interactRadius <= 0 ||
+        if (marker == null || marker == transform || !marker.IsChildOf(transform) ||
+            !float.IsFinite(interactRadius) || interactRadius <= 0 ||
             !Run.Map.TryGetSlot(ExpeditionSlotId.VolcanoDetour, out var slot) ||
             !source.TryGetZone(slot.Position, out var zone) || !source.TryGetRoom(zone.RoomId, out var room) ||
             room.Role != VolcanoNestRoomRole.Reward)
@@ -49,10 +49,9 @@ public sealed class ExpeditionVolcanoReward : ExpeditionNestMechanic
             !terrain.TryGetZone(player, out var zone) || zone.RoomId != rewardRoomId ||
             Physics2D.Linecast(player, rewardPosition, 1 << 8).collider != null) return;
 
-        // Experience can synchronously open the existing level-up menu.
         claimed = true;
         SetMarkerVisible(false);
-        Survival.Experience.AddExperience(experienceAmount);
+        Survival.GetComponent<AlphaRunController>()?.GrantKillCoins(coinReward);
     }
 
     private void SetMarkerVisible(bool visible)

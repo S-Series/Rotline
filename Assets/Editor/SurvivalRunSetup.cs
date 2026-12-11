@@ -38,7 +38,7 @@ public static class SurvivalRunSetup
         }
         AssetDatabase.SaveAssets();
         definition = AssetDatabase.LoadAssetAtPath<SurvivalRunDefinition>(path);
-        Ensure<PlayerHealth>(player.gameObject); Ensure<PlayerExperience>(player.gameObject); Ensure<PlayerItemInventory>(player.gameObject);
+        Ensure<PlayerHealth>(player.gameObject); Ensure<PlayerItemInventory>(player.gameObject);
         var run = RunUIRepair.Apply(repair);
         var hudSettings = new SerializedObject(run.GetComponent<SurvivalRunHUD>());
         foreach (var canvas in RunUIRepair.Components<Canvas>(scene))

@@ -26,4 +26,4 @@ Gameplay 씬에서 바로 Play하거나 메뉴에서 Gameplay 필드 모드로 �
 - `Purification Display` 하위 **Purification HUD / Status Panel / Status**, **Range Ring**, **Target Ring**, **Purification Beam**: HUD 배치·크기·글꼴·색과 조준 표시의 굵기·재질. 오브젝트는 씬에 저장되며 실행 중 새로 만들지 않습니다. HUD의 수치와 조준 표시 위치만 플레이 중 갱신됩니다.
 - `Attack Feedback` 하위 **Attack Range**, **Attack Aim**, **Attack Pulse**: 전투 모드의 사거리 원, 조준선, 공격 순간의 빛. 원은 검의 공격 사거리와 원거리 투사체의 이동 거리를 반영하며, HUD에도 수치가 나타납니다. 선의 색과 굵기는 각 오브젝트의 Line Renderer와 `AttackFeedbackView`에서 조정합니다.
 
-정화는 현재 안전한 이동 공간 확보를 위한 행동입니다. 정화 자체에 경험치나 영구 재화 보상을 지급하지 않습니다. 누적 정화량은 이번 플레이의 통계이며 재시작 시 초기화됩니다.
+정화는 현재 안전한 이동 공간 확보를 위한 행동입니다. 정화 자체에 영구 재화 보상을 지급하지 않습니다. 누적 정화량은 이번 플레이의 통계이며 재시작 시 초기화됩니다.

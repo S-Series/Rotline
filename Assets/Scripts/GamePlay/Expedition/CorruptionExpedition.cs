@@ -36,7 +36,6 @@ public sealed class CorruptionExpedition : MonoBehaviour
     [Header("Destroyed core")]
     [SerializeField, Range(0, 16)] private int purifyRadiusCells = 6;
     [SerializeField, Min(0)] private int coinReward = 15;
-    [SerializeField, Min(0)] private float experienceReward = 10f;
     [Header("Return to start")]
     [SerializeField] private Key returnKey = Key.B;
     [SerializeField, Min(0)] private float returnCooldown = 120f;
@@ -189,7 +188,6 @@ public sealed class CorruptionExpedition : MonoBehaviour
         Vector2 position = core.transform.position;
         field.Purify(position, purifyRadiusCells);
         GetComponent<AlphaRunController>()?.GrantKillCoins(coinReward);
-        if (experienceReward > 0 && survival.Pickups != null) survival.Pickups.Spawn(position, experienceReward);
         CoreDestroyed?.Invoke(core);
     }
 

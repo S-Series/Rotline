@@ -95,7 +95,7 @@ public static class BatchCheckGuard
         References(RequireScene<CorruptionField>(), "groundTilemap", "obstacleTilemap", "corruptionTilemap", "corruptionTile");
         var player = RequireScene<PlayerCharacter>();
         References(player, "definition");
-        foreach (Type type in new[] { typeof(PlayerStats), typeof(PlayerHealth), typeof(PlayerExperience),
+        foreach (Type type in new[] { typeof(PlayerStats), typeof(PlayerHealth),
             typeof(PlayerItemInventory), typeof(PlayerActionController), typeof(PlayerModeController), typeof(PlayerCombatController) })
             Require(player.GetComponent(type) != null, $"Gameplay/{player.name} needs saved {type.Name}.");
         References(player.GetComponent<PlayerCombatController>(), "equippedWeapon");
@@ -111,14 +111,13 @@ public static class BatchCheckGuard
         var hud = run.GetComponent<SurvivalRunHUD>();
         Require(hud != null && run.GetComponent<RunUIBindings>() != null,
             "Gameplay/Survival Run needs its saved HUD and system-page hierarchy.");
-        References(hud, "canvas", "statusPanel", "status", "inventory", "objective", "hints", "healthFill", "experienceFill",
+        References(hud, "canvas", "statusPanel", "status", "inventory", "objective", "hints", "healthFill",
             "resourceFill", "overlay", "heading", "details", "options", "resume", "restart", "mainMenu", "equipment", "settings");
         var alpha = run.GetComponent<AlphaRunController>();
         References(alpha, "ui");
         References(RequireScene<AlphaSystemView>(), "canvas", "shopPage", "settingsPage", "inventoryPage", "heading", "coins",
             "shopOffers", "volumeButton", "volumeLabel", "statsLabel", "itemRows", "attackRows", "backButton");
         References(RequireScene<AlphaArena>(), "ground", "obstacles", "gates", "treasureMarker", "shopMarker", "tileSprite");
-        References(RequireScene<RunPickupField>(), "sprite");
         References(RequireScene<AlphaHostileShots>(), "sprite");
         References(RequireScene<AlphaPlayerPresentation>(), "regularBody", "alphaBody");
         RequireScene<AlphaAudio>();
