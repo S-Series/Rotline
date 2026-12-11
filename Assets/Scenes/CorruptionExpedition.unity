@@ -2773,6 +2773,10 @@ MonoBehaviour:
   purifiedSeconds: 15
   purifiedFadeSeconds: 5
   purifiedColor: {r: 0.55, g: 1, b: 0.6, a: 0.45}
+  startPurifiedShare: 0.1
+  startRegionRoughness: 0.6
+  startRegionFeatureSize: 25
+  startRegionPermanent: 1
 --- !u!1 &291452906
 GameObject:
   m_ObjectHideFlags: 0

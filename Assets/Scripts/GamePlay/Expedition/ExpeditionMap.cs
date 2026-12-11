@@ -237,6 +237,9 @@ public sealed class ExpeditionMap : MonoBehaviour
     // Uses the same authored fixed and selected obstacle layers for navigation and corruption.
     public bool IsTerrainWalkable(Vector3Int groundCell) => layout != null && terrain.IsWalkable(groundCell, layout.Walls);
 
+    // Every ground cell that can be walked to from the start. Null on an ellipse floor without generated terrain.
+    internal HashSet<Vector3Int> ReachableCells => layout?.Reachable;
+
     // A validation/progression query. Use IsTerrainWalkable for high-frequency occupancy checks.
     public bool IsReachable(Vector2 position)
     {

@@ -34,8 +34,6 @@ public static class CorruptionExpeditionChecks
     // Batch entry: -executeMethod CorruptionExpeditionChecks.RunPerf (cost of spreading and drawing when nearly all land is corrupted)
     public static void RunPerf() => Begin("perf");
     private static int spreadStart;
-    private const int SpreadPatches = 20;
-    private static int spreadPatches;
 
     private static void Begin(string mode) => BatchCheckGuard.Run(Key, 150, () =>
     {
@@ -89,7 +87,7 @@ public static class CorruptionExpeditionChecks
                 {
                     // A small cleansed hole: a short edge to spread from and a few changed cells to draw.
                     float angle = i * Mathf.PI * 2 / rounds;
-                    rot.Purify(Clear(run, rot, hub + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 20), 1);
+                    rot.Purify(Clear(run, rot, hub + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 80), 1);
                     watch.Restart();
                     pulse.Invoke(rot, new object[] { false });
                     spreadMs += watch.Elapsed.TotalMilliseconds;
@@ -114,23 +112,15 @@ public static class CorruptionExpeditionChecks
                     var spawning = Object.FindFirstObjectByType<SpawnDirector>();
                     spawning.ClearEnemies();
                     spawning.enabled = false;
-                    // Many patches, as after a few dozen kills: each of them has to keep growing.
-                    int patches = 0;
-                    for (int i = 0; i < SpreadPatches; i++)
-                    {
-                        float angle = i * Mathf.PI * 2 / SpreadPatches;
-                        Vector2 point = run.Expedition.Map.StartPosition + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (16 + i % 3 * 9);
-                        if (run.Expedition.Map.IsReachable(point) && corruption.Seed(point) > 0) patches++;
-                    }
-                    Need(patches >= SpreadPatches / 2, $"Seed patches to spread from ({patches}).");
-                    spreadPatches = patches;
+                    // Reclaimed land that ran out: the corruption around it has to creep back in.
+                    NeutralGround(corruption, run.Expedition.Map.StartPosition, 2);
                     spreadStart = corruption.CorruptedCellCount;
                     Time.timeScale = 5f;
                     next = EditorApplication.timeSinceStartup + 4;
                     return;
                 }
-                Debug.Log($"[CorruptionExpeditionChecks] spread: {spreadPatches} patches, {spreadStart} -> {corruption.CorruptedCellCount} cells after {run.Elapsed:0}s.");
-                Need(corruption.CorruptedCellCount >= spreadStart + spreadPatches * 3, $"Every corruption patch spreads by itself in play ({spreadStart} -> {corruption.CorruptedCellCount}).");
+                Debug.Log($"[CorruptionExpeditionChecks] spread: {spreadStart} -> {corruption.CorruptedCellCount} cells after {run.Elapsed:0}s.");
+                Need(corruption.CorruptedCellCount >= spreadStart + 50, $"Corruption spreads back into neutral land by itself in play ({spreadStart} -> {corruption.CorruptedCellCount}).");
                 Need(!errors, "No Unity runtime errors: " + firstError);
                 Finish(0);
                 return;
@@ -153,10 +143,22 @@ public static class CorruptionExpeditionChecks
                 Finish(0);
                 return;
             }
+            var field = run.GetComponent<ExpeditionScene>().Corruption;
+            // The start region follows the run seed: load 42, then 43, then 42 again and compare its shape.
+            if (phase <= 3)
+            {
+                string shape = StartRegion(run, field);
+                if (phase == 2) startShape = shape;
+                else Need(shape != startShape, "Another seed gives another start region.");
+                AlphaSession.Begin(0, false, phase == 2 ? 43 : 42);
+                SceneManager.LoadScene(ExpeditionScene.CorruptionSceneName);
+                next = EditorApplication.timeSinceStartup + 1.25;
+                return;
+            }
+            Need(StartRegion(run, field) == startShape, "The same seed gives the same start region.");
             var shop = run.GetComponent<CorruptionShop>();
             var alpha = run.GetComponent<AlphaRunController>();
             var status = run.Player.GetComponent<PlayerCorruptionStatus>();
-            var field = run.GetComponent<ExpeditionScene>().Corruption;
             var spawner = Object.FindFirstObjectByType<SpawnDirector>();
             Need(expedition != null && shop != null && status != null && run.Player.GetComponent<AlphaCorruptionHazard>() == null,
                 "Corruption expedition components are saved; the legacy hazard is gone.");
@@ -170,6 +172,7 @@ public static class CorruptionExpeditionChecks
 
             Vector2 home = run.Expedition.Map.StartPosition;
             Terrain(run, field, home);
+            NeutralGround(field, home, 4);
             Gauge(run, status, field, Clear(run, field, home + new Vector2(14, 0)));
             Purified(run, status, field, Clear(run, field, home + new Vector2(-14, 0)));
             EnemyBuff(run, spawner, field, Clear(run, field, home + new Vector2(0, 30)));
@@ -188,7 +191,54 @@ public static class CorruptionExpeditionChecks
         }
     }
 
-    private static void Gauge(SurvivalRunController run, PlayerCorruptionStatus status, CorruptionField field, Vector2 point)
+    private static string startShape;
+
+    // A run starts rotten: a purified region of about a tenth of the land around the start, everything else corrupted.
+    // Returns the region's shape as text, sampled once per world unit.
+    private static string StartRegion(SurvivalRunController run, CorruptionField field)
+    {
+        var map = run.Expedition.Map;
+        Vector2 home = map.StartPosition;
+        float share = field.PurifiedCellCount / (float)(field.PurifiedCellCount + field.CorruptedCellCount);
+        Need(share > .095f && share < .105f, $"The purified start region covers about 10% of the land ({share:P1}).");
+        Need(field.IsPurified(home) && !field.IsCorrupted(home) && field.Seed(home) == 0, "The start stands on purified land that cannot rot.");
+        int land = map.GetComponent<ExpeditionRandomTerrain>().LandCellCount / 4; // 0.5-unit cells
+        Need(Mathf.Abs(field.PurifiedCellCount + field.CorruptedCellCount - land) <= 2,"All other land starts corrupted.");
+
+        // Not a circle: how far the region reaches differs by direction.
+        float nearest = float.MaxValue, farthest = 0;
+        for (int i = 0; i < 16; i++)
+        {
+            Vector2 direction = new(Mathf.Cos(i * Mathf.PI / 8), Mathf.Sin(i * Mathf.PI / 8));
+            float reach = 0;
+            while (field.IsPurified(home + direction * (reach + 1))) reach++;
+            if (!map.IsTerrainWalkable(Cell(run, home + direction * (reach + 1)))) continue; // stopped by a wall, not by its own edge
+            nearest = Mathf.Min(nearest, reach);
+            farthest = Mathf.Max(farthest, reach);
+        }
+        Need(farthest > nearest * 1.3f, $"The start region has an irregular edge (reach {nearest:0} to {farthest:0}).");
+
+        var shape = new System.Text.StringBuilder();
+        for (int y = -100; y <= 100; y++)
+            for (int x = -100; x <= 100; x++) shape.Append(field.IsPurified(home + new Vector2(x, y)) ? '1' : '0');
+        Debug.Log($"[CorruptionExpeditionChecks] start region: seed {map.Seed}, {share:P1} of {land} land cells, reach {nearest:0} to {farthest:0}.");
+        return shape.ToString();
+    }
+
+    // The rules below start from neutral ground: cleanse the hub's surroundings and let all purified land, the start region included, run out.
+    private static void NeutralGround(CorruptionField field, Vector2 home, int blocks)
+    {
+        for (int x = 0; x < blocks; x++)
+            for (int y = 0; y < blocks; y++) field.Purify(home + new Vector2(x - (blocks - 1) * .5f, y - (blocks - 1) * .5f) * 33, 16);
+        var purified = (System.Collections.Generic.Dictionary<Vector3Int, float>)typeof(CorruptionField)
+            .GetField("purifiedUntil", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(field);
+        foreach (var cell in new System.Collections.Generic.List<Vector3Int>(purified.Keys)) purified[cell] = 0;
+        var advance = typeof(CorruptionField).GetMethod("AdvancePurified", BindingFlags.Instance | BindingFlags.NonPublic);
+        for (int i = 0; i < 2; i++) advance.Invoke(field, new object[] { .25f });
+        ((System.Collections.IDictionary)typeof(CorruptionField).GetField("protectedUntil", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(field)).Clear();
+    }
+
+    private static void Gauge(SurvivalRunController run,PlayerCorruptionStatus status, CorruptionField field, Vector2 point)
     {
         Move(run, point);
         float speed = run.Player.Stats.MoveSpeed;
@@ -493,6 +543,7 @@ public static class CorruptionExpeditionChecks
             {
                 Vector2 point = home + new Vector2(x, y);
                 picture.SetPixel(x + halfX, y + halfY, (point - home).sqrMagnitude < 9 ? Color.red :
+                    field.IsPurified(point) ? new Color(.45f, .9f, .5f) : field.IsCorrupted(point) ? new Color(.6f, .4f, .75f) :
                     map.IsTerrainWalkable(Cell(run, point)) ? Color.white : new Color(.12f, .14f, .16f));
             }
         // Pockets: side rooms behind a narrow neck, each on reachable land away from the start. Drawn in yellow.

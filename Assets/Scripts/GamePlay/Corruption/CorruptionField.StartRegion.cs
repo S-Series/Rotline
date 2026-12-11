@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+
+// A run that starts rotten: all the land is corrupted except a purified region around the start.
+public sealed partial class CorruptionField
+{
+    [Header("Corrupted start (expedition only)")]
+    [Tooltip("Above 0, a run starts with all reachable land fully corrupted, except a purified region around the start covering " +
+        "this share of it. The run seed shapes the region. 0 = start clean. The corrupted cell limit does not apply.")]
+    [SerializeField, Range(0, 1)] private float startPurifiedShare;
+    [Tooltip("How far the region's edge wanders in and out. 0 = a circle.")]
+    [SerializeField, Range(0, .9f)] private float startRegionRoughness = .6f;
+    [Tooltip("World size of one bulge or dent in the region's edge.")]
+    [SerializeField, Min(1)] private float startRegionFeatureSize = 25;
+    [Tooltip("On: the start region stays purified for the whole run. Off: it fades like any purified land and can rot again.")]
+    [SerializeField] private bool startRegionPermanent = true;
+
+    private void CorruptAllButStart()
+    {
+        var land = expeditionMap.ReachableCells;
+        if (land == null) { Debug.LogError($"{name}: a corrupted start needs a map that knows its reachable land.", this); return; }
+
+        // The region grows from the start by always taking the lowest-scoring cell that touches it, so it stays in one piece
+        // and flows around rocks. The score is the distance from the start, pushed in and out by seeded noise.
+        var random = new ExpeditionRandom(ExpeditionSeed.Derive(expeditionMap.Seed, expeditionMap.LayoutVersion, "corruption", "start", "region"));
+        Vector2 offset = new(random.NextIndex(100000) * .01f, random.NextIndex(100000) * .01f);
+        Vector3Int start = Cell(expeditionMap.StartPosition);
+        Vector2 center = groundTilemap.GetCellCenterWorld(start);
+        float Score(Vector3Int cell)
+        {
+            Vector2 point = groundTilemap.GetCellCenterWorld(cell);
+            float noise = Mathf.PerlinNoise(point.x / startRegionFeatureSize + offset.x, point.y / startRegionFeatureSize + offset.y);
+            return (point - center).magnitude * (1 + startRegionRoughness * (noise * 2 - 1));
+        }
+        int target = Mathf.RoundToInt(land.Count * startPurifiedShare);
+        var region = new HashSet<Vector3Int>();
+        var seen = new HashSet<Vector3Int> { start };
+        var edge = new SortedSet<(float score, int x, int y)> { (0, start.x, start.y) };
+        while (region.Count < target && edge.Count > 0)
+        {
+            var next = edge.Min;
+            edge.Remove(next);
+            var cell = new Vector3Int(next.x, next.y, start.z);
+            region.Add(cell);
+            foreach (var step in Directions)
+                if (land.Contains(cell + step) && seen.Add(cell + step)) edge.Add((Score(cell + step), cell.x + step.x, cell.y + step.y));
+        }
+
+        float strength = Mathf.Max(.01f, resistancePerCell);
+        float until = startRegionPermanent ? float.PositiveInfinity : purifiedClock + purifiedSeconds;
+        var corrupted = new List<Vector3Int>(land.Count);
+        infectedSet.EnsureCapacity(land.Count);
+        remaining.EnsureCapacity(land.Count);
+        foreach (var cell in land)
+        {
+            if (region.Contains(cell))
+            {
+                if (infectedSet.Contains(cell)) Remove(cell); // corruption painted in the scene
+                MarkPurified(cell, until);
+            }
+            else if (infectedSet.Add(cell))
+            {
+                spreadingCells.Add(cell);
+                remaining[cell] = strength;
+                corrupted.Add(cell);
+            }
+        }
+        var tiles = new TileBase[corrupted.Count];
+        Array.Fill(tiles, corruptionTile);
+        corruptionTilemap.SetTiles(corrupted.ToArray(), tiles);
+        // Only corruption next to the region has a clean neighbour.
+        foreach (var cell in region)
+            foreach (var step in Directions) UpdateFrontier(cell + step);
+    }
+}

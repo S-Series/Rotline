@@ -159,6 +159,7 @@ public sealed partial class CorruptionField : MonoBehaviour
             infectedSet.Add(cell); spreadingCells.Add(cell); remaining[cell] = Mathf.Max(0.01f, resistancePerCell);
         }
         for (int i = 0; i < spreadingCells.Count; i++) UpdateFrontier(spreadingCells[i]);
+        if (expeditionMap != null && startPurifiedShare > 0) CorruptAllButStart();
         spreadTimer = Mathf.Max(0.05f, spreadInterval);
     }
     private void Update()
@@ -288,15 +289,17 @@ public sealed partial class CorruptionField : MonoBehaviour
         UpdateFrontierAround(cell);
         corruptionTilemap.SetTile(cell,null);
         if(protectionSeconds > 0) protectedUntil[cell] = Time.time + protectionSeconds;
-        if (purifiedTilemap != null && purifiedTile != null)
-        {
-            purifiedUntil[cell] = purifiedClock + purifiedSeconds;
-            purifiedTilemap.SetTile(cell, purifiedTile);
-            purifiedTilemap.SetTileFlags(cell, TileFlags.None);
-            purifiedTilemap.SetColor(cell, purifiedColor);
-        }
+        MarkPurified(cell, purifiedClock + purifiedSeconds);
         if (expeditionFlood != null) expeditionFlood.OnCellPurified(cell);
         VisualChanged?.Invoke(cell);
+    }
+    private void MarkPurified(Vector3Int cell, float until)
+    {
+        if (purifiedTilemap == null || purifiedTile == null) return;
+        purifiedUntil[cell] = until;
+        purifiedTilemap.SetTile(cell, purifiedTile);
+        purifiedTilemap.SetTileFlags(cell, TileFlags.None);
+        purifiedTilemap.SetColor(cell, purifiedColor);
     }
     private void Complete(int count)
     {
@@ -344,7 +347,6 @@ public sealed partial class CorruptionField : MonoBehaviour
         if (grow) growingCells.Add(cell); else spreadingCells.Add(cell);
         UpdateFrontierAround(cell);
         corruptionTilemap.SetTile(cell,corruptionTile);
-        corruptionTilemap.SetTileFlags(cell,TileFlags.None);
         RefreshTile(cell, remaining[cell]);
         return true;
     }
@@ -367,6 +369,7 @@ public sealed partial class CorruptionField : MonoBehaviour
     private void RefreshTile(Vector3Int cell, float strength)
     {
         float amount = Mathf.Clamp01(strength / Mathf.Max(0.01f, resistancePerCell));
+        corruptionTilemap.SetTileFlags(cell, TileFlags.None); // here, so cells placed in bulk can be tinted too
         corruptionTilemap.SetColor(cell, Color.Lerp(new Color(0.3f, 1f, 0.85f, 0.08f), Color.white, amount));
         VisualChanged?.Invoke(cell);
     }
