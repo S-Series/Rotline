@@ -72,9 +72,10 @@ public static class SurvivalRunChecks
                 var enemy = Object.FindFirstObjectByType<EnemyActor>();
                 int before = run.Kills;
                 enemy.TakeDamage(float.MaxValue);
-                Require(run.Kills == before + 1 && run.Pickups.ActiveCount > 0, "Kill must spawn world loot exactly once.");
+                Require(run.Kills == before + 1 && run.Pickups.ActiveCount == 0 && run.Experience.Current == 0d &&
+                    run.State == SurvivalRunState.Running, "A kill must count once and drop no experience, healing or treasure.");
                 run.Player.GetComponent<PlayerItemInventory>().AddItem(run.Definition.levelRewards[0]);
-                run.Collect(0, 4f);
+                run.CollectExperience(4f);
                 Require(run.Experience.Level == 2 && run.State == SurvivalRunState.ChoosingReward, "XP +50% must trigger level reward.");
                 Require(run.Experience.Current >= 1d, "XP overflow must be retained.");
                 Require(Time.timeScale == 0f && run.Choices.Count == 3 && run.Choices.Select(c => c.item).Distinct().Count() == 3, "Three distinct choices must pause simulation.");
@@ -107,7 +108,7 @@ public static class SurvivalRunChecks
                 int attackStacks = combat.CountAttackItem(attack);
                 Require(attackIndex >= 0 && run.ChooseReward(attackIndex), "Treasure must offer and grant a supported attack modifier.");
                 Require(combat.CountAttackItem(attack) == attackStacks + 1, "Treasure must update the live owned attack contribution, including no-shape sword modifiers.");
-                run.Collect(0, 50f);
+                run.CollectExperience(50f);
                 int rewards = 0;
                 while (run.State == SurvivalRunState.ChoosingReward && rewards++ < 32) Require(run.ChooseReward(0), "Overflow rewards must be selectable.");
                 Require(rewards > 1 && run.IsRunning, "Multiple levels must queue all rewards and resume.");

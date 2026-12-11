@@ -414,26 +414,17 @@ public static class IsaacPassiveChecks
     }
     private static void Contract()
     {
-        var saved = run.Definition; var definition = Object.Instantiate(saved); fixtures.Add(definition);
-        definition.experiencePerKill = 1; definition.healingDropChance = 1; definition.healAmount = 2; definition.treasureEveryKills = 1; Set(run, "definition", definition);
-        Set(run.Experience, "firstLevelExperience", 10000f);
+        // Kills pay coins only, so the Contract doubles or removes the kill coins.
         Hit(10); var source = Acquire(IsaacPassiveKind.ContractFromBelow);
-        var drops = (IList)Get(run.Pickups, "active"); int count = drops.Count, coins = alpha.Coins, kills = run.Kills;
+        int drops = run.Pickups.ActiveCount, coins = alpha.Coins, kills = run.Kills;
         Seed(v => v < 2f / 3f); Spawn(8).TakeDamage(float.MaxValue);
-        var added = drops.Cast<object>().Skip(count).ToArray();
-        Need(run.Kills == kills + 1 && alpha.Coins == coins + 4 && added.Count(d => (int)Get(d, "kind") == 0) == 2 && added.Count(d => (int)Get(d, "kind") == 1) == 2 && added.Count(d => (int)Get(d, "kind") == 2) == 1,
-            "Winning Contract roll doubles XP/coin/heal packet but not kill progression or treasure selection drop.");
-        Remove(source); double xp = run.Experience.Current; float hp = health.Current;
-        foreach (var drop in added) if ((int)Get(drop, "kind") != 2) ((Transform)Get(drop, "view")).position = run.Player.transform.position;
-        Invoke(run.Pickups, "Update");
-        Need(Math.Abs(run.Experience.Current - xp - 2 * stats.ExperienceGainRate) < .0001 && health.Current == hp + 4, "Already-generated drops survive item removal and actually deliver XP/healing.");
-        double delivered = run.Experience.Current; Invoke(run.Pickups, "Update"); Need(run.Experience.Current == delivered && alpha.Coins == coins + 4, "Collected reward packet cannot pay twice.");
-        source = Acquire(IsaacPassiveKind.ContractFromBelow); count = drops.Count; coins = alpha.Coins; kills = run.Kills;
+        Need(run.Kills == kills + 1 && alpha.Coins == coins + 4 && run.Pickups.ActiveCount == drops,
+            "Winning Contract roll doubles the kill coins but not kill progression, and drops nothing.");
+        coins = alpha.Coins; kills = run.Kills;
         Seed(v => v >= 2f / 3f); Spawn(8).TakeDamage(float.MaxValue);
-        added = drops.Cast<object>().Skip(count).ToArray();
-        Need(run.Kills == kills + 1 && alpha.Coins == coins && added.Length == 1 && (int)Get(added[0], "kind") == 2,
-            "Losing1/3 roll really removes XP/coin/healing while preserving progression treasure.");
-        Remove(source); Set(run, "definition", saved); Clean();
+        Need(run.Kills == kills + 1 && alpha.Coins == coins && run.Pickups.ActiveCount == drops,
+            "Losing1/3 roll really removes the kill coins while preserving kill progression.");
+        Remove(source); Clean();
         Debug.Log("[IsaacPassiveSingle] ContractFromBelow PASS");
     }
     private static void DeadCatModifiers()

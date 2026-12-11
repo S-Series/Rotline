@@ -19,7 +19,7 @@
 3. 실행 중 Debug Item에 에셋을 지정한 뒤 컴포넌트의 메뉴에서 `Debug/Add Selected Item (Play Mode)`를 실행하면 하나 획득합니다.
 4. `Debug/Remove Selected Item (Play Mode)`는 해당 아이템 한 개를 제거합니다.
 
-코드에서는 `PlayerItemInventory.AddItem(item)`과 `RemoveItem(item)`을 사용합니다. 플레이어 초기화 및 Start 이후 호출하며, 성공 여부를 bool로 반환합니다. 같은 에셋을 반복 획득하면 중첩됩니다. 비활성화 시 효과를 회수하고 다시 활성화하면 보유 수량대로 복원합니다. 생존 런에서는 경험치 조각과 보물을 수집한 뒤 보상 선택으로 획득합니다.
+코드에서는 `PlayerItemInventory.AddItem(item)`과 `RemoveItem(item)`을 사용합니다. 플레이어 초기화 및 Start 이후 호출하며, 성공 여부를 bool로 반환합니다. 같은 에셋을 반복 획득하면 중첩됩니다. 비활성화 시 효과를 회수하고 다시 활성화하면 보유 수량대로 복원합니다. 생존 런에서는 레벨업이나 보물 보상의 선택 화면에서 획득합니다.
 
 새 능력치 아이템은 `Create > Game > Items > Stat Item`으로 만들고 Modifiers에 능력치, 계산 종류, 수치를 지정합니다. 퍼센트 수치는 50, 20처럼 입력합니다.
 

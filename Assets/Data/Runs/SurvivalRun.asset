@@ -15,10 +15,6 @@ MonoBehaviour:
   durationSeconds: 600
   stageSeconds: 60
   maximumEnemies: 160
-  treasureEveryKills: 25
-  experiencePerKill: 1
-  healingDropChance: 0.05
-  healAmount: 10
   levelRewards:
   - {fileID: 11400000, guid: bc85903f0f9b09447a9d1531b8ac6616, type: 2}
   - {fileID: 11400000, guid: 15e905c9602bb0641b72254b1d3c8d48, type: 2}

@@ -189,7 +189,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
         Vector2 position = core.transform.position;
         field.Purify(position, purifyRadiusCells);
         GetComponent<AlphaRunController>()?.GrantKillCoins(coinReward);
-        if (experienceReward > 0 && survival.Pickups != null) survival.Pickups.Spawn(position, 0, experienceReward);
+        if (experienceReward > 0 && survival.Pickups != null) survival.Pickups.Spawn(position, experienceReward);
         CoreDestroyed?.Invoke(core);
     }
 

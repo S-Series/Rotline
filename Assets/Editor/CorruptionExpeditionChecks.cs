@@ -264,8 +264,11 @@ public static class CorruptionExpeditionChecks
         Need(hit.AppliedDamage == 3f && !hit.Killed && feedback.ActiveSparks == sparks + 1 && feedback.ActiveNumbers == numbers + 1 &&
             feedback.LastNumber == "3", "A hit pops a spark and shows its damage.");
         Need(body.color != look || look == Color.white, "A hit flashes the enemy.");
+        int kills = run.Kills, drops = run.Pickups.ActiveCount;
         var kill = enemy.TakeDamage(new DamageContext(null, float.MaxValue, Vector2.right));
         Need(kill.Killed && feedback.ActiveSparks == sparks + 2, "A kill pops its own spark.");
+        Need(run.Kills == kills + 1 && run.Pickups.ActiveCount == drops && run.State == SurvivalRunState.Running,
+            "A kill counts once and drops no experience, healing or treasure.");
         Need(body.color == look, $"A kill gives the pooled enemy its look back ({body.color} vs {look}).");
         spawner.ClearEnemies();
     }
@@ -292,11 +295,11 @@ public static class CorruptionExpeditionChecks
         for (int i = 0; i < 4; i++) expedition.SpawnCoreAt(row + new Vector2(i * 4 - 6, 0));
         Need(expedition.LiveCores == 5, "Live cores have no upper limit.");
 
-        int coins = alpha.Coins, purified = field.PurifiedCellCount;
+        int coins = alpha.Coins, purified = field.PurifiedCellCount, gems = run.Pickups.ActiveCount;
         Vector2 position = core.transform.position;
         core.Actor.TakeDamage(float.MaxValue);
         Need(!core.Alive && expedition.CoresDestroyed == 1 && expedition.LiveCores == 4, "A destroyed core is counted once.");
-        Need(alpha.Coins == coins + 15, "A destroyed core pays 15 coins.");
+        Need(alpha.Coins == coins + 15 && run.Pickups.ActiveCount == gems + 1, "A destroyed core pays 15 coins and one experience gem.");
         Need(field.PurifiedCellCount > purified && !field.IsCorrupted(position), "Its corruption turns into purified land.");
         int pooled = expedition.Cores.Count;
         var reused = expedition.SpawnCoreAt(spare);

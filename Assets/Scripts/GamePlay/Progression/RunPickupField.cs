@@ -1,14 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// A bounded, reusable set of visible world drops; no collider or Update per gem.
+// A bounded, reusable set of visible experience drops; no collider or Update per gem.
+// Kills drop nothing. Rewards such as a destroyed corruption core place gems here.
 public sealed class RunPickupField : MonoBehaviour
 {
     private sealed class Drop
     {
         public Transform view;
-        public SpriteRenderer renderer;
-        public int kind;
         public float amount;
         public bool attracted;
     }
@@ -16,26 +15,20 @@ public sealed class RunPickupField : MonoBehaviour
     private readonly Stack<Drop> pool = new();
     [SerializeField] private Sprite sprite;
     [SerializeField] private Color experienceColor = Color.cyan;
-    [SerializeField] private Color healingColor = new Color(1f, 0.3f, 0.4f);
-    [SerializeField] private Color treasureColor = Color.yellow;
     [SerializeField] private float dropSize = 0.22f;
-    [SerializeField] private float treasureSize = 0.5f;
     private SurvivalRunController run;
     public int ActiveCount => active.Count;
     public void Initialize(SurvivalRunController owner)
     {
         run = owner;
     }
-    public void Spawn(Vector2 position, int kind, float amount)
+    public void Spawn(Vector2 position, float amount)
     {
         if (run == null) return;
         if (active.Count >= 512)
         {
             // Preserve XP instead of deleting uncollected rewards when the field is full.
-            if (kind == 0)
-                foreach (var existing in active)
-                    if (existing.kind == 0) { existing.amount += amount; return; }
-            run.Collect(kind, amount);
+            active[0].amount += amount;
             return;
         }
         Drop drop;
@@ -43,14 +36,14 @@ public sealed class RunPickupField : MonoBehaviour
         else
         {
             var obj = new GameObject("Run drop"); obj.transform.SetParent(transform);
-            drop = new Drop { view = obj.transform, renderer = obj.AddComponent<SpriteRenderer>() };
-            drop.renderer.sprite = sprite; drop.renderer.sortingOrder = 20;
-            drop.renderer.sortingLayerName = "Play Field";
+            var renderer = obj.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite; renderer.color = experienceColor; renderer.sortingOrder = 20;
+            renderer.sortingLayerName = "Play Field";
+            obj.transform.localScale = Vector3.one * dropSize;
+            drop = new Drop { view = obj.transform };
         }
-        drop.kind = kind; drop.amount = amount; drop.attracted = false;
+        drop.amount = amount; drop.attracted = false;
         drop.view.position = position;
-        drop.view.localScale = Vector3.one * (kind == 2 ? treasureSize : dropSize);
-        drop.renderer.color = kind == 0 ? experienceColor : kind == 1 ? healingColor : treasureColor;
         drop.view.gameObject.SetActive(true); active.Add(drop);
     }
     private void Update()
@@ -66,7 +59,7 @@ public sealed class RunPickupField : MonoBehaviour
             if (drop.attracted) drop.view.position = Vector2.MoveTowards(drop.view.position, target, 12f * Time.deltaTime);
             if (Vector2.Distance(target, drop.view.position) > 0.3f) continue;
             active.RemoveAt(i); drop.view.gameObject.SetActive(false); pool.Push(drop);
-            run.Collect(drop.kind, drop.amount);
+            run.CollectExperience(drop.amount);
         }
     }
 }

@@ -106,26 +106,13 @@ public sealed class SurvivalRunController : MonoBehaviour
     {
         if (!IsRunning) return;
         Kills++;
-        // Decide the whole XP/coin/basic-healing packet exactly once; progression/treasure stay once per kill.
+        // A kill pays coins only; it drops no experience, healing or treasure.
         int copies = player.GetComponent<IsaacPassiveRuntime>()?.KillRewardCopies() ?? 1;
         GetComponent<AlphaRunController>()?.GrantKillCoins(2 * copies);
-        if (copies > 0) pickups.Spawn(position, 0, definition.experiencePerKill);
-        float chance = Mathf.Clamp01(definition.healingDropChance + player.Stats.Luck * 0.005f);
-        bool healing = UnityEngine.Random.value < chance;
-        if (copies > 0 && healing) pickups.Spawn(position + Vector2.right * 0.3f, 1, definition.healAmount);
-        for (int copy = 1; copy < copies; copy++)
-        {
-            pickups.Spawn(position, 0, definition.experiencePerKill);
-            if (healing) pickups.Spawn(position + Vector2.right * 0.3f, 1, definition.healAmount);
-        }
-        if (Kills % Mathf.Max(1, definition.treasureEveryKills) == 0) pickups.Spawn(position, 2, 1f);
     }
-    public void Collect(int kind, float amount)
+    public void CollectExperience(float amount)
     {
-        if (!IsRunning) return;
-        if (kind == 0) experience.AddExperience(amount);
-        else if (kind == 1) health.Heal(amount);
-        else if (kind == 2) QueueReward(true);
+        if (IsRunning) experience.AddExperience(amount);
     }
     private void OnLevelUp(int level) => QueueReward(false);
     public void QueueReward(bool treasure)

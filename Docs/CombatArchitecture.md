@@ -26,7 +26,7 @@
 | Weapon_ChargedRing | 충전량에 비례하는 고리가 직선으로 이동, 내부는 빈 판정 |
 | Weapon_WrappedBeam | 몸 주변을 감싸는 선과 전방 직선이 동시에 존재하는 빔 |
 
-기존 검을 장착한 상태에서 Starting Attack Items에 `Item_ChargedBeam`, `Item_ChargedRing`, `Item_Orbit`, `Item_Multishot`을 넣어도 시험할 수 있다. 추가 획득과 제거는 `EquipAttackItem` / `UnequipAttackItem`, 무기 교체는 `EquipWeapon`을 사용한다. 생존 런의 보물 드롭과 선택 화면에서도 공격 변형을 획득할 수 있다. 세부 흐름은 `SurvivalRun.md`를 참고한다.
+기존 검을 장착한 상태에서 Starting Attack Items에 `Item_ChargedBeam`, `Item_ChargedRing`, `Item_Orbit`, `Item_Multishot`을 넣어도 시험할 수 있다. 추가 획득과 제거는 `EquipAttackItem` / `UnequipAttackItem`, 무기 교체는 `EquipWeapon`을 사용한다. 생존 런의 보물 선택 화면에서도 공격 변형을 획득할 수 있다. 세부 흐름은 `SurvivalRun.md`를 참고한다.
 
 예제는 `ROTLINE > Combat > Create Example Assets`로 누락된 것만 다시 만들 수 있다. 이미 존재하는 에셋은 덮어쓰지 않는다. 시각 효과는 판정 확인용 LineRenderer이며 최종 아트가 아니다.
 
