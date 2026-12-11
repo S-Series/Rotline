@@ -347,6 +347,27 @@ public static class CorruptionExpeditionChecks
         Tick(run, 361f);
         Need(shop.CanRefresh, "The keeper restocks within six minutes and allows another refresh.");
 
+        // Stock frequency comes from item grades: treasure-pool items must be graded, and many rolls must match the shop's odds.
+        foreach (var reward in run.Definition.EnumerateTreasureRewards())
+            Need(reward.item == null || reward.item.Rarity != ItemRarity.Common, $"Treasure item {reward.item?.Id} is graded Common; set its Rarity to Rare or Legendary.");
+        var roll = typeof(CorruptionShop).GetMethod("Roll", BindingFlags.Instance | BindingFlags.NonPublic);
+        int goods = 0, graded = 0, legendary = 0;
+        for (int i = 0; i < 300; i++)
+        {
+            roll.Invoke(shop, null);
+            foreach (var offer in shop.Offers)
+            {
+                if (offer.Reward == null) continue;
+                goods++;
+                if (offer.Rarity != ItemRarity.Common) graded++;
+                if (offer.Rarity == ItemRarity.Legendary) legendary++;
+            }
+        }
+        float share = (float)graded / goods, odds = shop.RareChance + shop.LegendaryChance;
+        Debug.Log($"[CorruptionExpeditionChecks] shop: {share:P1} of {goods} goods are rare or better (odds {odds:P1}), {legendary} legendary.");
+        Need(Mathf.Abs(share - odds) < .08f, $"Rare-or-better goods appear at the shop's grade odds ({share:P1} vs {odds:P1}).");
+        Need(shop.LegendaryChance > 0 || legendary == 0, "No legendary goods before the investment unlock.");
+
         int invested = shop.Invested;
         coins = alpha.Coins;
         Need(shop.Invest() && shop.Invested == invested + 10 && alpha.Coins == coins - 10, "An investment moves coins into the profile.");

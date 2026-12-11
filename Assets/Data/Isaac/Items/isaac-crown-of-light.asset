@@ -20,6 +20,7 @@ MonoBehaviour:
     0.7\uBC30\uC785\uB2C8\uB2E4. \uB2E8\uC810: \uD53C\uD574\uB97C \uBC1B\uC73C\uBA74
     \uAD6C\uAC04\uC774 \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uACF5\uACA9 \uBCF4\uB108\uC2A4
     \uC911\uB2E8. \uD0C4\uC18D 30% \uAC10\uC18C. [\uCD5C\uB300 1\uC911\uCCA9]"
+  rarity: 1
   icon: {fileID: 0}
   modifiers: []
   maximumStacks: 1

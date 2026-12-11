@@ -18,6 +18,7 @@ MonoBehaviour:
     \uD53C\uD574 0.75\uBC30\uB85C \uD55C \uBC88 \uBCF5\uC81C\uD569\uB2C8\uB2E4. \uD0C4\uD658
     \uC218\uC640 \uACF5\uACA9 \uD615\uD0DC\uB97C \uB2E4\uC2DC \uACC4\uC0B0\uD558\uC9C0
     \uC54A\uC2B5\uB2C8\uB2E4. [\uCD5C\uB300 1\uC911\uCCA9]"
+  rarity: 1
   icon: {fileID: 0}
   modifiers: []
   maximumStacks: 1

@@ -189,6 +189,8 @@
 - 뽑기와 상점주인의 새로고침 시각은 시드 스트림을 쓴다.
 - 상점을 열어놓은 상황에서도 게임 시간은 흐른다. 현재 상점은 게임을 멈추는 메뉴 화면(`SurvivalRunState.SystemMenu`)이라 멈추지 않는 화면으로 바꿔야 한다.
 - 등급은 아이템의 `Rarity`(일반/희귀/전설)를 쓴다. 임시 확률: 희귀 20%, 전설 3%, 핵 하나당 희귀 +3%, 전설 +1%, 상한 50% / 25%. 공격 변형만 있는 보상은 희귀로 판다.
+- **등급이 곧 진열 빈도다.** 칸마다 등급을 먼저 뽑고 그 등급 안에서 고르게 고른다. 그래서 강한 아이템을 일반으로 두면 싼값에 자주 나온다. 보물 풀(`ItemCatalog`의 Treasure) 아이템은 희귀 이상으로 매긴다(`CorruptionExpeditionChecks`가 검사). 일반은 `levelRewards` 능력치 아이템이다. 새 아이템도 `ItemDefinition.Rarity`만 정하면 같은 규칙을 탄다.
+- 아이작 50종 임시 등급(2026-12-11): 전설 12종(Brimstone, Tech X, Mom's Knife, Epic Fetus, Dr. Fetus, Sacred Heart, Godhead, Polyphemus, Magic Mushroom, C Section, Holy Mantle, Dead Cat), 나머지 38종 희귀. 전설 목록은 **[제안]**이다.
 - 상점이 열린 동안에도 움직이고 싸운다. 상점에서 멀어지면 닫힌다.
 - **[TODO]** 새로고침 100이 물품 가격(8/12/20)과 핵 보상(15)에 비해 의도한 값인지.
 

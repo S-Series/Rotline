@@ -18,6 +18,7 @@ MonoBehaviour:
     \uD0C4\uD658 \uC8FC\uC704 \uC801\uC5D0\uAC8C 0.1\uCD08 \uAC04\uACA9\uC73C\uB85C
     \uACE0\uC815 \uD53C\uD574 2\uB97C \uC90D\uB2C8\uB2E4. \uB2E8\uC810: \uACF5\uACA9
     \uC18D\uB3C4 10%, \uD0C4\uC18D 30% \uAC10\uC18C. [\uCD5C\uB300 1\uC911\uCCA9]"
+  rarity: 2
   icon: {fileID: 0}
   modifiers: []
   maximumStacks: 1

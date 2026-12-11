@@ -19,6 +19,7 @@ MonoBehaviour:
     \uACE0\uB9AC \uB458\uB808\uAC00 \uC801\uC744 \uB54C\uB9BD\uB2C8\uB2E4. \uB2E8\uC810:
     \uB0AE\uC740 \uCDA9\uC804\uC5D0\uC11C\uB294 \uACE0\uB9AC\uAC00 \uC791\uACE0 \uD53C\uD574\uAC00
     \uB0AE\uC74C. [\uCD5C\uB300 1\uC911\uCCA9]"
+  rarity: 2
   icon: {fileID: 0}
   modifiers: []
   maximumStacks: 1
