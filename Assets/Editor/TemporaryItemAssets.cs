@@ -9,8 +9,6 @@ public static class TemporaryItemAssets
     public static void Create()
     {
         if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Data", "Items");
-        CreateItem("Item_Experience50", "experience-50", "학습 노트", "획득 경험치 +50%",
-            StatKey.ExperienceGainRate, ModifierType.BasePercent, 50f);
         CreateItem("Item_AttackSpeed20", "attack-speed-20", "가벼운 장갑", "공격속도 +20%",
             StatKey.AttackSpeed, ModifierType.BasePercent, 20f);
         CreateItem("Item_AttackPower2", "attack-power-2", "숫돌", "공격력 +2",

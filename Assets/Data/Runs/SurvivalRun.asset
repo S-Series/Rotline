@@ -16,7 +16,6 @@ MonoBehaviour:
   stageSeconds: 60
   maximumEnemies: 160
   levelRewards:
-  - {fileID: 11400000, guid: bc85903f0f9b09447a9d1531b8ac6616, type: 2}
   - {fileID: 11400000, guid: 15e905c9602bb0641b72254b1d3c8d48, type: 2}
   - {fileID: 11400000, guid: 88dfad830dbeeb44c8258a61bab42c04, type: 2}
   - {fileID: 11400000, guid: fa10a209c52e2734285c830029803bce, type: 2}

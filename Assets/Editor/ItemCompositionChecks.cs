@@ -107,11 +107,11 @@ public static class ItemCompositionChecks
         int permanent = stats.AddModifier(StatKey.AttackPower, ModifierType.BaseFlat, 4);
         using var ability = new ModifierScope(stats);
         ability.AddModifier(StatKey.DamageReduction, ModifierType.BaseFlat, 0.05f);
-        float power = stats.AttackPower, defense = stats.DamageReduction, xp = stats.ExperienceGainRate;
+        float power = stats.AttackPower, defense = stats.DamageReduction, move = stats.MoveSpeed;
         var multi = Asset<AttackRecipeModifier>("CombatExamples/Item_Multishot");
         var effect = New<ItemCompositionProbeEffect>();
         var item = Item("mixed", new[] { Mod(StatKey.AttackPower, 3), Mod(StatKey.DamageReduction, 0.1f),
-            Mod(StatKey.ExperienceGainRate, 50, ModifierType.BasePercent) }, multi, effect);
+            Mod(StatKey.MoveSpeed, 50, ModifierType.BasePercent) }, multi, effect);
         int changes = 0;
         Action observer = () => changes++;
         inventory.Changed += observer;
@@ -120,7 +120,7 @@ public static class ItemCompositionChecks
         Need(first.SourceId != second.SourceId && first.DefinitionKey == second.DefinitionKey && changes == 2, "Instance IDs and definition aggregation keys must differ in purpose.");
         Near(stats.AttackPower, power + 6, "Both stat contributions must apply.");
         Near(stats.DamageReduction, defense + 0.2f, "Defense must compose with an unrelated ability scope.");
-        Near(stats.ExperienceGainRate, xp * 2, "Experience modifiers must retain BasePercent summation.");
+        Near(stats.MoveSpeed, move * 2, "Percent modifiers must retain BasePercent summation.");
         Need(combat.CountAttackItem(multi) == 2 && combat.ItemEffectStacks[effect] == 2, "Attack and effect contribution counts must reach the controller.");
         Fire(combat);
         Need(effect.Created == 1 && effect.Last.Attacks == 1, "Shared effect state must execute once, without stack amplification.");
@@ -208,7 +208,7 @@ public static class ItemCompositionChecks
         run.TogglePause(); run.OpenSystemMenu();
         var alpha = run.GetComponent<AlphaRunController>();
         Set(alpha, "systemPage", "shop"); Set(alpha, "<Coins>k__BackingField", 12);
-        Need(alpha.Buy(1) && inventory.Count(run.Definition.levelRewards[2]) == 1 && !alpha.Buy(1),
+        Need(alpha.Buy(1) && inventory.Count(run.Definition.levelRewards[1]) == 1 && !alpha.Buy(1),
             "The actual shop must grant through the unified API and retain its once-per-visit rule.");
         inventory.Changed -= observer;
         Need(stats.RemoveModifier(StatKey.AttackPower, permanent), "Permanent source handle must remain independently removable.");

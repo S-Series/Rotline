@@ -26,7 +26,7 @@ public static class SurvivalRunSetup
         if (definition == null)
         {
             definition = ScriptableObject.CreateInstance<SurvivalRunDefinition>();
-            string[] names = { "Experience50", "AttackSpeed20", "AttackPower2", "Luck3", "ProjectileSpeed01" };
+            string[] names = { "AttackSpeed20", "AttackPower2", "Luck3", "ProjectileSpeed01" };
             definition.levelRewards = new ItemDefinition[names.Length];
             for (int i = 0; i < names.Length; i++) definition.levelRewards[i] = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/Data/Items/Item_" + names[i] + ".asset");
             string[] attacks = { "ChargedBeam", "ChargedRing", "Multishot", "Orbit" };

@@ -33,7 +33,5 @@ MonoBehaviour:
     purificationPower: 1
     purificationRange: 5
     purificationEfficiency: 0
-    experienceGainRate: 1
-    pickupRange: 0
     luck: 0
   abilityDefinition: {fileID: 0}

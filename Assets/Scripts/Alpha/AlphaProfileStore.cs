@@ -10,7 +10,6 @@ public sealed class AlphaProfile
     public int shards;
     public int vitality;
     public int power;
-    public int magnet;
     public int runs;
     public int wins;
     public int bestKills;
@@ -56,7 +55,7 @@ public sealed class AlphaProfileStore
         Data ??= new AlphaProfile();
         Data.discoveries ??= new List<string>(); Data.settledRuns ??= new List<string>();
         Data.shards = Mathf.Max(0, Data.shards);
-        Data.vitality = Mathf.Clamp(Data.vitality, 0, 5); Data.power = Mathf.Clamp(Data.power, 0, 5); Data.magnet = Mathf.Clamp(Data.magnet, 0, 5);
+        Data.vitality = Mathf.Clamp(Data.vitality, 0, 5); Data.power = Mathf.Clamp(Data.power, 0, 5);
         Data.volume = Mathf.Clamp01(Data.volume);
         Data.invested = Mathf.Max(0, Data.invested);
         Data.bestCores = Mathf.Max(0, Data.bestCores); Data.fastestExpeditionWin = Mathf.Max(0, Data.fastestExpeditionWin);
@@ -114,14 +113,14 @@ public sealed class AlphaProfileStore
             return false;
         }
     }
-    public int UpgradeLevel(int kind) => kind == 0 ? Data.vitality : kind == 1 ? Data.power : Data.magnet;
+    public int UpgradeLevel(int kind) => kind == 0 ? Data.vitality : Data.power;
     public int UpgradeCost(int kind) => 15 + UpgradeLevel(kind) * 15;
     public bool BuyUpgrade(int kind)
     {
-        if (kind < 0 || kind > 2 || UpgradeLevel(kind) >= 5 || Data.shards < UpgradeCost(kind)) return false;
+        if (kind < 0 || kind > 1 || UpgradeLevel(kind) >= 5 || Data.shards < UpgradeCost(kind)) return false;
         string before = JsonUtility.ToJson(Data);
         Data.shards -= UpgradeCost(kind);
-        if (kind == 0) Data.vitality++; else if (kind == 1) Data.power++; else Data.magnet++;
+        if (kind == 0) Data.vitality++; else Data.power++;
         if (Save()) return true;
         Data = JsonUtility.FromJson<AlphaProfile>(before); return false;
     }

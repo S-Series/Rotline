@@ -4,13 +4,12 @@
 
 | 에셋 | 이름 | 효과 |
 | --- | --- | --- |
-| Item_Experience50 | 학습 노트 | 획득 경험치 +50% |
 | Item_AttackSpeed20 | 가벼운 장갑 | 공격속도 +20% |
 | Item_AttackPower2 | 숫돌 | 공격력 +2 |
 | Item_Luck3 | 행운의 동전 | 행운 +3 |
 | Item_ProjectileSpeed01 | 가속 깃털 | 탄속 배율 +0.1 |
 
-탄속은 기존 능력치인 ProjectileSpeedMultiplier를 사용하므로 기본 배율 1.0이 1.1이 됩니다. 퍼센트 효과는 BasePercent에 합산됩니다. 공격속도 아이템 두 개는 기본 공격속도 대비 +40%입니다. 경험치 아이템은 ExperienceGainRate를 변경하지만, 경험치 시스템이 제거되어(2026-12-11) 지금은 효과가 없습니다.
+탄속은 기존 능력치인 ProjectileSpeedMultiplier를 사용하므로 기본 배율 1.0이 1.1이 됩니다. 퍼센트 효과는 BasePercent에 합산됩니다. 공격속도 아이템 두 개는 기본 공격속도 대비 +40%입니다.
 
 ## Unity에서 시험하기
 
@@ -23,4 +22,4 @@
 
 새 능력치 아이템은 `Create > Game > Items > Stat Item`으로 만들고 Modifiers에 능력치, 계산 종류, 수치를 지정합니다. 퍼센트 수치는 50, 20처럼 입력합니다.
 
-`ROTLINE > Tests > Temporary Items`는 다섯 에셋의 수치 적용, 중첩과 제거를 확인합니다. Gameplay의 실행 검증은 CombatPlayModeChecks에 포함됩니다.
+`ROTLINE > Tests > Temporary Items`는 네 에셋의 수치 적용, 중첩과 제거를 확인합니다. Gameplay의 실행 검증은 CombatPlayModeChecks에 포함됩니다.

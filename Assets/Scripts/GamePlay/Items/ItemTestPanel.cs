@@ -62,7 +62,7 @@ public sealed class ItemTestPanel : MonoBehaviour
         nextStatsRefresh = Time.unscaledTime + 0.15f;
         liveStats.text = $"체력 {health.Current:0.##}/{health.Maximum:0.##}   ·   이동 {stats.MoveSpeed:0.##}   ·   행운 {stats.Luck:0.##}\n" +
             $"공격력 {combat.CapturePassiveAttackDamage():0.##}   ·   공속 {stats.AttackSpeed:0.##}   ·   탄속 ×{stats.ProjectileSpeedMultiplier:0.##}\n" +
-            $"경험치 ×{stats.ExperienceGainRate:0.##}   ·   적 {spawner.ActiveCount}";
+            $"적 {spawner.ActiveCount}";
     }
 
     private void OnEnable()

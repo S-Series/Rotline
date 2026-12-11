@@ -96,19 +96,6 @@ public struct CharacterStats
 
 
     // =========================
-    // Progression
-    // =========================
-
-    [Header("Progression")]
-    // 배율: 기본값 1
-    [SerializeField]
-    private float experienceGainRate;
-
-    [SerializeField]
-    private float pickupRange;
-
-
-    // =========================
     // Special
     // =========================
 
@@ -153,8 +140,6 @@ public struct CharacterStats
         purificationEfficiency;
 
     // Progression
-    public float ExperienceGainRate => experienceGainRate;
-    public float PickupRange => pickupRange;
 
     // Special
     public float Luck => luck;

@@ -101,12 +101,6 @@ public sealed class PlayerStats : MonoBehaviour
     public float PurificationEfficiency =>
         GetValue(StatKey.PurificationEfficiency);
 
-    // Progression
-    public float ExperienceGainRate =>
-        GetValue(StatKey.ExperienceGainRate);
-
-    public float PickupRange => GetValue(StatKey.PickupRange);
-
     // Special
     public float Luck => GetValue(StatKey.Luck);
 
@@ -179,15 +173,6 @@ public sealed class PlayerStats : MonoBehaviour
             StatKey.PurificationEfficiency,
             baseStats.PurificationEfficiency
         );
-
-        // Progression
-        AddStat(
-            newStats,
-            StatKey.ExperienceGainRate,
-            baseStats.ExperienceGainRate
-        );
-
-        AddStat(newStats, StatKey.PickupRange, baseStats.PickupRange);
 
         // 행운은 음수를 허용한다.
         AddStat(

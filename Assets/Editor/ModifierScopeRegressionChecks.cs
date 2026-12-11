@@ -27,7 +27,6 @@ public static class ModifierScopeRegressionChecks
                 JsonUtility.FromJson<CharacterStats>(
                     "{\"moveSpeed\":7.5," +
                     "\"attackSpeed\":2," +
-                    "\"experienceGainRate\":1," +
                     "\"projectileSpeedMultiplier\":1}"
                 );
 

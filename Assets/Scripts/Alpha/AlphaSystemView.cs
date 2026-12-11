@@ -96,7 +96,7 @@ public sealed class AlphaSystemView : MonoBehaviour
             var run = controller.GetComponent<SurvivalRunController>();
             var player = run.Player;
             var stats = player.Stats;
-            statsLabel.text = $"공격력 {stats.AttackPower:0.#}  ·  공격속도 {stats.AttackSpeed:0.##}  ·  행운 {stats.Luck:0}\n경험치 배율 {stats.ExperienceGainRate:0.##}  ·  탄속 배율 {stats.ProjectileSpeedMultiplier:0.##}";
+            statsLabel.text = $"공격력 {stats.AttackPower:0.#}  ·  공격속도 {stats.AttackSpeed:0.##}  ·  행운 {stats.Luck:0}\n탄속 배율 {stats.ProjectileSpeedMultiplier:0.##}";
             RefreshOwnedItems(player.GetComponent<PlayerItemInventory>());
         }
     }

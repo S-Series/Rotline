@@ -43,7 +43,7 @@ public static class MenuHierarchyChecks
         SessionState.SetVector3(Key + "Spawn", Object.FindFirstObjectByType<PlayerCharacter>().transform.position);
         BatchCheckGuard.Menu();
         var menu = Object.FindFirstObjectByType<AlphaMainMenu>();
-        Require(menu.GetComponentsInChildren<Button>(true).Length == 18, "All eighteen menu buttons must be authored in the scene.");
+        Require(menu.GetComponentsInChildren<Button>(true).Length == 17, "All seventeen menu buttons must be authored in the scene.");
         foreach(var button in menu.GetComponentsInChildren<Button>(true)) Require(button.onClick.GetPersistentEventCount() == 1, "Each button needs a saved Inspector event: " + button.name);
         Require(menu.GetComponent<AlphaSystemView>() == null, "Menu must use its own authored hierarchy.");
         foreach(var text in menu.GetComponentsInChildren<Text>(true)) Require(text.font != null, "Text needs a saved font: " + text.name);
@@ -88,7 +88,7 @@ public static class MenuHierarchyChecks
                 Require(Field() == field, "Gameplay tilemaps must remain unchanged.");
                 Require(Vector3.Distance(run.Player.transform.position,spawn)<0.1f, "Authored player start must remain unchanged.");
                 Require(!errors,"No runtime errors are allowed.");
-                Debug.Log("[MenuHierarchyChecks] Serialized references, all 18 button bindings, stable hierarchy, editable layout, selection, upgrade, settings and authored-field launch passed.");Exit(0);
+                Debug.Log("[MenuHierarchyChecks] Serialized references, all 17 button bindings, stable hierarchy, editable layout, selection, upgrade, settings and authored-field launch passed.");Exit(0);
             }
         }
         catch(Exception e){Debug.LogException(e);Exit(1);}

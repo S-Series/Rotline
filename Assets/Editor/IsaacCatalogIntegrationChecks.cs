@@ -26,7 +26,7 @@ using UnityEngine;
         Call("Prepare");run=UnityEngine.Object.FindFirstObjectByType<SurvivalRunController>();inventory=run.Player.GetComponent<PlayerItemInventory>();combat=run.Player.GetComponent<PlayerCombatController>();passive=run.Player.GetComponent<IsaacPassiveRuntime>();
         manifest=AssetDatabase.LoadAssetAtPath<IsaacContentManifest>(IsaacContentAuthoring.ManifestPath);catalog=AssetDatabase.LoadAssetAtPath<ItemCatalog>(IsaacContentAuthoring.CatalogPath);manifest.ValidateFinal(catalog);
         Need(run.Definition.itemCatalog==catalog,"Saved run references exact permanent50 catalog.");
-        Need(run.Definition.levelRewards.Length==5&&run.Definition.treasures.Length==4,"Original five level/four treasure arrays retained.");
+        Need(run.Definition.levelRewards.Length==4&&run.Definition.treasures.Length==4,"Original four level/four treasure arrays retained.");
         int treasure=0,level=0;var seen=new HashSet<ItemDefinition>();foreach(var reward in run.Definition.EnumerateTreasureRewards()){treasure++;if(reward.item!=null)Need(seen.Add(reward.item),"No duplicate treasure ticket.");}foreach(var reward in run.Definition.EnumerateLevelRewards())level++;
         Need(treasure==54&&level==5,"Catalog appends50 treasure entries and preserves legacy level pool.");
     }

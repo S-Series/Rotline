@@ -16,11 +16,10 @@ public enum StatKey
     PurificationPower,
     PurificationRange,
 
-    // Progression
-    ExperienceGainRate,
+    // Values are saved in item assets. 8 (experience gain) and 19 (pickup range) are retired.
 
     // Additional Survival
-    HealthRegen,
+    HealthRegen = 9,
     DamageReduction,
 
     // Resource
@@ -37,9 +36,6 @@ public enum StatKey
     // Additional Purification
     PurificationEfficiency,
 
-    // Additional Progression
-    PickupRange,
-
     // Special
-    Luck
+    Luck = 20
 }

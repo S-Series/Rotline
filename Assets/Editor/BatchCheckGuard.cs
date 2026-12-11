@@ -125,7 +125,7 @@ public static class BatchCheckGuard
         References(RequireScene<PurificationView>(), "player", "run", "hud", "status", "rangeRing", "targetRing", "beam");
         RequireScene<AlphaCorruptionHazard>();
         Enemy(Asset<EnemyDefinition>("Assets/Data/Enemies/Def/EnemySlime.asset"));
-        foreach (string name in new[] { "Experience50", "AttackSpeed20", "AttackPower2", "Luck3", "ProjectileSpeed01" })
+        foreach (string name in new[] { "AttackSpeed20", "AttackPower2", "Luck3", "ProjectileSpeed01" })
             Asset<ItemDefinition>("Assets/Data/Items/Item_" + name + ".asset");
         foreach (string name in new[] { "ChargedBeam", "ChargedRing", "Multishot", "Orbit" })
             Asset<AttackRecipeModifier>("Assets/Data/CombatExamples/Item_" + name + ".asset");

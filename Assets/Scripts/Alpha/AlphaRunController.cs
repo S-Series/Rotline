@@ -127,7 +127,7 @@ public sealed class AlphaRunController : MonoBehaviour
         if (offer < 0 || offer > 2 || purchases.Contains(offer)) return false;
         int price = OfferPrice(offer);
         return Coins >= price && (offer == 0 ? run.Health.Current < run.Health.Maximum :
-            run.Player.GetComponent<PlayerItemInventory>().CanAcquire(run.Definition.levelRewards[offer == 1 ? 2 : 1]));
+            run.Player.GetComponent<PlayerItemInventory>().CanAcquire(run.Definition.levelRewards[offer == 1 ? 1 : 0]));
     }
     public bool Buy(int offer)
     {
@@ -137,7 +137,7 @@ public sealed class AlphaRunController : MonoBehaviour
         if (offer == 0) run.Health.Heal(30f);
         else
         {
-            var item = run.Definition.levelRewards[offer == 1 ? 2 : 1];
+            var item = run.Definition.levelRewards[offer == 1 ? 1 : 0];
             if (!run.Player.GetComponent<PlayerItemInventory>().AddItem(item)) return false;
             AlphaSession.Profile.Discover(item.Id);
             run.RecordAcquisition(item.DisplayName);

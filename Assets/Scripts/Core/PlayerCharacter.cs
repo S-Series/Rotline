@@ -41,7 +41,6 @@ public sealed class PlayerCharacter : MonoBehaviour
             var profile = AlphaSession.Profile.Data;
             stats.AddModifier(StatKey.MaxHealth, ModifierType.BaseFlat, profile.vitality * 10f);
             stats.AddModifier(StatKey.AttackPower, ModifierType.BaseFlat, profile.power);
-            stats.AddModifier(StatKey.PickupRange, ModifierType.BaseFlat, profile.magnet * 0.3f);
         }
 
         // 2. 캐릭터가 소유할 특수 게이지 생성.

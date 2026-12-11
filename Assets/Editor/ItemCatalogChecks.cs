@@ -52,8 +52,8 @@ public static class ItemCatalogChecks
     }
     private static void LegacyCompatibility()
     {
-        Need(saved.levelRewards.Length == 5 && saved.treasures.Length == 4, "Existing five stat and four attack rewards must remain authored.");
-        Need(saved.levelRewards[2].Id == "attack-power-2" && saved.levelRewards[1].Id == "attack-speed-20", "Fixed shop indices must remain unchanged.");
+        Need(saved.levelRewards.Length == 4 && saved.treasures.Length == 4, "Existing four stat and four attack rewards must remain authored.");
+        Need(saved.levelRewards[1].Id == "attack-power-2" && saved.levelRewards[0].Id == "attack-speed-20", "Fixed shop indices must remain unchanged.");
         var empty = Catalog();
         foreach (var catalog in new ItemCatalog[] { null, empty })
         {
@@ -131,7 +131,7 @@ public static class ItemCatalogChecks
         var mixed = new RunReward { title = "existing mixed", item = item, attack = saved.treasures[2].attack };
         fixture.treasures = new[] { plain, mixed };
         fixture.itemCatalog = Catalog(Entry(item, ItemRewardPool.LevelUp | ItemRewardPool.Treasure));
-        Need(fixture.EnumerateTreasureRewards().Count() == 2 && fixture.EnumerateLevelRewards().Count() == 5,
+        Need(fixture.EnumerateTreasureRewards().Count() == 2 && fixture.EnumerateLevelRewards().Count() == 4,
             "Catalog reference already in a legacy pool must not add weight or alter legacy entries.");
         fixture.treasures = new[] { mixed };
         var rewards = fixture.EnumerateTreasureRewards().ToArray();
