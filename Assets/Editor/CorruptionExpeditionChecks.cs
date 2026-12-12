@@ -420,6 +420,14 @@ public static class CorruptionExpeditionChecks
         size = expedition.SanctuaryRadius;
         foreach (var live in expedition.Cores) if (live.Alive) live.Actor.TakeDamage(float.MaxValue);
         Need(expedition.SanctuaryRadius > size && siege != null, "Destroying a core wins sanctuary ground back.");
+
+        // A surge: a pack arrives together and the objective line announces it.
+        spawner.ClearEnemies();
+        spawner.SuspendSpawning = false;
+        Tick(run, 46f);
+        spawner.SuspendSpawning = true;
+        Need(spawner.ActiveCount >= 6 && expedition.ObjectiveText.Contains("무리"), $"A surge brings a pack at once ({spawner.ActiveCount} enemies).");
+        foreach (var live in expedition.Cores) if (live.Alive) live.Actor.TakeDamage(float.MaxValue);
         for (int i = 0; i < 10 && run.State == SurvivalRunState.ChoosingReward; i++) run.ChooseReward(0);
         Need(run.State == SurvivalRunState.Running, "Every queued core reward can be chosen.");
         Object.FindFirstObjectByType<SpawnDirector>().ClearEnemies();

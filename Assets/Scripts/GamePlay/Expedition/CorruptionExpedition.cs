@@ -23,6 +23,12 @@ public sealed class CorruptionExpedition : MonoBehaviour
     private float baseSpawnRate = 2.5f;
     [SerializeField, Min(0), Tooltip("Added to the base for every minute played.")] private float spawnRatePerMinute = 0.15f;
     [SerializeField, Min(0.1f)] private float maximumSpawnRate = 6f;
+    [Header("Surges: a pack from one side")]
+    [SerializeField, Min(0), Tooltip("Seconds between surges. 0 = no surges.")] private float surgeInterval = 45f;
+    [SerializeField, Min(1)] private int surgeSize = 8;
+    [SerializeField, Min(0), Tooltip("Added to the size for every minute played.")] private float surgeSizePerMinute = 1.5f;
+    [SerializeField, Min(1)] private int maximumSurgeSize = 30;
+    [SerializeField, Min(0), Tooltip("How long the objective line announces a surge.")] private float surgeNoticeSeconds = 4f;
     [Header("Purification")]
     [SerializeField, Min(0), Tooltip("Cleansed ground (in world-unit cells) that pays one coin. 0 = cleansing pays nothing.")]
     private int purifiedCellsPerCoin = 40;
@@ -65,7 +71,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
     private CorruptionShop shop;
     private ExpeditionRandom random;
     private bool bound;
-    private float coreTimer, castElapsed;
+    private float coreTimer, castElapsed, surgeTimer, surgeNotice;
     private int unpaidCells;
     private bool coreBurst;
     // Exact size; the ground follows in half-unit steps.
@@ -91,6 +97,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
         survival = GetComponent<SurvivalRunController>();
         shop = GetComponent<CorruptionShop>();
         coreTimer = firstCoreSeconds;
+        surgeTimer = surgeInterval;
         run.ActiveTick += Tick;
         run.FieldInteractRequested += OnInteract;
         if (spawner != null) spawner.EnemySpawned += OnEnemySpawned;
@@ -143,6 +150,14 @@ public sealed class CorruptionExpedition : MonoBehaviour
         }
         if (live > 0) ResizeSanctuary(-sanctuaryLossPerCore * live * deltaTime);
         run.FieldSpawnRate = DensityRate * (1f + spawnRatePerCore * live);
+
+        surgeNotice -= deltaTime;
+        if (surgeInterval > 0 && (surgeTimer -= deltaTime) <= 0)
+        {
+            surgeTimer = surgeInterval;
+            int size = Mathf.Min(maximumSurgeSize, surgeSize + Mathf.FloorToInt(surgeSizePerMinute * run.ActiveSeconds / 60f));
+            if (spawner.SpawnExpeditionPack(size, run.CurrentTable, ref random) > 0) surgeNotice = surgeNoticeSeconds;
+        }
 
         coreTimer -= deltaTime;
         if (coreTimer <= 0)
@@ -280,6 +295,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
             : run.NearShop && shop != null ? (shop.IsOpen ? "F: 상점 닫기" : "F: 상점")
             : ReturnCooldownLeft > 0 ? $"귀환 대기 {Mathf.CeilToInt(ReturnCooldownLeft)}초"
             : $"{returnKey}: 귀환 ({returnCastSeconds:0}초)";
+        if (surgeNotice > 0) hint = "적 무리가 몰려온다! · " + hint;
         if (run.PhaseWarningActive) hint += $" · {Mathf.CeilToInt(run.SecondsToPhase)}초 후 페이즈 {run.Phase + 1}";
         string home = sanctuary == null ? "" : $" · 성역 {SanctuaryRadius:0.0}" + (LiveCores > 0 ? " ▼" : "") +
             (!sanctuaryKillCoins && InSanctuary ? " (안에서는 처치 동전 없음)" : "");
