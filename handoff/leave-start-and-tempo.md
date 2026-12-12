@@ -30,6 +30,9 @@ updated: 2026-12-12
 | Pay one coin per kill | 처치 동전 2 → 1(이 모드만). `SurvivalRunController.KillCoins` | `killCoins` 2 |
 | Add an autopilot pacing sample | `Assets/Editor/CorruptionExpeditionBot.cs` | 에디터 전용 |
 | Heal 15% ... when a core is destroyed | 핵 파괴 시 최대 체력 15% 회복 | `healPercent` 0 |
+| Speed up enemies by 30-45% | 설정 에셋의 페이즈별 `movement` 1.3~1.45 | 에셋 값 1 |
+| Make every third destroyed core open a treasure choice | 3번째 핵마다 보물 3택, 목표 줄에 "보물까지 N" | `treasureEvery` 0 |
+| Soften the density ramp and thin out shooters | 밀도 2.5→2.2, 분당 0.15→0.1, 무리 분당 1.5→1, 페이즈 스폰 배율 1~1.4, 사수는 페이즈 2~3에서 8칸 중 1칸 | 인스펙터와 에셋 값 |
 
 롤백: 최신 커밋부터 거꾸로 `git revert`하면 깨끗하게 된다. 중간 커밋 하나만 되돌리면 `CorruptionExpedition.cs`나 검사 파일에서 줄이 맞닿아 충돌이 날 수 있다(밀도, 핵 주기, 보상 3택, 성역 포위, 정화 동전, 무리 습격). 플레이 중에 끄고 켜는 것은 위 표의 인스펙터 값이 더 빠르다. 성역 포위를 되돌리면 그 위의 "성역 안 처치 동전", "알림", "성역 화살표"도 같이 되돌려야 컴파일된다.
 
@@ -37,18 +40,20 @@ updated: 2026-12-12
 
 2026-12-12, 메인 체크아웃(Editor가 닫혀 있었다)에서 전부 종료 코드 0.
 
-- `CorruptionExpeditionChecks.RunBatch` 229개 항목, `RunSoak`, `RunSpread`.
-- `PocketChestChecks`, `EnemyAttackTelegraphChecks`, `ExpeditionMechanicChecks.RunIntegrated`, `AlphaChecks`: 마지막 세 커밋(처치 동전, 봇, 회복) 전에 통과.
+- 마지막 커밋에서 통과: `CorruptionExpeditionChecks.RunBatch`(229개 항목), `RunSoak`, `RunSpread`, `PocketChestChecks`, `EnemyAttackTelegraphChecks`, `ExpeditionMechanicChecks.RunIntegrated`, `AlphaChecks`.
+- `SurvivalRunChecks.RunBatch`는 "Treasure must offer and grant a supported attack modifier."에서 실패한다. 이 작업 전부터 있던 실패다(`handoff/remove-kill-drops.md`).
 - `ProjectSettings/TimeManager.asset`은 바뀌지 않았다.
 
 봇 측정(`CorruptionExpeditionBot`, 시드 42, 광전사, 피하지 않고 상점도 안 쓰는 봇이라 하한선으로 읽는다):
 
 | 봇 | 결과 |
 | --- | --- |
-| RunCamp (성역에 머묾) | 205초에 사망. 성역이 180초에 2.6까지 줄고 과오염으로 죽는다 |
-| RunCampOld (예전 밀도) | 219초에 사망. 180초까지 체력 100, 성역이 무너진 뒤 죽는다. 처치 110(새 밀도는 322) |
-| RunRoam (핵으로 감, 정화 안 함) | 185초에 사망, 핵 1개. 오염도가 계속 150이다 |
-| RunRoamWalk (걸으면 정화) | 239초에 사망, 핵 2~3개, 성역 8~11 유지, 동전 343 |
+| RunCamp (성역에 머묾) | 205~216초에 사망. 성역이 180초에 2.6까지 줄고 과오염으로 죽는다 |
+| RunCampOld (예전 밀도) | 219초에 사망. 180초까지 체력 100, 성역이 무너진 뒤 죽는다. 처치 110(새 밀도는 약 300) |
+| RunRoam (핵으로 감, 정화 안 함) | 185~211초에 사망, 핵 1~2개. 오염도가 거의 계속 150이다 |
+| RunRoamWalk (걸으면 정화) | 224~250초에 사망, 핵 1~3개, 성역 8~11 유지, 동전 170~340 |
+
+봇은 로그 줄마다 누구에게 맞았는지도 적는다. 180초(페이즈 2)까지는 30초에 3~6밖에 안 맞다가, 사수가 나오면 30초에 66~72를 맞고 죽는다. 봇이 탄을 피하지도 사수를 쫓지도 않아서이므로 "3분 벽"은 대부분 봇의 한계다. 다만 사수가 3분에 나오는 것 자체는 사람에게도 난이도 계단이다.
 
 ## Next
 
