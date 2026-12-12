@@ -372,7 +372,10 @@ public static class CorruptionExpeditionChecks
 
         int coins = alpha.Coins, purified = field.PurifiedCellCount;
         Vector2 position = core.transform.position;
+        run.Health.TakeDamage(new PlayerDamageContext(40f));
+        float wounded = run.Health.Current;
         core.Actor.TakeDamage(float.MaxValue);
+        Need(wounded < run.Health.Maximum && Mathf.Approximately(run.Health.Current, wounded + run.Health.Maximum * .15f), "A destroyed core heals 15% of maximum health.");
         Need(!core.Alive && expedition.CoresDestroyed == 1 && expedition.LiveCores == 4, "A destroyed core is counted once.");
         Need(alpha.Coins == coins + 15 && run.State == SurvivalRunState.ChoosingReward && run.Choices.Count > 0, "A destroyed core pays 15 coins and offers a reward choice.");
         Need(run.ChooseReward(0) && run.State == SurvivalRunState.Running, "Choosing resumes the run.");

@@ -55,6 +55,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
     [SerializeField, Min(0)] private float spawnRatePerCore = 0.1f;
     [Header("Destroyed core")]
     [SerializeField, Range(0, 16)] private int purifyRadiusCells = 6;
+    [SerializeField, Range(0, 100), Tooltip("Share of maximum health a destroyed core gives back.")]
+    private float healPercent = 15f;
     [SerializeField, Min(0)] private int coinReward = 15;
     [SerializeField, Tooltip("A destroyed core opens a pick of three basic rewards: the in-run growth of this mode.")]
     private bool rewardChoice = true;
@@ -257,6 +259,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
     {
         if (!bound || survival.State is SurvivalRunState.Won or SurvivalRunState.Lost) return;
         CoresDestroyed++;
+        survival.Health.Heal(survival.Health.Maximum * healPercent * .01f);
         Vector2 position = core.transform.position;
         coreBurst = true;
         field.Purify(position, purifyRadiusCells);
