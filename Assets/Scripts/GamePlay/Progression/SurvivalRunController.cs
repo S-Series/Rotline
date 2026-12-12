@@ -93,10 +93,13 @@ public sealed class SurvivalRunController : MonoBehaviour
             1f + (stage - 1) * 0.15f, definition.maximumEnemies);
         if (expeditionScene == null && Elapsed >= definition.durationSeconds && !(AlphaSession.Active && AlphaSession.Expedition)) Finish(true);
     }
+    // A mode can withhold kill coins: the corruption expedition pays none while the player stands in the sanctuary.
+    public System.Func<bool> KillCoinsWithheld { get; set; }
     private void OnEnemyKilled(Vector2 position)
     {
         if (!IsRunning) return;
         Kills++;
+        if (KillCoinsWithheld != null && KillCoinsWithheld()) return;
         // A kill pays coins only. There are no drops, experience or levels.
         int copies = player.GetComponent<IsaacPassiveRuntime>()?.KillRewardCopies() ?? 1;
         GetComponent<AlphaRunController>()?.GrantKillCoins(2 * copies);

@@ -394,6 +394,14 @@ public static class CorruptionExpeditionChecks
         Need(cleansed > 0 && cells >= 16 && earned >= cells / 8 - 1 && earned <= cells / 8 + 1, $"Cleansing pays one coin per 8 cells ({cells} cells, {earned} coins).");
         cellsPerCoin.SetValue(expedition, 0);
 
+        // Kills pay nothing while the player stands in the sanctuary.
+        var spawner = Object.FindFirstObjectByType<SpawnDirector>();
+        Move(run, Object.FindFirstObjectByType<PurifiedSanctuary>().transform.position);
+        var camped = spawner.SpawnSpecific(AlphaSession.Catalog.enemies[0], row);
+        int campKills = run.Kills, campCoins = alpha.Coins;
+        camped.TakeDamage(new DamageContext(null, float.MaxValue, Vector2.right));
+        Need(expedition.InSanctuary && run.Kills == campKills + 1 && alpha.Coins == campCoins, "A kill from inside the sanctuary counts but pays no coins.");
+
         // The sanctuary is under siege: live cores shrink it, destroyed cores win it back.
         float size = expedition.SanctuaryRadius;
         Vector2 home = Object.FindFirstObjectByType<PurifiedSanctuary>().transform.position, edge = home;

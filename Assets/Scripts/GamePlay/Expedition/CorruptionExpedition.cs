@@ -53,6 +53,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
     [SerializeField, Min(0), Tooltip("Radius it wins back for each destroyed core.")] private float sanctuaryGainPerCore = 2f;
     [SerializeField, Min(0)] private float sanctuaryMinimumRadius = 2f;
     [SerializeField, Min(0)] private float sanctuaryMaximumRadius = 12f;
+    [SerializeField, Tooltip("Off: kills pay no coins while the player stands in the sanctuary.")]
+    private bool sanctuaryKillCoins;
     [Header("Return to start")]
     [SerializeField] private Key returnKey = Key.B;
     [SerializeField, Min(0)] private float returnCooldown = 120f;
@@ -73,6 +75,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
     public int CoresDestroyed { get; private set; }
     public int LiveCores { get { int count = 0; foreach (var core in cores) if (core != null && core.Alive) count++; return count; } }
     public float DensityRate => Mathf.Min(maximumSpawnRate, baseSpawnRate + spawnRatePerMinute * run.ActiveSeconds / 60f);
+    public bool InSanctuary => field != null && field.IsSanctuary(survival.Player.transform.position);
     public float SecondsToNextCore => Mathf.Max(0, coreTimer);
     public bool Casting { get; private set; }
     public float CastProgress => Casting ? Mathf.Clamp01(castElapsed / returnCastSeconds) : 0;
@@ -119,6 +122,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
         bound = true;
         random = new ExpeditionRandom(ExpeditionSeed.Derive(run.Map.Seed, run.Map.LayoutVersion, "corruption", "core", "spawn"));
         if (sanctuary != null) SanctuaryRadius = sanctuary.Radius;
+        if (!sanctuaryKillCoins) survival.KillCoinsWithheld = () => InSanctuary;
         survival.Health.Damaged += OnPlayerDamaged;
         survival.StateChanged += OnRunState;
     }
@@ -277,7 +281,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
             : ReturnCooldownLeft > 0 ? $"귀환 대기 {Mathf.CeilToInt(ReturnCooldownLeft)}초"
             : $"{returnKey}: 귀환 ({returnCastSeconds:0}초)";
         if (run.PhaseWarningActive) hint += $" · {Mathf.CeilToInt(run.SecondsToPhase)}초 후 페이즈 {run.Phase + 1}";
-        string home = sanctuary == null ? "" : $" · 성역 {SanctuaryRadius:0.0}" + (LiveCores > 0 ? " ▼" : "");
+        string home = sanctuary == null ? "" : $" · 성역 {SanctuaryRadius:0.0}" + (LiveCores > 0 ? " ▼" : "") +
+            (!sanctuaryKillCoins && InSanctuary ? " (안에서는 처치 동전 없음)" : "");
         return $"오염핵 파괴 {CoresDestroyed} · 활성 {LiveCores} · {next}{home}\n{hint}";
         }
     }
