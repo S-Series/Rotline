@@ -172,6 +172,10 @@ public static class CorruptionExpeditionChecks
             run.Player.GetComponent<PlayerMovement>().enabled = false;
             run.Player.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
             status.enabled = false; // stepped by hand below
+            // The rules below cleanse a lot of ground; its coins are checked on their own in Cores.
+            var cellsPerCoin = typeof(CorruptionExpedition).GetField("purifiedCellsPerCoin", BindingFlags.Instance | BindingFlags.NonPublic);
+            Need((int)cellsPerCoin.GetValue(expedition) > 0, "Cleansing pays coins in the saved scene.");
+            cellsPerCoin.SetValue(expedition, 0);
 
             Vector2 home = run.Expedition.Map.StartPosition;
             Terrain(run, field, home);
@@ -378,6 +382,17 @@ public static class CorruptionExpeditionChecks
         Need(reused == core && expedition.Cores.Count == pooled && reused.Alive && reused.Actor.CurrentHealth > 0, "A destroyed core object is reused.");
         foreach (var live in expedition.Cores) if (live.Alive) live.Actor.TakeDamage(float.MaxValue);
         Need(expedition.LiveCores == 0 && expedition.CoresDestroyed == 6, "Every core can be destroyed.");
+
+        // Cleansing pays: one coin for every 8 world-unit cells, carried across strokes.
+        var cellsPerCoin = typeof(CorruptionExpedition).GetField("purifiedCellsPerCoin", BindingFlags.Instance | BindingFlags.NonPublic);
+        for (int i = 0; i < 10 && run.State == SurvivalRunState.ChoosingReward; i++) run.ChooseReward(0);
+        cellsPerCoin.SetValue(expedition, 8);
+        int paid = alpha.Coins, cleansed = 0, total = field.TotalPurifiedCells;
+        for (int i = 0; i < 8; i++) field.Seed(row + new Vector2(i * 3, 8));
+        for (int i = 0; i < 8; i++) cleansed += field.Purify(row + new Vector2(i * 3, 8), 1);
+        int earned = alpha.Coins - paid, cells = field.TotalPurifiedCells - total;
+        Need(cleansed > 0 && cells >= 16 && earned >= cells / 8 - 1 && earned <= cells / 8 + 1, $"Cleansing pays one coin per 8 cells ({cells} cells, {earned} coins).");
+        cellsPerCoin.SetValue(expedition, 0);
 
         // The sanctuary is under siege: live cores shrink it, destroyed cores win it back.
         float size = expedition.SanctuaryRadius;

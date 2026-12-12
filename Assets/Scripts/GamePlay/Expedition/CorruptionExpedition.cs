@@ -23,6 +23,9 @@ public sealed class CorruptionExpedition : MonoBehaviour
     private float baseSpawnRate = 2.5f;
     [SerializeField, Min(0), Tooltip("Added to the base for every minute played.")] private float spawnRatePerMinute = 0.15f;
     [SerializeField, Min(0.1f)] private float maximumSpawnRate = 6f;
+    [Header("Purification")]
+    [SerializeField, Min(0), Tooltip("Cleansed ground (in world-unit cells) that pays one coin. 0 = cleansing pays nothing.")]
+    private int purifiedCellsPerCoin = 40;
     [Header("Core spawning")]
     [SerializeField, Min(0)] private float firstCoreSeconds = 90f;
     [SerializeField, Min(1)] private float coreInterval = 75f;
@@ -61,6 +64,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
     private ExpeditionRandom random;
     private bool bound;
     private float coreTimer, castElapsed;
+    private int unpaidCells;
+    private bool coreBurst;
     // Exact size; the ground follows in half-unit steps.
     public float SanctuaryRadius { get; private set; }
 
@@ -86,6 +91,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
         run.ActiveTick += Tick;
         run.FieldInteractRequested += OnInteract;
         if (spawner != null) spawner.EnemySpawned += OnEnemySpawned;
+        if (field != null) field.Purified += OnPurified;
     }
 
     // The return key is read here; the shared input asset has no action for it yet.
@@ -97,6 +103,15 @@ public sealed class CorruptionExpedition : MonoBehaviour
     private void OnEnemySpawned(EnemyActor enemy)
     {
         if (field != null) enemy.SetGroundBuff(field.IsCorrupted, enemyMoveFactor, enemyDamageFactor);
+    }
+
+    // Cleansing pays; the burst of a destroyed core is covered by its own reward.
+    private void OnPurified(int cells)
+    {
+        if (purifiedCellsPerCoin <= 0 || coreBurst || !run.IsActivePlay) return;
+        unpaidCells += cells;
+        GetComponent<AlphaRunController>()?.GrantKillCoins(unpaidCells / purifiedCellsPerCoin);
+        unpaidCells %= purifiedCellsPerCoin;
     }
 
     private void Bind()
@@ -212,7 +227,9 @@ public sealed class CorruptionExpedition : MonoBehaviour
         if (!bound || survival.State is SurvivalRunState.Won or SurvivalRunState.Lost) return;
         CoresDestroyed++;
         Vector2 position = core.transform.position;
+        coreBurst = true;
         field.Purify(position, purifyRadiusCells);
+        coreBurst = false;
         ResizeSanctuary(sanctuaryGainPerCore);
         GetComponent<AlphaRunController>()?.GrantKillCoins(coinReward);
         CoreDestroyed?.Invoke(core);
@@ -269,6 +286,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
     {
         if (run != null) { run.ActiveTick -= Tick; run.FieldInteractRequested -= OnInteract; }
         if (spawner != null) spawner.EnemySpawned -= OnEnemySpawned;
+        if (field != null) field.Purified -= OnPurified;
         if (!bound) return;
         if (survival != null && survival.Health != null) survival.Health.Damaged -= OnPlayerDamaged;
         if (survival != null) survival.StateChanged -= OnRunState;
