@@ -66040,8 +66040,8 @@ MonoBehaviour:
   enemyDamageFactor: 1.25
   firstCoreSeconds: 40
   coreInterval: 50
-  intervalStepPerPhase: 10
-  minimumInterval: 30
+  intervalStepPerPhase: 5
+  minimumInterval: 40
   minimumDistance: 25
   maximumDistance: 45
   anchorClearance: 10

@@ -16,7 +16,7 @@ updated: 2026-12-12
 | 커밋 | 내용 | 끄는 법 |
 | --- | --- | --- |
 | Raise field enemy density | 필드 스폰 2.2배 시작, 분당 +0.1, 상한 6 | `baseSpawnRate` 1, `spawnRatePerMinute` 0 |
-| Spawn corruption cores sooner | 첫 핵 40초, 이후 50초(페이즈마다 -10초, 하한 30) | 씬 값 |
+| Spawn corruption cores sooner | 첫 핵 40초, 이후 50초(페이즈마다 -5초, 하한 40. 마지막 값은 "Keep the core interval" 커밋) | 씬 값 |
 | Open a basic reward choice | 핵 파괴 시 `levelRewards` 3택 | `rewardChoice` |
 | Put the sanctuary under siege | 살아 있는 핵 하나당 성역 반경 초당 -0.02, 파괴 시 +2, 범위 2~12. `CorruptionField.ResizeSanctuary` | `sanctuary` 참조 비우기 |
 | Pay a coin for every 40 cells | 정화 40칸(단위 칸)마다 동전 1, 핵 파괴의 일괄 정화는 제외 | `purifiedCellsPerCoin` 0 |
@@ -53,7 +53,7 @@ updated: 2026-12-12
 | RunRoam (핵으로 감, 정화 안 함) | 185~211초에 사망, 핵 1~2개. 오염도가 거의 계속 150이다 |
 | RunRoamWalk (걸으면 정화) | 224~250초에 사망, 핵 1~3개, 성역 8~11 유지, 동전 170~340 |
 
-봇은 로그 줄마다 누구에게 맞았는지도 적는다. 180초(페이즈 2)까지는 30초에 3~6밖에 안 맞다가, 사수가 나오면 30초에 66~72를 맞고 죽는다. 봇이 탄을 피하지도 사수를 쫓지도 않아서이므로 "3분 벽"은 대부분 봇의 한계다. 다만 사수가 3분에 나오는 것 자체는 사람에게도 난이도 계단이다.
+봇은 150초 시점의 화면을 `Logs/corruption-expedition-bot-<모드>.png`로 남기고, 로그 줄마다 누구에게 맞았는지도 적는다. 180초(페이즈 2)까지는 30초에 3~6밖에 안 맞다가, 사수가 나오면 30초에 66~72를 맞고 죽는다. 봇이 탄을 피하지도 사수를 쫓지도 않아서이므로 "3분 벽"은 대부분 봇의 한계다. 다만 사수가 3분에 나오는 것 자체는 사람에게도 난이도 계단이다.
 
 ## Next
 
