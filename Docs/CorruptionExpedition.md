@@ -163,7 +163,7 @@
 
 ### 4.2 동작
 
-- 고정된 표적이다. 체력 150(임시). 기존 `EnemyActor.InitializeStationaryTarget`을 쓴다.
+- 고정된 표적이다. 체력 150(임시)에 현재 페이즈의 적 체력 배율을 곱한다(2026-12-12). 기존 `EnemyActor.InitializeStationaryTarget`을 쓴다.
 - 살아 있는 동안 8초마다 반경 6 안의 빈 칸 4개를 오염시킨다(`TrySeedExpeditionCell`).
 - 생성될 때 주변에 호위 적 4마리를 놓는다(`SpawnSpecific`, 디스폰 대상 아님).
 - 살아 있는 오염핵 하나당 필드 스폰 속도 +10%. 이것이 "버틸수록 힘들어지는" 압박이다.

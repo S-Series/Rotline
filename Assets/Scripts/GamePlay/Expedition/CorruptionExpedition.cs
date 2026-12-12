@@ -210,9 +210,9 @@ public sealed class CorruptionExpedition : MonoBehaviour
             core.Destroyed += OnCoreDestroyed;
             cores.Add(core);
         }
-        core.Activate(point, coreHealth);
-        core.CorruptTimer = 0;
         var table = run.CurrentTable;
+        core.Activate(point, coreHealth * table.health); // cores toughen with the phase like the enemies around them
+        core.CorruptTimer = 0;
         for (int i = 0; i < escorts; i++)
         {
             float angle = (i + Next01()) * (Mathf.PI * 2 / escorts);
