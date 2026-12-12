@@ -300,8 +300,8 @@ public static class CorruptionExpeditionChecks
         Need(field.Seed(point) > 0 && field.Purify(point, 2) > 0, "Cleanse seeded corruption.");
         Need(field.IsPurified(point) && !field.IsCorrupted(point) && field.PurifiedCellCount > 0, "Cleansed cells become purified land.");
         status.Advance(.1f);
-        Need(status.PurifiedBuffActive && Mathf.Approximately(run.Player.Stats.AttackPower, attack * 1.15f) &&
-            Mathf.Approximately(run.Player.Stats.MoveSpeed, speed * 1.1f), "Purified land strengthens the player.");
+        Need(status.PurifiedBuffActive && Mathf.Approximately(run.Player.Stats.AttackPower, attack * 1.25f) &&
+            Mathf.Approximately(run.Player.Stats.MoveSpeed, speed * 1.15f), "Purified land strengthens the player.");
         Need(field.Seed(point) == 0, "Purified land cannot be corrupted.");
         Move(run, point + new Vector2(0, 8));
         status.Advance(.5f);

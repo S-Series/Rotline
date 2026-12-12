@@ -64278,8 +64278,8 @@ MonoBehaviour:
   drainSeconds: 2
   drainMaxHealthPercent: 1
   drainFloor: 1
-  purifiedAttackPercent: 15
-  purifiedMovePercent: 10
+  purifiedAttackPercent: 25
+  purifiedMovePercent: 15
   purifiedLingerSeconds: 1
 --- !u!1 &1771245856
 GameObject:
