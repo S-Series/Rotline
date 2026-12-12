@@ -370,13 +370,16 @@ public static class CorruptionExpeditionChecks
         Vector2 position = core.transform.position;
         core.Actor.TakeDamage(float.MaxValue);
         Need(!core.Alive && expedition.CoresDestroyed == 1 && expedition.LiveCores == 4, "A destroyed core is counted once.");
-        Need(alpha.Coins == coins + 15 && run.State == SurvivalRunState.Running, "A destroyed core pays 15 coins and opens no reward.");
+        Need(alpha.Coins == coins + 15 && run.State == SurvivalRunState.ChoosingReward && run.Choices.Count > 0, "A destroyed core pays 15 coins and offers a reward choice.");
+        Need(run.ChooseReward(0) && run.State == SurvivalRunState.Running, "Choosing resumes the run.");
         Need(field.PurifiedCellCount > purified && !field.IsCorrupted(position), "Its corruption turns into purified land.");
         int pooled = expedition.Cores.Count;
         var reused = expedition.SpawnCoreAt(spare);
         Need(reused == core && expedition.Cores.Count == pooled && reused.Alive && reused.Actor.CurrentHealth > 0, "A destroyed core object is reused.");
         foreach (var live in expedition.Cores) if (live.Alive) live.Actor.TakeDamage(float.MaxValue);
         Need(expedition.LiveCores == 0 && expedition.CoresDestroyed == 6, "Every core can be destroyed.");
+        for (int i = 0; i < 10 && run.State == SurvivalRunState.ChoosingReward; i++) run.ChooseReward(0);
+        Need(run.State == SurvivalRunState.Running, "Every queued core reward can be chosen.");
         Object.FindFirstObjectByType<SpawnDirector>().ClearEnemies();
     }
 

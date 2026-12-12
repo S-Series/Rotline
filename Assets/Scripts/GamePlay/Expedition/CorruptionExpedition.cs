@@ -41,6 +41,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
     [Header("Destroyed core")]
     [SerializeField, Range(0, 16)] private int purifyRadiusCells = 6;
     [SerializeField, Min(0)] private int coinReward = 15;
+    [SerializeField, Tooltip("A destroyed core opens a pick of three basic rewards: the in-run growth of this mode.")]
+    private bool rewardChoice = true;
     [Header("Return to start")]
     [SerializeField] private Key returnKey = Key.B;
     [SerializeField, Min(0)] private float returnCooldown = 120f;
@@ -195,6 +197,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
         field.Purify(position, purifyRadiusCells);
         GetComponent<AlphaRunController>()?.GrantKillCoins(coinReward);
         CoreDestroyed?.Invoke(core);
+        if (rewardChoice) survival.QueueReward(false);
     }
 
     private void OnInteract()
