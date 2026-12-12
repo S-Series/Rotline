@@ -66038,10 +66038,10 @@ MonoBehaviour:
   coreTemplate: {fileID: 196567653}
   enemyMoveFactor: 1.2
   enemyDamageFactor: 1.25
-  firstCoreSeconds: 90
-  coreInterval: 75
-  intervalStepPerPhase: 15
-  minimumInterval: 45
+  firstCoreSeconds: 40
+  coreInterval: 50
+  intervalStepPerPhase: 10
+  minimumInterval: 30
   minimumDistance: 25
   maximumDistance: 45
   anchorClearance: 10

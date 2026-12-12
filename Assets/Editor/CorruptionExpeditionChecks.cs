@@ -347,8 +347,8 @@ public static class CorruptionExpeditionChecks
     {
         Move(run, run.Expedition.Map.StartPosition);
         Need(expedition.LiveCores == 0, "No core before the first timer.");
-        Tick(run, 89f);
-        Need(expedition.LiveCores == 0, "The first core waits 90 seconds.");
+        Tick(run, 39f);
+        Need(expedition.LiveCores == 0, "The first core waits 40 seconds.");
         Tick(run, 2f);
         Need(expedition.LiveCores == 1, "The first core appears.");
         CorruptionCore core = null;
