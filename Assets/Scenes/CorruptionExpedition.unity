@@ -66020,7 +66020,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8102a9527dfd7c34793eade2c733d50a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ExpeditionRun
-  settings: {fileID: 11400000, guid: 789e2831775e33d49a68dd6eddefb905, type: 2}
+  settings: {fileID: 11400000, guid: f85a9081439d4c67a0c9c25a7aaeba5d, type: 2}
 --- !u!114 &1955206256
 MonoBehaviour:
   m_ObjectHideFlags: 0
