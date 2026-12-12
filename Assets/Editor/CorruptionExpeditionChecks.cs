@@ -341,7 +341,7 @@ public static class CorruptionExpeditionChecks
         int kills = run.Kills, coinsBefore = run.GetComponent<AlphaRunController>().Coins;
         var kill = enemy.TakeDamage(new DamageContext(null, float.MaxValue, Vector2.right));
         Need(kill.Killed && feedback.ActiveSparks == sparks + 2, "A kill pops its own spark.");
-        Need(run.Kills == kills + 1 && run.GetComponent<AlphaRunController>().Coins == coinsBefore + 2 && run.State == SurvivalRunState.Running,
+        Need(run.Kills == kills + 1 && run.GetComponent<AlphaRunController>().Coins == coinsBefore + 1 && run.State == SurvivalRunState.Running,
             "A kill counts once, pays 2 coins and opens no reward.");
         Need(body.color == look, $"A kill gives the pooled enemy its look back ({body.color} vs {look}).");
         spawner.ClearEnemies();

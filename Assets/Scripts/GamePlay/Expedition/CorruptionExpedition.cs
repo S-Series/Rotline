@@ -19,6 +19,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
     private string coreNotice;
     private float coreNoticeLeft;
     private readonly List<CorruptionCore> cores = new();
+    [SerializeField, Min(0), Tooltip("Coins for a kill in this mode. The field is denser here than in the other modes, which pay 2.")]
+    private int killCoins = 1;
     [Header("Enemies standing on corruption")]
     [SerializeField, Min(1)] private float enemyMoveFactor = 1.2f;
     [SerializeField, Min(1)] private float enemyDamageFactor = 1.25f;
@@ -135,6 +137,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
         random = new ExpeditionRandom(ExpeditionSeed.Derive(run.Map.Seed, run.Map.LayoutVersion, "corruption", "core", "spawn"));
         if (sanctuary != null) SanctuaryRadius = sanctuary.Radius;
         if (!sanctuaryKillCoins) survival.KillCoinsWithheld = () => InSanctuary;
+        survival.KillCoins = killCoins;
         survival.Health.Damaged += OnPlayerDamaged;
         survival.StateChanged += OnRunState;
     }
