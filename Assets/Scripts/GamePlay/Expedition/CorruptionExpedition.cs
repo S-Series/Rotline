@@ -18,6 +18,11 @@ public sealed class CorruptionExpedition : MonoBehaviour
     [Header("Enemies standing on corruption")]
     [SerializeField, Min(1)] private float enemyMoveFactor = 1.2f;
     [SerializeField, Min(1)] private float enemyDamageFactor = 1.25f;
+    [Header("Field density")]
+    [SerializeField, Min(0.1f), Tooltip("Field spawn speed of this mode against the shared run settings.")]
+    private float baseSpawnRate = 2.5f;
+    [SerializeField, Min(0), Tooltip("Added to the base for every minute played.")] private float spawnRatePerMinute = 0.15f;
+    [SerializeField, Min(0.1f)] private float maximumSpawnRate = 6f;
     [Header("Core spawning")]
     [SerializeField, Min(0)] private float firstCoreSeconds = 90f;
     [SerializeField, Min(1)] private float coreInterval = 75f;
@@ -51,6 +56,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
     public IReadOnlyList<CorruptionCore> Cores => cores;
     public int CoresDestroyed { get; private set; }
     public int LiveCores { get { int count = 0; foreach (var core in cores) if (core != null && core.Alive) count++; return count; } }
+    public float DensityRate => Mathf.Min(maximumSpawnRate, baseSpawnRate + spawnRatePerMinute * run.ActiveSeconds / 60f);
     public float SecondsToNextCore => Mathf.Max(0, coreTimer);
     public bool Casting { get; private set; }
     public float CastProgress => Casting ? Mathf.Clamp01(castElapsed / returnCastSeconds) : 0;
@@ -104,7 +110,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
             core.CorruptTimer = corruptSeconds;
             Corrupt(core.transform.position);
         }
-        run.FieldSpawnRate = 1f + spawnRatePerCore * live;
+        run.FieldSpawnRate = DensityRate * (1f + spawnRatePerCore * live);
 
         coreTimer -= deltaTime;
         if (coreTimer <= 0)

@@ -355,10 +355,11 @@ public static class CorruptionExpeditionChecks
         foreach (var candidate in expedition.Cores) if (candidate.Alive) core = candidate;
         float distance = Vector2.Distance(core.transform.position, run.Player.transform.position);
         Need(distance >= 24f && distance <= 46f && run.Expedition.Map.IsReachable(core.transform.position), $"The core is 25–45 away on reachable ground ({distance:0.0}).");
-        Need(Mathf.Approximately(run.Expedition.FieldSpawnRate, 1f), "Spawn pressure is applied on the next tick.");
+        float density = expedition.DensityRate;
+        Need(density >= 1f && Mathf.Approximately(run.Expedition.FieldSpawnRate, density), "The field spawns at this mode's density; core pressure is applied on the next tick.");
         int corrupted = field.CorruptedCellCount;
         Tick(run, 8.1f);
-        Need(Mathf.Approximately(run.Expedition.FieldSpawnRate, 1.1f), "Each live core adds 10% field spawn rate.");
+        Need(Mathf.Approximately(run.Expedition.FieldSpawnRate, density * 1.1f), "Each live core adds 10% field spawn rate.");
         Need(field.CorruptedCellCount > corrupted && field.IsCorrupted(core.transform.position) || field.CorruptedCellCount > corrupted, "A live core corrupts the ground around it.");
 
         // No limit on live cores: place more than the old cap of three.
