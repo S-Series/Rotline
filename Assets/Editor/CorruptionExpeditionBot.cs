@@ -14,6 +14,7 @@ using Object = UnityEngine.Object;
 //   RunCamp      stays in the sanctuary and fights what comes
 //   RunRoam      walks to the nearest core, comes home when hurt (never cleanses: aimed purification is a mode it does not use)
 //   RunRoamWalk  the same with walk-over purification, so it cleans the ground it walks on
+//   RunLong      RunRoamWalk that is healed to full whenever it drops under 30% ("refills"), so the whole ten minutes get measured
 [InitializeOnLoad]
 public static class CorruptionExpeditionBot
 {
@@ -24,6 +25,7 @@ public static class CorruptionExpeditionBot
     private static float nextLog, stuckClock, sidestepUntil;
     private static Vector2 stuckFrom, sidestep;
     private static bool errors, pictured;
+    private static int refills;
     private const float PictureAt = 150f;
     // Damage taken since the last log line, by enemy.
     private static readonly System.Collections.Generic.SortedDictionary<string, float> hurt = new();
@@ -40,11 +42,12 @@ public static class CorruptionExpeditionBot
     public static void RunCamp() => Begin("camp");
     public static void RunRoam() => Begin("roam");
     public static void RunRoamWalk() => Begin("roam-walk");
+    public static void RunLong() => Begin("roam-walk-long");
     // The same bots against the density before 2026-12-12 (base rate 1, no ramp, no surges), for comparison.
     public static void RunCampOld() => Begin("camp-old");
     public static void RunRoamOld() => Begin("roam-old");
 
-    private static void Begin(string mode) => BatchCheckGuard.Run(Key, 400, () =>
+    private static void Begin(string mode) => BatchCheckGuard.Run(Key, 600, () =>
     {
         SessionState.SetString(Key + ".Mode", mode);
         BatchCheckGuard.Menu();
@@ -70,7 +73,7 @@ public static class CorruptionExpeditionBot
             if (phase == 2)
             {
                 player.GetComponent<PlayerMovement>().enabled = false; // the bot drives the body itself
-                if (mode == "roam-walk") player.GetComponent<PlayerPurificationController>().Variant = PurificationVariant.WalkOver;
+                if (mode.StartsWith("roam-walk")) player.GetComponent<PlayerPurificationController>().Variant = PurificationVariant.WalkOver;
                 if (mode.EndsWith("-old"))
                     foreach (var (name, value) in new (string, object)[] { ("baseSpawnRate", 1f), ("spawnRatePerMinute", 0f), ("surgeInterval", 0f) })
                         typeof(CorruptionExpedition).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(expedition, value);
@@ -82,6 +85,7 @@ public static class CorruptionExpeditionBot
                 Time.timeScale = 5f;
             }
             if (run.State == SurvivalRunState.ChoosingReward) run.ChooseReward(0);
+            if (mode.EndsWith("-long") && run.Health.Current < run.Health.Maximum * .3f) { run.Health.Heal(run.Health.Maximum); refills++; }
             bool over = run.State == SurvivalRunState.Lost || run.Elapsed >= Seconds;
             if (over || run.Elapsed >= nextLog)
             {
@@ -90,7 +94,7 @@ public static class CorruptionExpeditionBot
                 Debug.Log($"[Bot {mode}] t={run.Elapsed:0} hp={run.Health.Current:0}/{run.Health.Maximum:0} kills={run.Kills} " +
                     $"coins={run.GetComponent<AlphaRunController>().Coins} cores={expedition.CoresDestroyed} live={expedition.LiveCores} " +
                     $"sanctuary={expedition.SanctuaryRadius:0.0} enemies={Object.FindFirstObjectByType<SpawnDirector>().ActiveCount} " +
-                    $"gauge={status.Corruption:0} phase={run.Expedition.Phase} items={run.Acquired.Count}" + (over ? $" END {run.State}" : "") +
+                    $"gauge={status.Corruption:0} phase={run.Expedition.Phase} items={run.Acquired.Count}" + (refills > 0 ? $" refills={refills}" : "") + (over ? $" END {run.State}" : "") +
                     (hurt.Count > 0 ? " hurt by " + string.Join(", ", hurt.Select(entry => $"{entry.Key} {entry.Value:0}")) : ""));
                 hurt.Clear();
             }
