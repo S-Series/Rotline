@@ -23,7 +23,8 @@ public static class CorruptionExpeditionBot
     private static double next;
     private static float nextLog, stuckClock, sidestepUntil;
     private static Vector2 stuckFrom, sidestep;
-    private static bool errors;
+    private static bool errors, pictured;
+    private const float PictureAt = 150f;
     // Damage taken since the last log line, by enemy.
     private static readonly System.Collections.Generic.SortedDictionary<string, float> hurt = new();
 
@@ -93,6 +94,11 @@ public static class CorruptionExpeditionBot
                     (hurt.Count > 0 ? " hurt by " + string.Join(", ", hurt.Select(entry => $"{entry.Key} {entry.Value:0}")) : ""));
                 hurt.Clear();
             }
+            if (!pictured && run.Elapsed >= PictureAt && run.State == SurvivalRunState.Running)
+            {
+                pictured = true;
+                Picture($"Logs/corruption-expedition-bot-{mode}.png");
+            }
             if (over)
             {
                 if (errors) throw new InvalidOperationException("The bot run logged a runtime error.");
@@ -150,6 +156,23 @@ public static class CorruptionExpeditionBot
 
         var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
         InputSystem.QueueStateEvent(mouse, new MouseState { position = Camera.main.WorldToScreenPoint(aim) });
+    }
+
+    // What the player sees at that moment, for a look at density and the sanctuary's edge.
+    private static void Picture(string path)
+    {
+        var camera = Camera.main;
+        var texture = new RenderTexture(1280, 720, 24);
+        camera.targetTexture = texture;
+        camera.Render();
+        RenderTexture.active = texture;
+        var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+        image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+        camera.targetTexture = null;
+        RenderTexture.active = null;
+        System.IO.File.WriteAllBytes(path, image.EncodeToPNG());
+        Object.Destroy(texture);
+        Object.Destroy(image);
     }
 
     private static void OnLog(string message, string stack, LogType type)
