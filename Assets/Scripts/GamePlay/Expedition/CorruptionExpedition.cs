@@ -60,6 +60,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
     [SerializeField, Min(0)] private int coinReward = 15;
     [SerializeField, Tooltip("A destroyed core opens a pick of three basic rewards: the in-run growth of this mode.")]
     private bool rewardChoice = true;
+    [SerializeField, Min(0), Tooltip("Every this many destroyed cores the choice is a treasure choice. 0 = never.")]
+    private int treasureEvery = 3;
     [Header("Sanctuary under siege (leave empty to disable)")]
     [SerializeField] private PurifiedSanctuary sanctuary;
     [SerializeField, Min(0), Tooltip("Radius the sanctuary loses every second for each live core.")]
@@ -87,6 +89,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
 
     public IReadOnlyList<CorruptionCore> Cores => cores;
     public int CoresDestroyed { get; private set; }
+    // Cores still to destroy until the next treasure choice; 0 when there is none.
+    public int CoresToTreasure => rewardChoice && treasureEvery > 0 ? treasureEvery - CoresDestroyed % treasureEvery : 0;
     public int LiveCores { get { int count = 0; foreach (var core in cores) if (core != null && core.Alive) count++; return count; } }
     public float DensityRate => Mathf.Min(maximumSpawnRate, baseSpawnRate + spawnRatePerMinute * run.ActiveSeconds / 60f);
     public PurifiedSanctuary Sanctuary => sanctuary;
@@ -268,7 +272,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
         GetComponent<AlphaRunController>()?.GrantKillCoins(coinReward);
         Announce(sanctuary != null ? $"오염핵 파괴! 성역 회복 · 동전 +{coinReward}" : $"오염핵 파괴! 동전 +{coinReward}");
         CoreDestroyed?.Invoke(core);
-        if (rewardChoice) survival.QueueReward(false);
+        if (rewardChoice) survival.QueueReward(treasureEvery > 0 && CoresDestroyed % treasureEvery == 0);
     }
 
     private void OnInteract()
@@ -316,7 +320,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
         if (run.PhaseWarningActive) hint += $" · {Mathf.CeilToInt(run.SecondsToPhase)}초 후 페이즈 {run.Phase + 1}";
         string home = sanctuary == null ? "" : $" · 성역 {SanctuaryRadius:0.0}" + (LiveCores > 0 ? " ▼" : "") +
             (!sanctuaryKillCoins && InSanctuary ? " (안에서는 처치 동전 없음)" : "");
-        return $"오염핵 파괴 {CoresDestroyed} · 활성 {LiveCores} · {next}{home}\n{hint}";
+        string treasure = CoresToTreasure > 0 ? $" (보물까지 {CoresToTreasure})" : "";
+        return $"오염핵 파괴 {CoresDestroyed}{treasure} · 활성 {LiveCores} · {next}{home}\n{hint}";
         }
     }
 
