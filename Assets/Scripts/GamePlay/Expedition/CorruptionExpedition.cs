@@ -14,6 +14,10 @@ public sealed class CorruptionExpedition : MonoBehaviour
     [SerializeField] private SpawnDirector spawner;
     [SerializeField, Tooltip("Saved inactive template. Cores are pooled copies of it; there is no limit on live cores.")]
     private CorruptionCore coreTemplate;
+    [SerializeField, Min(0), Tooltip("How long the objective line announces a new or destroyed core.")]
+    private float coreNoticeSeconds = 5f;
+    private string coreNotice;
+    private float coreNoticeLeft;
     private readonly List<CorruptionCore> cores = new();
     [Header("Enemies standing on corruption")]
     [SerializeField, Min(1)] private float enemyMoveFactor = 1.2f;
@@ -167,6 +171,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
             coreTimer = Mathf.Max(minimumInterval, coreInterval - intervalStepPerPhase * (run.Phase - 1));
         }
 
+        coreNoticeLeft -= deltaTime;
         ReturnCooldownLeft = Mathf.Max(0, ReturnCooldownLeft - deltaTime);
         if (!Casting) return;
         castElapsed += deltaTime;
@@ -219,6 +224,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
             spawner.SpawnSpecific(table.enemies[random.NextIndex(table.enemies.Length)],
                 point + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 2.5f);
         }
+        Announce(sanctuary != null ? "오염핵 출현! 부수기 전까지 성역이 줄어든다" : "오염핵 출현!");
         CoreSpawned?.Invoke(core);
         return core;
     }
@@ -241,6 +247,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
         if (Mathf.Abs(SanctuaryRadius - sanctuary.Radius) >= .5f) field.ResizeSanctuary(sanctuary, SanctuaryRadius);
     }
 
+    private void Announce(string text) { coreNotice = text; coreNoticeLeft = coreNoticeSeconds; }
+
     private void OnCoreDestroyed(CorruptionCore core)
     {
         if (!bound || survival.State is SurvivalRunState.Won or SurvivalRunState.Lost) return;
@@ -251,6 +259,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
         coreBurst = false;
         ResizeSanctuary(sanctuaryGainPerCore);
         GetComponent<AlphaRunController>()?.GrantKillCoins(coinReward);
+        Announce(sanctuary != null ? $"오염핵 파괴! 성역 회복 · 동전 +{coinReward}" : $"오염핵 파괴! 동전 +{coinReward}");
         CoreDestroyed?.Invoke(core);
         if (rewardChoice) survival.QueueReward(false);
     }
@@ -296,6 +305,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
             : ReturnCooldownLeft > 0 ? $"귀환 대기 {Mathf.CeilToInt(ReturnCooldownLeft)}초"
             : $"{returnKey}: 귀환 ({returnCastSeconds:0}초)";
         if (surgeNotice > 0) hint = "적 무리가 몰려온다! · " + hint;
+        if (coreNoticeLeft > 0) hint = coreNotice + " · " + hint;
         if (run.PhaseWarningActive) hint += $" · {Mathf.CeilToInt(run.SecondsToPhase)}초 후 페이즈 {run.Phase + 1}";
         string home = sanctuary == null ? "" : $" · 성역 {SanctuaryRadius:0.0}" + (LiveCores > 0 ? " ▼" : "") +
             (!sanctuaryKillCoins && InSanctuary ? " (안에서는 처치 동전 없음)" : "");
