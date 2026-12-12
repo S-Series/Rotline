@@ -137,6 +137,7 @@
 - **[확정, 2026-12-11]** 성역: 정화지가 판 내내 유지되는 곳은 구조물(성역) 안뿐이다. `PurifiedSanctuary` 컴포넌트를 구조물 오브젝트에 붙이면 그 `radius`(기본 8) 안의 땅이 영구 정화지가 된다(재오염 불가, 정화지 강화 적용). 씬에는 출발 지점 아래 `Sanctuary` 오브젝트 하나가 저장돼 있다(그림 없음, 선택하면 반경 기즈모). 여러 개 놓아도 된다.
 - 시작 정화 구역의 나머지는 보통 정화지와 같다. 15초 뒤 중립이 되고 가장자리부터 오염이 밀려든다. 방치 검사에서는 100초 동안 구역의 약 45%가 다시 썩었다(3~4분이면 성역만 남는다). 속도는 `spreadChance`로 조절한다.
 - 오염핵은 성역 안에 생기지 않는다(`CorruptionField.IsSanctuary`).
+- **포위되는 성역(2026-12-12, 시작 지점을 떠날 이유).** 살아 있는 오염핵 하나마다 성역 반경이 초당 `sanctuaryLossPerCore`(0.02)씩 줄고, 오염핵을 하나 부수면 `sanctuaryGainPerCore`(2)만큼 돌아온다. 범위는 `sanctuaryMinimumRadius`(2)~`sanctuaryMaximumRadius`(12)다. 성역이 내놓은 땅은 보통 정화지가 되어 15초 뒤 중립이 되고 다시 썩는다. 되찾은 땅은 오염이 있어도 즉시 영구 정화지가 된다. 핵을 방치하면(50초마다 하나씩 쌓인다) 3~4분에 최소 반경까지 줄고, 핵 하나를 100초 안에 부수면 이득이다. 값은 `Survival Run` / `CorruptionExpedition`의 "Sanctuary under siege" 묶음에 있고, `sanctuary` 참조를 비우면 꺼진다. HUD 목표 줄에 "성역 7.4 ▼"로 보인다(▼는 줄어드는 중). 코드는 `CorruptionField.ResizeSanctuary`.
 - 플레이어가 정화한 땅은 기존 규칙 그대로다(15초 정화지, 그 뒤 중립). 중립 칸은 맞닿은 오염에서 다시 번진다(초당 15%, 약 8초에 한 칸 = 0.5 단위).
 - 값은 `Game System` / `CorruptionField`의 "Corrupted start" 묶음에 있다. 코드는 `CorruptionField.StartRegion.cs`.
 - 비용: 씬을 열 때 한 번, 에디터 기준 약 0.9초(땅 24만 칸). 판 도중의 확산은 정화 구역 테두리(`frontier` 약 700칸)만 훑으므로 전체가 오염돼 있어도 한 번에 2~4 ms다.

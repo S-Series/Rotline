@@ -378,6 +378,25 @@ public static class CorruptionExpeditionChecks
         Need(reused == core && expedition.Cores.Count == pooled && reused.Alive && reused.Actor.CurrentHealth > 0, "A destroyed core object is reused.");
         foreach (var live in expedition.Cores) if (live.Alive) live.Actor.TakeDamage(float.MaxValue);
         Need(expedition.LiveCores == 0 && expedition.CoresDestroyed == 6, "Every core can be destroyed.");
+
+        // The sanctuary is under siege: live cores shrink it, destroyed cores win it back.
+        float size = expedition.SanctuaryRadius;
+        Vector2 home = Object.FindFirstObjectByType<PurifiedSanctuary>().transform.position, edge = home;
+        for (int i = 0; i < 16 && edge == home; i++)
+        {
+            Vector2 point = home + new Vector2(Mathf.Cos(i * Mathf.PI / 8), Mathf.Sin(i * Mathf.PI / 8)) * (size - .3f);
+            if (field.IsSanctuary(point)) edge = point;
+        }
+        Need(size > 8f && edge != home, $"Destroyed cores grew the sanctuary past its saved radius ({size:0.0}).");
+        var siege = expedition.SpawnCoreAt(spare);
+        Tick(run, 60f);
+        Need(expedition.SanctuaryRadius < size && !field.IsSanctuary(edge) && field.IsPurified(edge) && field.IsSanctuary(home),
+            $"A live core shrinks the sanctuary; the ground it gives up is ordinary purified land ({size:0.00} -> {expedition.SanctuaryRadius:0.00}, live {expedition.LiveCores}, edge sanctuary {field.IsSanctuary(edge)}, purified {field.IsPurified(edge)}).");
+        Tick(run, 100000f);
+        Need(expedition.SanctuaryRadius > 0 && field.IsSanctuary(home), "The sanctuary never shrinks below its minimum.");
+        size = expedition.SanctuaryRadius;
+        foreach (var live in expedition.Cores) if (live.Alive) live.Actor.TakeDamage(float.MaxValue);
+        Need(expedition.SanctuaryRadius > size && siege != null, "Destroying a core wins sanctuary ground back.");
         for (int i = 0; i < 10 && run.State == SurvivalRunState.ChoosingReward; i++) run.ChooseReward(0);
         Need(run.State == SurvivalRunState.Running, "Every queued core reward can be chosen.");
         Object.FindFirstObjectByType<SpawnDirector>().ClearEnemies();

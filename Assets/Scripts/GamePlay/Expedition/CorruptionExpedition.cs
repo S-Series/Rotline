@@ -43,6 +43,13 @@ public sealed class CorruptionExpedition : MonoBehaviour
     [SerializeField, Min(0)] private int coinReward = 15;
     [SerializeField, Tooltip("A destroyed core opens a pick of three basic rewards: the in-run growth of this mode.")]
     private bool rewardChoice = true;
+    [Header("Sanctuary under siege (leave empty to disable)")]
+    [SerializeField] private PurifiedSanctuary sanctuary;
+    [SerializeField, Min(0), Tooltip("Radius the sanctuary loses every second for each live core.")]
+    private float sanctuaryLossPerCore = 0.02f;
+    [SerializeField, Min(0), Tooltip("Radius it wins back for each destroyed core.")] private float sanctuaryGainPerCore = 2f;
+    [SerializeField, Min(0)] private float sanctuaryMinimumRadius = 2f;
+    [SerializeField, Min(0)] private float sanctuaryMaximumRadius = 12f;
     [Header("Return to start")]
     [SerializeField] private Key returnKey = Key.B;
     [SerializeField, Min(0)] private float returnCooldown = 120f;
@@ -54,6 +61,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
     private ExpeditionRandom random;
     private bool bound;
     private float coreTimer, castElapsed;
+    // Exact size; the ground follows in half-unit steps.
+    public float SanctuaryRadius { get; private set; }
 
     public IReadOnlyList<CorruptionCore> Cores => cores;
     public int CoresDestroyed { get; private set; }
@@ -94,6 +103,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
     {
         bound = true;
         random = new ExpeditionRandom(ExpeditionSeed.Derive(run.Map.Seed, run.Map.LayoutVersion, "corruption", "core", "spawn"));
+        if (sanctuary != null) SanctuaryRadius = sanctuary.Radius;
         survival.Health.Damaged += OnPlayerDamaged;
         survival.StateChanged += OnRunState;
     }
@@ -112,6 +122,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
             core.CorruptTimer = corruptSeconds;
             Corrupt(core.transform.position);
         }
+        if (live > 0) ResizeSanctuary(-sanctuaryLossPerCore * live * deltaTime);
         run.FieldSpawnRate = DensityRate * (1f + spawnRatePerCore * live);
 
         coreTimer -= deltaTime;
@@ -189,12 +200,20 @@ public sealed class CorruptionExpedition : MonoBehaviour
         }
     }
 
+    private void ResizeSanctuary(float change)
+    {
+        if (sanctuary == null) return;
+        SanctuaryRadius = Mathf.Clamp(SanctuaryRadius + change, sanctuaryMinimumRadius, sanctuaryMaximumRadius);
+        if (Mathf.Abs(SanctuaryRadius - sanctuary.Radius) >= .5f) field.ResizeSanctuary(sanctuary, SanctuaryRadius);
+    }
+
     private void OnCoreDestroyed(CorruptionCore core)
     {
         if (!bound || survival.State is SurvivalRunState.Won or SurvivalRunState.Lost) return;
         CoresDestroyed++;
         Vector2 position = core.transform.position;
         field.Purify(position, purifyRadiusCells);
+        ResizeSanctuary(sanctuaryGainPerCore);
         GetComponent<AlphaRunController>()?.GrantKillCoins(coinReward);
         CoreDestroyed?.Invoke(core);
         if (rewardChoice) survival.QueueReward(false);
@@ -241,7 +260,8 @@ public sealed class CorruptionExpedition : MonoBehaviour
             : ReturnCooldownLeft > 0 ? $"귀환 대기 {Mathf.CeilToInt(ReturnCooldownLeft)}초"
             : $"{returnKey}: 귀환 ({returnCastSeconds:0}초)";
         if (run.PhaseWarningActive) hint += $" · {Mathf.CeilToInt(run.SecondsToPhase)}초 후 페이즈 {run.Phase + 1}";
-        return $"오염핵 파괴 {CoresDestroyed} · 활성 {LiveCores} · {next}\n{hint}";
+        string home = sanctuary == null ? "" : $" · 성역 {SanctuaryRadius:0.0}" + (LiveCores > 0 ? " ▼" : "");
+        return $"오염핵 파괴 {CoresDestroyed} · 활성 {LiveCores} · {next}{home}\n{hint}";
         }
     }
 

@@ -66053,6 +66053,7 @@ MonoBehaviour:
   spawnRatePerCore: 0.1
   purifyRadiusCells: 6
   coinReward: 15
+  sanctuary: {fileID: 326504088}
   returnKey: 16
   returnCooldown: 120
   returnCastSeconds: 10

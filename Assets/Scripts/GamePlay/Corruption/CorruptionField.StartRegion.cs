@@ -17,7 +17,46 @@ public sealed partial class CorruptionField
     [SerializeField, Min(1)] private float startRegionFeatureSize = 25;
 
     private readonly HashSet<Vector3Int> sanctuaryCells = new();
+    private PurifiedSanctuary[] sanctuaries;
     public bool IsSanctuary(Vector2 position) => sanctuaryCells.Contains(Cell(position));
+
+    private bool InSanctuary(Vector3Int cell)
+    {
+        Vector2 point = groundTilemap.GetCellCenterWorld(cell);
+        foreach (var sanctuary in sanctuaries) if (sanctuary.Contains(point)) return true;
+        return false;
+    }
+
+    // A sanctuary changes size. Ground it gives up becomes ordinary purified land and runs out;
+    // ground it takes is cleansed for good.
+    public void ResizeSanctuary(PurifiedSanctuary sanctuary, float radius)
+    {
+        if (sanctuaries == null) return;
+        Vector2 center = sanctuary.transform.position;
+        float reach = Mathf.Max(sanctuary.Radius, radius);
+        sanctuary.Radius = radius;
+        Vector3Int low = Cell(center - Vector2.one * reach), high = Cell(center + Vector2.one * reach);
+        var land = expeditionMap.ReachableCells;
+        for (int x = low.x; x <= high.x; x++)
+            for (int y = low.y; y <= high.y; y++)
+            {
+                var cell = new Vector3Int(x, y, low.z);
+                bool inside = InSanctuary(cell);
+                if (!land.Contains(cell) || inside == sanctuaryCells.Contains(cell)) continue;
+                if (inside)
+                {
+                    sanctuaryCells.Add(cell);
+                    if (infectedSet.Contains(cell)) Remove(cell);
+                    MarkPurified(cell, float.PositiveInfinity);
+                }
+                else
+                {
+                    sanctuaryCells.Remove(cell);
+                    MarkPurified(cell, purifiedClock + purifiedSeconds);
+                }
+                VisualChanged?.Invoke(cell);
+            }
+    }
 
     private void CorruptAllButStart()
     {
@@ -50,13 +89,7 @@ public sealed partial class CorruptionField
                 if (land.Contains(cell + step) && seen.Add(cell + step)) edge.Add((Score(cell + step), cell.x + step.x, cell.y + step.y));
         }
 
-        var sanctuaries = FindObjectsByType<PurifiedSanctuary>(FindObjectsSortMode.None);
-        bool InSanctuary(Vector3Int cell)
-        {
-            Vector2 point = groundTilemap.GetCellCenterWorld(cell);
-            foreach (var sanctuary in sanctuaries) if (sanctuary.Contains(point)) return true;
-            return false;
-        }
+        sanctuaries = FindObjectsByType<PurifiedSanctuary>(FindObjectsSortMode.None);
         float strength = Mathf.Max(.01f, resistancePerCell);
         var corrupted = new List<Vector3Int>(land.Count);
         infectedSet.EnsureCapacity(land.Count);
