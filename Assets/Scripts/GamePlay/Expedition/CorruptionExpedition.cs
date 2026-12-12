@@ -26,13 +26,13 @@ public sealed class CorruptionExpedition : MonoBehaviour
     [SerializeField, Min(1)] private float enemyDamageFactor = 1.25f;
     [Header("Field density")]
     [SerializeField, Min(0.1f), Tooltip("Field spawn speed of this mode against the shared run settings.")]
-    private float baseSpawnRate = 2.5f;
-    [SerializeField, Min(0), Tooltip("Added to the base for every minute played.")] private float spawnRatePerMinute = 0.15f;
+    private float baseSpawnRate = 2.2f;
+    [SerializeField, Min(0), Tooltip("Added to the base for every minute played.")] private float spawnRatePerMinute = 0.1f;
     [SerializeField, Min(0.1f)] private float maximumSpawnRate = 6f;
     [Header("Surges: a pack from one side")]
     [SerializeField, Min(0), Tooltip("Seconds between surges. 0 = no surges.")] private float surgeInterval = 45f;
     [SerializeField, Min(1)] private int surgeSize = 8;
-    [SerializeField, Min(0), Tooltip("Added to the size for every minute played.")] private float surgeSizePerMinute = 1.5f;
+    [SerializeField, Min(0), Tooltip("Added to the size for every minute played.")] private float surgeSizePerMinute = 1f;
     [SerializeField, Min(1)] private int maximumSurgeSize = 30;
     [SerializeField, Min(0), Tooltip("How long the objective line announces a surge.")] private float surgeNoticeSeconds = 4f;
     [Header("Purification")]

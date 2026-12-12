@@ -15,7 +15,7 @@ updated: 2026-12-12
 
 | 커밋 | 내용 | 끄는 법 |
 | --- | --- | --- |
-| Raise field enemy density | 필드 스폰 2.5배 시작, 분당 +0.15, 상한 6 | `baseSpawnRate` 1, `spawnRatePerMinute` 0 |
+| Raise field enemy density | 필드 스폰 2.2배 시작, 분당 +0.1, 상한 6 | `baseSpawnRate` 1, `spawnRatePerMinute` 0 |
 | Spawn corruption cores sooner | 첫 핵 40초, 이후 50초(페이즈마다 -10초, 하한 30) | 씬 값 |
 | Open a basic reward choice | 핵 파괴 시 `levelRewards` 3택 | `rewardChoice` |
 | Put the sanctuary under siege | 살아 있는 핵 하나당 성역 반경 초당 -0.02, 파괴 시 +2, 범위 2~12. `CorruptionField.ResizeSanctuary` | `sanctuary` 참조 비우기 |
@@ -23,7 +23,7 @@ updated: 2026-12-12
 | Strengthen the purified land buff | 피해 +25%, 이동 +15% | `PlayerCorruptionStatus` 값 |
 | Give ... its own run settings | `CorruptionExpeditionRunSettings.asset`: 3분 페이즈 5개, 최대 적 128, 새 적 `Swarmer`·`Brute`(데이터 에셋) | `ExpeditionRun.settings`를 예전 에셋으로 |
 | Pay no kill coins ... in the sanctuary | 플레이어가 성역 안이면 처치 동전 없음. `SurvivalRunController.KillCoinsWithheld` | `sanctuaryKillCoins` 켜기 |
-| Add surges | 45초마다 한쪽에서 적 무리(8 + 분당 1.5, 상한 30). `SpawnDirector.SpawnExpeditionPack` | `surgeInterval` 0 |
+| Add surges | 45초마다 한쪽에서 적 무리(8 + 분당 1, 상한 30). `SpawnDirector.SpawnExpeditionPack` | `surgeInterval` 0 |
 | Scale core health with the phase | 핵 체력 × 페이즈 체력 배율 | 코드 |
 | Announce new and destroyed cores | 목표 줄 알림 5초 | `coreNoticeSeconds` 0 |
 | Point an arrow home | 성역이 화면 밖이면 초록 화살표 | HUD `homeArrowColor` 알파 0 |
