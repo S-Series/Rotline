@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Saved HUD of the corruption expedition: objective line, corruption gauge, return cast bar
-// and one arrow around the player for every live core that is off screen.
+// and one arrow around the player for every live core that is off screen, plus one for the sanctuary.
 public sealed class CorruptionExpeditionHud : MonoBehaviour
 {
     [SerializeField] private CorruptionExpedition expedition;
@@ -23,6 +23,8 @@ public sealed class CorruptionExpeditionHud : MonoBehaviour
     [SerializeField, Tooltip("Saved inactive template; one copy per live core.")] private Transform arrowTemplate;
     [SerializeField, Min(0.5f)] private float arrowRadius = 2.5f;
     [SerializeField, Min(1)] private float arrowFadeDistance = 60f;
+    [SerializeField, Tooltip("The arrow home, shown while the sanctuary is off screen. Clear alpha = no arrow.")]
+    private Color homeArrowColor = new(0.45f, 1f, 0.55f);
 
     private readonly List<Transform> arrows = new();
     private Camera view;
@@ -53,11 +55,15 @@ public sealed class CorruptionExpeditionHud : MonoBehaviour
         if (view == null) view = Camera.main;
         Vector2 player = run.Player.transform.position;
         int used = 0;
-        foreach (var core in expedition.Cores)
+        Color coreColor = arrowTemplate.TryGetComponent<LineRenderer>(out var template) ? template.startColor : Color.white;
+        foreach (var core in expedition.Cores) if (core.Alive) Point(core.transform.position, coreColor);
+        if (expedition.Sanctuary != null && homeArrowColor.a > 0) Point(expedition.Sanctuary.transform.position, homeArrowColor);
+        HideArrows(used);
+
+        void Point(Vector3 target, Color color)
         {
-            if (!core.Alive) continue;
-            Vector2 offset = (Vector2)core.transform.position - player;
-            if (OnScreen(core.transform.position) || offset.sqrMagnitude < 0.01f) continue;
+            Vector2 offset = (Vector2)target - player;
+            if (OnScreen(target) || offset.sqrMagnitude < 0.01f) return;
             if (used == arrows.Count)
             {
                 var copy = Instantiate(arrowTemplate, arrowTemplate.parent);
@@ -68,16 +74,11 @@ public sealed class CorruptionExpeditionHud : MonoBehaviour
             Vector2 direction = offset.normalized;
             arrow.position = new Vector3(player.x + direction.x * arrowRadius, player.y + direction.y * arrowRadius, arrowTemplate.position.z);
             arrow.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
-            // Nearer cores read stronger.
-            float alpha = Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(offset.magnitude / arrowFadeDistance));
-            if (arrow.TryGetComponent<LineRenderer>(out var line))
-            {
-                Color color = line.startColor; color.a = alpha;
-                line.startColor = line.endColor = color;
-            }
+            // Nearer targets read stronger.
+            color.a *= Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(offset.magnitude / arrowFadeDistance));
+            if (arrow.TryGetComponent<LineRenderer>(out var line)) line.startColor = line.endColor = color;
             arrow.gameObject.SetActive(true);
         }
-        HideArrows(used);
     }
 
     private bool OnScreen(Vector3 world)

@@ -85,6 +85,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
     public int CoresDestroyed { get; private set; }
     public int LiveCores { get { int count = 0; foreach (var core in cores) if (core != null && core.Alive) count++; return count; } }
     public float DensityRate => Mathf.Min(maximumSpawnRate, baseSpawnRate + spawnRatePerMinute * run.ActiveSeconds / 60f);
+    public PurifiedSanctuary Sanctuary => sanctuary;
     public bool InSanctuary => field != null && field.IsSanctuary(survival.Player.transform.position);
     public float SecondsToNextCore => Mathf.Max(0, coreTimer);
     public bool Casting { get; private set; }

@@ -21,7 +21,7 @@
 
 | 오브젝트 / 컴포넌트 | 값 |
 | --- | --- |
-| `Survival Run` / `CorruptionExpedition` | 오염 위 적 강화, 오염핵 주기·거리·체력·오염 속도·호위·보상, 귀환 키·쿨타임·캐스팅 |
+| `Survival Run` / `CorruptionExpedition` | 오염 위 적 강화, 필드 밀도, 무리 습격, 정화 동전, 오염핵 주기·거리·체력·오염 속도·호위·보상(동전, 3택), 성역 포위, 귀환 키·쿨타임·캐스팅 |
 | `Survival Run` / `CorruptionShop` | 진열 칸, 가격, 등급 확률, 상점주인 새로고침 주기, 새로고침 비용, 투자 문턱 |
 | `Player` / `PlayerCorruptionStatus` | 오염도 증가·감소, 둔화, 과오염 페널티, 정화지 강화 |
 | `Player` / `PlayerPurificationController` | 정화 조작 변형(`Variant`), 걸으면 정화 반경, 광선 피해 |
@@ -30,6 +30,21 @@
 | `Map/Pocket Chests` / `PocketChestRewards` | 막힌 구석 상자 수·간격, 수호 적, 깨우는 거리, 보상 (4.5) |
 | `CorruptionExpeditionRunSettings` 에셋 | 페이즈 길이(3분), 페이즈별 적 구성과 배율, 최대 적 수(128), 마지막 페이즈 뒤의 상승폭(체력 15%, 피해 10%, 스폰 10%) |
 | `Run HUD` 아래 `Corruption HUD`, `Corruption Shop` / `Corruption Display` | HUD 배치, 상점 패널, 오염핵 화살표 |
+
+**2026-12-12 변경: 시작 지점을 떠날 이유와 템포.** 플레이 피드백("시작 지점에서 나갈 필요가 없다", "루즈하다")에 따라 아래를 넣었다. 전부 임시값이고 인스펙터에서 끌 수 있다.
+
+| 변경 | 위치 | 끄는 법 |
+| --- | --- | --- |
+| 성역 포위: 핵이 살아 있으면 성역이 줄고 부수면 돌아온다 | 3.7 | `sanctuary` 참조를 비우거나 `sanctuaryLossPerCore` 0 |
+| 성역 안에서는 처치 동전 없음 | 1절 | `sanctuaryKillCoins` 켜기 |
+| 핵 파괴 시 기본 보상 3택 | 4.2 | `rewardChoice` 끄기 |
+| 정화 20칸마다 동전 1 | 3.6 | `purifiedCellsPerCoin` 0 |
+| 필드 밀도 2.5배 시작, 분당 +0.15 | 4.2 | `baseSpawnRate` 1, `spawnRatePerMinute` 0 |
+| 무리 습격 45초마다 | 4.3 | `surgeInterval` 0 |
+| 첫 핵 40초, 이후 50초 | 4.1 | `firstCoreSeconds`, `coreInterval` |
+| 3분 페이즈, 새 적 떼거리·덩치 | 4.3 | `ExpeditionRun.settings`를 `ExpeditionRunSettings`로 되돌리기 |
+| 정화지 강화 +25% / +15% | 3.3 | `PlayerCorruptionStatus` 값 |
+| 핵 출현·파괴 알림 | 4.4 | `coreNoticeSeconds` 0 |
 
 **설계와 다르게 만든 것.**
 
@@ -192,6 +207,7 @@
 
 - 플레이어 둘레에 살아 있는 오염핵마다 화살표 하나. 화면 안에 들어오면 숨긴다.
 - 가까울수록 진하게. 가장 오래된 오염핵은 색을 달리한다.
+- 성역이 화면 밖이면 성역 방향으로도 화살표 하나가 뜬다(2026-12-12, 초록. `Corruption HUD`의 `homeArrowColor`, 알파 0이면 끔). 밖으로 나갔다가 돌아오는 길을 잃지 않게 한다.
 - 오염핵이 생기거나 부서지면 목표 줄에 5초 동안 알림이 뜬다(2026-12-12, `coreNoticeSeconds`). "오염핵 출현! 부수기 전까지 성역이 줄어든다", "오염핵 파괴! 성역 회복 · 동전 +15".
 - 화살표는 씬에 저장된 원본(`Corruption Display/Core Arrow`) 하나를 오염핵 수만큼 복제해 쓴다. 모양과 색은 원본에서 고친다. "가장 오래된 오염핵은 색을 달리한다"는 아직 없다.
 
