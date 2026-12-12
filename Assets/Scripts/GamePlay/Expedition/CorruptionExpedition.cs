@@ -310,7 +310,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
     {
         get
         {
-        string next = $"다음 오염핵 {Mathf.CeilToInt(SecondsToNextCore)}초";
+        string next = $"다음 핵 {Mathf.CeilToInt(SecondsToNextCore)}초";
         string hint = Casting ? $"귀환 중 {Mathf.CeilToInt(CastSecondsLeft)}초 · 맞으면 취소"
             : run.NearShop && shop != null ? (shop.IsOpen ? "F: 상점 닫기" : "F: 상점")
             : ReturnCooldownLeft > 0 ? $"귀환 대기 {Mathf.CeilToInt(ReturnCooldownLeft)}초"
@@ -319,7 +319,7 @@ public sealed class CorruptionExpedition : MonoBehaviour
         if (coreNoticeLeft > 0) hint = coreNotice + " · " + hint;
         if (run.PhaseWarningActive) hint += $" · {Mathf.CeilToInt(run.SecondsToPhase)}초 후 페이즈 {run.Phase + 1}";
         string home = sanctuary == null ? "" : $" · 성역 {SanctuaryRadius:0.0}" + (LiveCores > 0 ? " ▼" : "") +
-            (!sanctuaryKillCoins && InSanctuary ? " (안에서는 처치 동전 없음)" : "");
+            (!sanctuaryKillCoins && InSanctuary ? " (처치 동전 없음)" : "");
         string treasure = CoresToTreasure > 0 ? $" (보물까지 {CoresToTreasure})" : "";
         return $"오염핵 파괴 {CoresDestroyed}{treasure} · 활성 {LiveCores} · {next}{home}\n{hint}";
         }
