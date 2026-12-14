@@ -10,6 +10,7 @@
 | Charger | 돌진 (`MoveCharge_Default`) | 조준 → 방향 고정 → 일직선 돌진, 닿으면 즉시 피해 | 원정 1~3페이즈 |
 | Bomber | 빠른 추적 (`MoveChase_Default`) | 자폭 | 원정 1~3페이즈 |
 | Mortar | 느림, 원거리 유지 (`MoveKeepDistance_Default`) | 포격: 플레이어가 선 자리에 포탄을 던짐 | 원정 (페이즈 재조정 때 추가) |
+| Spreader | 배회, 플레이어를 피해 달아남 (`MoveWander_Default`) | 공격하지 않음. 지나간 땅을 오염시킴 | 원정 (페이즈 재조정 때 추가) |
 | Splitter | 느린 홉 (`MoveHop_Slime`) | 접촉. 처치하면 Splitling 둘로 분열 | 원정 1~3페이즈 |
 | Splitling | 빠른 홉 (`MoveHop_Slime`) | 접촉 | Splitter가 죽은 자리 |
 | PocketGuardian | 홉 (`MoveHop_Slime`) | 접촉 | 원정 포켓 상자 수호자 |
@@ -49,3 +50,12 @@
 - 사거리·반경·비행 시간·피해는 `AlphaEnemyOffense`의 `Lob*` 상수다(다른 사격 방식도 값이 코드에 있다).
 - 착탄 예고와 섬광은 `EnemyAttackTelegraphs`가 근접 준비 동작의 원·섬광 견본으로 그린다. 그 컴포넌트가 없는 씬에서는 예고 없이 떨어진다.
 - 검사: `EnemyAttackTelegraphChecks.RunBatch`의 Mortar 시나리오.
+
+## 오염 살포 (Spreader)
+
+약하고(체력 12) 꽤 빠른(이동 3.0, 플레이어는 7.5~8) 적. 플레이어를 쫓지 않고 필드를 돌아다니며 지나간 땅을 오염시킨다. 내버려 두면 정화한 땅 주변이 다시 썩으므로 쫓아가 잡아야 한다.
+
+- 이동(`WanderMovementDefinition`): 자기 주변 `Wander Radius`(6) 안의 걸을 수 있는 임의 지점으로 걷고, 도착하거나 `Retarget Seconds`(4초)가 지나면 새 지점을 고른다. 플레이어가 `Minimum Distance`(5) 안에 들어오면 반대쪽으로 달아나고, `Maximum Distance`(9) 밖으로 벗어나야 다시 배회한다. 모든 방향은 `EnemySteering`을 거쳐 벽을 따라 미끄러진다.
+- 자국: `EnemyDefinition`의 `Trail Seconds`(0.6초)마다 `SpawnDirector`가 그 적이 선 칸 하나를 `CorruptionField.SeedCell`로 오염시킨다. 처치 때 쓰는 `Seed`(반경 1의 덩어리)보다 약한 한 칸짜리이고, 서서히 차오른 뒤에는 다른 오염처럼 번진다. 정화된 땅(보호 중인 칸)과 오염 상한은 그대로 지켜진다.
+- 오염 필드가 없는 씬에서는 그냥 돌아다니기만 한다. 죽거나 화면 밖에서 디스폰되면 자국도 멈춘다.
+- 검사: `EnemyMovementChecks.RunWanderBatch`(이동), `CorruptionExpeditionChecks.RunBatch`의 Trail(자국).

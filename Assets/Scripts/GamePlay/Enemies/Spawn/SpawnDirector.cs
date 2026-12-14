@@ -48,6 +48,9 @@ public sealed class SpawnDirector : MonoBehaviour
     // Ring spawns only. Nest reinforcements and SpawnSpecific actors never despawn.
     private readonly System.Collections.Generic.HashSet<EnemyActor> roamers = new();
     private readonly System.Collections.Generic.List<EnemyActor> despawning = new();
+    // Enemies that corrupt the ground they walk over (spreader), each with the time to its next footprint.
+    private struct Trail { public EnemyActor Enemy; public float Left; }
+    private readonly System.Collections.Generic.List<Trail> trails = new();
     private Camera view;
     private float despawnTimer;
     public int ActiveCount => activeEnemies.Count;
@@ -80,6 +83,7 @@ public sealed class SpawnDirector : MonoBehaviour
     private void Update()
     {
         if (expedition != null || Time.deltaTime <= 0f || player == null) return;
+        TickTrails(Time.deltaTime);
         DespawnRoamers(ViewRect(), Time.deltaTime);
         if (SuspendSpawning) return;
         spawnTimer -= Time.deltaTime;
@@ -104,6 +108,7 @@ public sealed class SpawnDirector : MonoBehaviour
     internal void TickExpeditionField(float deltaTime, ExpeditionRunSettings.SpawnPhase phase, ref ExpeditionRandom random)
     {
         if (!isActiveAndEnabled) return;
+        TickTrails(deltaTime);
         Rect screen = ViewRect();
         DespawnRoamers(screen, deltaTime);
         if (SuspendSpawning) return;
@@ -176,6 +181,23 @@ public sealed class SpawnDirector : MonoBehaviour
         activeEnemies.Remove(enemy);
         nestEnemies.Remove(enemy);
         roamers.Remove(enemy);
+        for (int i = trails.Count - 1; i >= 0; i--)
+            if (trails[i].Enemy == enemy) trails.RemoveAt(i);
+    }
+
+    private void TickTrails(float deltaTime)
+    {
+        for (int i = 0; i < trails.Count; i++)
+        {
+            var trail = trails[i];
+            trail.Left -= deltaTime;
+            if (trail.Left <= 0f)
+            {
+                trail.Left = trail.Enemy.Definition.TrailSeconds;
+                corruptionField.SeedCell(trail.Enemy.transform.position);
+            }
+            trails[i] = trail;
+        }
     }
 
     public int CountNestEnemies(ExpeditionNestId id)
@@ -302,6 +324,7 @@ public sealed class SpawnDirector : MonoBehaviour
         }
         activeEnemies.Add(enemy);
         if (nest.HasValue) nestEnemies.Add(enemy, nest.Value);
+        if (selected.TrailSeconds > 0f && corruptionField != null) trails.Add(new Trail { Enemy = enemy, Left = selected.TrailSeconds });
         EnemySpawned?.Invoke(enemy);
         enemy.gameObject.SetActive(true);
         return enemy;
@@ -365,6 +388,7 @@ public sealed class SpawnDirector : MonoBehaviour
         activeEnemies.Clear();
         nestEnemies.Clear();
         roamers.Clear();
+        trails.Clear();
         spawnTimer = 0f;
     }
     private void OnDisable() => ClearEnemies();

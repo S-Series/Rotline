@@ -242,6 +242,15 @@ public sealed partial class CorruptionField : MonoBehaviour
             if (x*x+y*y <= reach*reach && TryInfect(center + new Vector3Int(x,y,0), x != 0 || y != 0)) added++;
         return added;
     }
+    // One authored cell under a position, growing in: a footprint (enemy trail), where Seed leaves a patch.
+    public int SeedCell(Vector2 position)
+    {
+        if (!isActiveAndEnabled) return 0;
+        var center = Cell(position); int added = 0, low = -(Unit / 2);
+        for (int x = low; x < low + Unit; x++) for (int y = low; y < low + Unit; y++)
+            if (TryInfect(center + new Vector3Int(x,y,0), true)) added++;
+        return added;
+    }
     // Compatibility entry point for instant cleansing effects.
     public int Purify(Vector2 position, int radiusCells = 0)
     {

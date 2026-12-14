@@ -180,6 +180,7 @@ public static class CorruptionExpeditionChecks
             Gauge(run, status, field, Clear(run, field, home + new Vector2(14, 0)));
             Purified(run, status, field, Clear(run, field, home + new Vector2(-14, 0)));
             EnemyBuff(run, spawner, field, Clear(run, field, home + new Vector2(0, 30)));
+            Trail(spawner, field, Clear(run, field, home + new Vector2(30, 24)));
             Cores(run, expedition, alpha, field, Clear(run, field, home + new Vector2(26, -24)), Clear(run, field, home + new Vector2(-26, -24)));
             Return(run, expedition, home);
             Shop(run, shop, alpha);
@@ -341,6 +342,31 @@ public static class CorruptionExpeditionChecks
             "A kill counts once, pays 2 coins and opens no reward.");
         Need(body.color == look, $"A kill gives the pooled enemy its look back ({body.color} vs {look}).");
         spawner.ClearEnemies();
+    }
+
+    // A spreader corrupts one cell under it per trail interval while it lives, and nothing after it is killed.
+    private static void Trail(SpawnDirector spawner, CorruptionField field, Vector2 point)
+    {
+        var definition = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Alpha/Spreader.asset");
+        Need(definition != null && definition.TrailSeconds > 0, "The spreader asset leaves a trail.");
+        var tick = typeof(SpawnDirector).GetMethod("TickTrails", BindingFlags.Instance | BindingFlags.NonPublic);
+        var enemy = spawner.SpawnSpecific(definition, point);
+        int clean = field.CorruptedCellCount;
+        tick.Invoke(spawner, new object[] { definition.TrailSeconds * .5f });
+        Need(enemy != null && field.CorruptedCellCount == clean, "No footprint before the trail interval.");
+        for (int i = 0; i < 5; i++)
+        {
+            enemy.transform.position = point + Vector2.right * (i * 2);
+            tick.Invoke(spawner, new object[] { definition.TrailSeconds });
+            Need(field.IsCorrupted(enemy.transform.position), "The ground under a living spreader rots.");
+        }
+        Need(field.CorruptedCellCount == clean + 5, $"Each interval rots one cell, not a patch ({clean} -> {field.CorruptedCellCount}).");
+        enemy.transform.position = point + Vector2.up * 6;
+        enemy.TakeDamage(float.MaxValue);
+        int afterDeath = field.CorruptedCellCount;
+        for (int i = 0; i < 5; i++) tick.Invoke(spawner, new object[] { definition.TrailSeconds });
+        Need(spawner.ActiveCount == 0 && field.CorruptedCellCount == afterDeath, "A killed spreader leaves no more footprints.");
+        field.Purify(point + new Vector2(4, 3), 8);
     }
 
     private static void Cores(SurvivalRunController run, CorruptionExpedition expedition, AlphaRunController alpha, CorruptionField field, Vector2 row, Vector2 spare)

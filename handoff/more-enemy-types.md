@@ -42,10 +42,18 @@ updated: 2026-12-14
   - `EnemyDefinition.rangedStyle` 범위 0~3. 데이터: `Assets/Data/Alpha/Mortar.asset`(페이즈 목록에는 재조정 커밋에서 넣는다).
   - `EnemyAttackTelegraphChecks`에 Mortar 시나리오, `Docs/Enemies.md`에 덧붙임.
   - 배치 검사(2026-12-14, main 폴더, 모두 종료 코드 0): `EnemyAttackTelegraphChecks.RunBatch` 61, `EnemyMovementChecks.RunBatch` 51, `ExpeditionMechanicChecks.RunSpawn` 9, `CorruptionExpeditionChecks.RunBatch` 218 assertions.
+- 오염 살포형 Spreader
+  - `Assets/Scripts/GamePlay/Enemies/Def/Movement/WanderMovementDefinition.cs`(신규): 임의 지점 배회, 최소 거리 안이면 도주(최대 거리 밖까지).
+  - `EnemyDefinition`: Corruption trail 헤더(`trailSeconds`).
+  - `CorruptionField.SeedCell`(신규): 한 칸만 오염. `Seed`는 반경 1 덩어리라 0.6초마다 쓰기엔 강해서 따로 뒀다.
+  - `SpawnDirector`: `trails` 목록과 `TickTrails`(`Update`와 `TickExpeditionField`에서 호출). `Forget`·`ClearEnemies`에서 정리.
+  - 데이터: `Assets/Data/Enemies/Movement/MoveWander_Default.asset`, `Assets/Data/Alpha/Spreader.asset`(페이즈 목록에는 재조정 커밋에서 넣는다).
+  - `EnemyMovementChecks.RunWanderBatch` 추가(`RunBatch`에도 포함), `CorruptionExpeditionChecks`에 Trail, `Docs/Enemies.md`에 덧붙임.
+  - 배치 검사(2026-12-14, main 폴더, 모두 종료 코드 0): `EnemyMovementChecks.RunBatch` 57, `CorruptionExpeditionChecks.RunBatch` 227, `ExpeditionMechanicChecks.RunSpawn` 9, `EnemyAttackTelegraphChecks.RunBatch` 61 assertions.
 
 ## Next
 
-- 오염 살포형, 페이즈 재조정. 새 종류는 `Docs/Enemies.md` 표에 덧붙인다.
+- 페이즈 재조정. 새 종류는 `Docs/Enemies.md` 표에 덧붙인다.
 - 모든 적이 `Slime.prefab` 하나를 쓰고 색·크기만 다르다. 종류별 그림은 사용자가 에셋을 줄 때까지 비워 둔다.
 - 다섯 종이 들어온 뒤 페이즈별 등장 비율 조정.
 

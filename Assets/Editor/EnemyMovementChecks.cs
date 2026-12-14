@@ -19,7 +19,7 @@ public static class EnemyMovementChecks
     private static SurvivalRunController run;
     private static SpawnDirector spawner;
     private static NavigationService navigation;
-    private static EnemyDefinition slime, charger, splitter;
+    private static EnemyDefinition slime, charger, splitter, spreader;
     private static Vector2 center;
     private static bool started, gameErrors;
     private static int assertions;
@@ -39,6 +39,7 @@ public static class EnemyMovementChecks
     public static void RunWallBatch() => Start("Wall");
     public static void RunChargeBatch() => Start("Charge");
     public static void RunSplitBatch() => Start("Split");
+    public static void RunWanderBatch() => Start("Wander");
     public static void RunBatch() => Start("All");
 
     private static void Start(string mode)
@@ -83,8 +84,9 @@ public static class EnemyMovementChecks
         slime = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Enemies/Def/EnemySlime.asset");
         charger = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Alpha/Charger.asset");
         splitter = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Alpha/Splitter.asset");
-        Require(run != null && run.IsRunning && spawner != null && navigation != null && slime != null && charger != null && splitter != null,
-            "Saved Gameplay must initialize a running scene and the slime, charger and splitter assets.");
+        spreader = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Alpha/Spreader.asset");
+        Require(run != null && run.IsRunning && spawner != null && navigation != null && slime != null && charger != null && splitter != null && spreader != null,
+            "Saved Gameplay must initialize a running scene and the slime, charger, splitter and spreader assets.");
         spawner.SuspendSpawning = true; spawner.ClearEnemies();
         run.Player.GetComponent<PlayerCombatController>().enabled = false;
         run.Player.GetComponent<PlayerMovement>().enabled = false;
@@ -140,6 +142,7 @@ public static class EnemyMovementChecks
             yield return Charge(true);
         }
         if (mode == "All" || mode == "Split") Split();
+        if (mode == "All" || mode == "Wander") yield return Wander();
         if (mode == "All" || mode == "Separation")
         {
             Separation();
@@ -263,6 +266,48 @@ public static class EnemyMovementChecks
         Require(spawner.ActiveCount == 0 && kills == 3, "Clearing the field does not split.");
         spawner.EnemyKilled -= Count;
         Observe($"Split: {splitter.name} -> {splitter.SplitCount} x {child.name}, {kills} kills.");
+    }
+
+    // A spreader roams by itself while the target is far and runs from a target inside its minimum distance.
+    private static IEnumerator Wander()
+    {
+        Require(spreader.Movement is WanderMovementDefinition && spreader.MinimumDistance > 3.5f, "The spreader asset wanders and keeps away.");
+        spawner.ClearEnemies();
+        // Any open spot outside the distance it runs from.
+        Vector2 far = center;
+        for (int i = 0; i < 24 && far == center; i++)
+        {
+            Vector2 point = center + new Vector2(Mathf.Cos(i * Mathf.PI / 12), Mathf.Sin(i * Mathf.PI / 12)) * (spreader.MinimumDistance + 1.5f);
+            if (navigation.IsWalkable(point) && Physics2D.OverlapBox(point, Vector2.one * 1.1f, 0, 1 << 8) == null) far = point;
+        }
+        Require(far != center, "Need open ground outside the spreader's minimum distance.");
+        var enemy = spawner.SpawnSpecific(spreader, far);
+        var motor = enemy.GetComponent<EnemyMovementMotor>();
+        float health = run.Health.Current, travelled = 0;
+        Vector2 last = motor.Position;
+        float until = Time.time + 3;
+        bool onGround = true;
+        while (Time.time < until && onGround)
+        {
+            yield return null;
+            travelled += Vector2.Distance(last, motor.Position);
+            last = motor.Position;
+            onGround = navigation.IsWalkable(last);
+        }
+        Observe($"Wander: travelled {travelled:R} in 3s from {far} to {last}.");
+        Require(onGround, $"A wandering enemy must stay on walkable ground; at {last}.");
+        Require(travelled > spreader.MoveSpeed, $"A spreader must roam by itself while the target is far; travelled={travelled:R}.");
+
+        spawner.ClearEnemies();
+        enemy = spawner.SpawnSpecific(spreader, center + Vector2.right * 3);
+        motor = enemy.GetComponent<EnemyMovementMotor>();
+        float before = Vector2.Distance(motor.Position, center);
+        yield return Wait(1);
+        float after = Vector2.Distance(motor.Position, center);
+        Observe($"Flee: distance {before:R}->{after:R} in 1s.");
+        Require(after > before + spreader.MoveSpeed * .5f, $"A spreader must run from a target inside its minimum distance; {before:R}->{after:R}.");
+        Require(navigation.IsWalkable(motor.Position) && run.Health.Current >= health, "A fleeing spreader stays on walkable ground and does not hurt.");
+        spawner.ClearEnemies();
     }
 
     private static void Separation()

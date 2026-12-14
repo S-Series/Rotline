@@ -48,6 +48,10 @@ public sealed class EnemyDefinition : ScriptableObject
     private EnemyDefinition splitInto;
     [SerializeField, Min(0)] private int splitCount = 2;
 
+    [Header("Corruption trail")]
+    [SerializeField, Min(0f), Tooltip("Seconds between corrupting the cell it stands on. 0 = leaves no trail.")]
+    private float trailSeconds;
+
     [Header("Behaviors")]
     [SerializeField]
     private EnemyMovementDefinition movement;
@@ -69,6 +73,7 @@ public sealed class EnemyDefinition : ScriptableObject
     public bool Explodes => explosionRadius > 0f;
     public EnemyDefinition SplitInto => splitInto;
     public int SplitCount => splitCount;
+    public float TrailSeconds => trailSeconds;
 
     public EnemyMovementDefinition Movement => movement;
 
