@@ -9,7 +9,7 @@ public sealed class EnemyDefinition : ScriptableObject
     [Header("Alpha presentation and attacks")]
     public Color tint = Color.white;
     [Min(0.2f)] public float size = 1f;
-    [Range(0, 2)] public int rangedStyle;
+    [Range(0, 3), Tooltip("0 none, 1 aimed shot, 2 ring of shots, 3 lobbed shell.")] public int rangedStyle;
     [Min(0.2f)] public float shotInterval = 2.5f;
     [Header("Identity")]
     [SerializeField]

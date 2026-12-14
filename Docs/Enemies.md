@@ -9,6 +9,7 @@
 | Shooter | 거리 유지 (`MoveKeepDistance_Default`) | 조준 사격 | 알파 방, 원정 2~3페이즈 |
 | Charger | 돌진 (`MoveCharge_Default`) | 조준 → 방향 고정 → 일직선 돌진, 닿으면 즉시 피해 | 원정 1~3페이즈 |
 | Bomber | 빠른 추적 (`MoveChase_Default`) | 자폭 | 원정 1~3페이즈 |
+| Mortar | 느림, 원거리 유지 (`MoveKeepDistance_Default`) | 포격: 플레이어가 선 자리에 포탄을 던짐 | 원정 (페이즈 재조정 때 추가) |
 | Splitter | 느린 홉 (`MoveHop_Slime`) | 접촉. 처치하면 Splitling 둘로 분열 | 원정 1~3페이즈 |
 | Splitling | 빠른 홉 (`MoveHop_Slime`) | 접촉 | Splitter가 죽은 자리 |
 | PocketGuardian | 홉 (`MoveHop_Slime`) | 접촉 | 원정 포켓 상자 수호자 |
@@ -39,3 +40,12 @@
 - 처치가 아닌 소멸은 분열하지 않는다: 화면 밖 디스폰, `ClearEnemies`, 자폭.
 - 적 수가 상한(`maximumEnemies`)에 닿으면 새끼가 덜 나온다.
 - 검사: `EnemyMovementChecks.RunSplitBatch`.
+
+## 포격 (Mortar)
+
+`Ranged Style` 3. `Shot Interval`(3.5초)마다, 플레이어가 11 거리 안에 있으면 그 순간 플레이어가 선 자리로 포탄을 던진다. 벽 너머로도 쏜다(시야가 필요 없다는 점이 Shooter와 다르다). 떨어질 자리에 반경 1.8의 원이 1.2초 동안 차오르고, 떨어지는 순간 원 안에 있는 플레이어만 피해 8(원정 페이즈 피해 배율 적용)을 입는다. 원 밖으로 걸어 나가면 피한다.
+
+- 포탄은 `AlphaHostileShots`가 들고 있다(`Lob` / `Shells`). 쏜 적이 죽어도 날아가던 포탄은 떨어지고, `AlphaHostileShots.Clear`가 일반 탄과 함께 지운다.
+- 사거리·반경·비행 시간·피해는 `AlphaEnemyOffense`의 `Lob*` 상수다(다른 사격 방식도 값이 코드에 있다).
+- 착탄 예고와 섬광은 `EnemyAttackTelegraphs`가 근접 준비 동작의 원·섬광 견본으로 그린다. 그 컴포넌트가 없는 씬에서는 예고 없이 떨어진다.
+- 검사: `EnemyAttackTelegraphChecks.RunBatch`의 Mortar 시나리오.

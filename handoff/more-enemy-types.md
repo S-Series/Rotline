@@ -35,10 +35,17 @@ updated: 2026-12-14
   - 데이터: `Assets/Data/Alpha/Splitter.asset`, `Splitling.asset`. `ExpeditionRunSettings.asset` 세 페이즈 끝에 Splitter 하나씩.
   - `EnemyMovementChecks.RunSplitBatch` 추가(`RunBatch`에도 포함), `Docs/Enemies.md`에 덧붙임.
   - 배치 검사(2026-12-14, main 폴더, 모두 종료 코드 0): `EnemyMovementChecks.RunBatch` 51, `ExpeditionMechanicChecks.RunSpawn` 9, `CorruptionExpeditionChecks.RunBatch` 218, `EnemyAttackTelegraphChecks.RunBatch` 47 assertions.
+- 포격형 Mortar
+  - `AlphaEnemyOffense`: `rangedStyle` 3. 사거리 11 안이면 `shotInterval`마다 플레이어가 선 자리로 `AlphaHostileShots.Lob`. 값은 `Lob*` 상수.
+  - `AlphaHostileShots`: `Shell` 목록(`Lob`, `Shells`, `TickShells`, `ShellLanded`). 쏜 적과 무관하게 떨어지고 `Clear`가 같이 지운다. 피해는 `EnemyProjectile`.
+  - `EnemyAttackTelegraphs`: 착탄 원은 근접 원(`AreaWarning`으로 묶음), 착탄 섬광은 자폭과 같은 `blasts`. 씬 변경 없음.
+  - `EnemyDefinition.rangedStyle` 범위 0~3. 데이터: `Assets/Data/Alpha/Mortar.asset`(페이즈 목록에는 재조정 커밋에서 넣는다).
+  - `EnemyAttackTelegraphChecks`에 Mortar 시나리오, `Docs/Enemies.md`에 덧붙임.
+  - 배치 검사(2026-12-14, main 폴더, 모두 종료 코드 0): `EnemyAttackTelegraphChecks.RunBatch` 61, `EnemyMovementChecks.RunBatch` 51, `ExpeditionMechanicChecks.RunSpawn` 9, `CorruptionExpeditionChecks.RunBatch` 218 assertions.
 
 ## Next
 
-- 포격형, 오염 살포형. 새 종류는 `Docs/Enemies.md` 표에 덧붙인다.
+- 오염 살포형, 페이즈 재조정. 새 종류는 `Docs/Enemies.md` 표에 덧붙인다.
 - 모든 적이 `Slime.prefab` 하나를 쓰고 색·크기만 다르다. 종류별 그림은 사용자가 에셋을 줄 때까지 비워 둔다.
 - 다섯 종이 들어온 뒤 페이즈별 등장 비율 조정.
 

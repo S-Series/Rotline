@@ -6,6 +6,7 @@ using UnityEngine;
 // Aimed shots: a line shows the aim, then freezes and turns bright shortly before the shot leaves along it.
 // Dashes (charger) draw the same line over the distance the dash covers.
 // Self-destructs (bomber) use the melee circle for the blast radius: it fills during the fuse and flashes on the blast.
+// Lobbed shells (mortar) use the same circle on the landing spot: it fills during the flight and flashes on landing.
 // The markers are saved, inactive templates below this object; this pools copies of them.
 [DisallowMultipleComponent]
 public sealed class EnemyAttackTelegraphs : MonoBehaviour
@@ -37,7 +38,7 @@ public sealed class EnemyAttackTelegraphs : MonoBehaviour
     [SerializeField, Min(1)] private float aimLockedWidthScale = 2.5f;
 
     private struct Watched { public EnemyActor Enemy; public uint Version; public AlphaEnemyOffense Offense; }
-    // A self-destructed enemy is gone at once, so its blast flash is kept here instead.
+    // A self-destructed enemy is gone at once and a shell never had one, so their flashes are kept here instead.
     private struct Blast { public Vector2 Center; public float Radius, Time; }
 
     private readonly List<Watched> watched = new();
@@ -45,7 +46,7 @@ public sealed class EnemyAttackTelegraphs : MonoBehaviour
     private readonly List<SpriteRenderer> meleeMarkers = new(), meleeFills = new(), strikeMarkers = new(), aimMarkers = new();
     private Color fillColor, strikeColor, aimColor;
 
-    public int ActiveMeleeWarnings { get; private set; }
+    public int ActiveMeleeWarnings { get; private set; } // wind-ups, fuses and shells in flight
     public int ActiveStrikeFlashes { get; private set; }
     public int ActiveAimLines { get; private set; }
 
@@ -62,11 +63,13 @@ public sealed class EnemyAttackTelegraphs : MonoBehaviour
         strikeColor = strikeTemplate.color;
         aimColor = aimTemplate.color;
         spawner.EnemySpawned += Watch;
+        AlphaHostileShots.ShellLanded += OnExploded;
     }
 
     private void OnDisable()
     {
         if (spawner != null) spawner.EnemySpawned -= Watch;
+        AlphaHostileShots.ShellLanded -= OnExploded;
         watched.Clear();
         blasts.Clear();
         ActiveMeleeWarnings = ActiveStrikeFlashes = ActiveAimLines = 0;
@@ -101,19 +104,7 @@ public sealed class EnemyAttackTelegraphs : MonoBehaviour
             }
 
             if (enemy.WindingUp)
-            {
-                if (melee == meleeMarkers.Count)
-                {
-                    meleeMarkers.Add(Instantiate(meleeTemplate, meleeTemplate.transform.parent));
-                    meleeFills.Add(meleeMarkers[melee].transform.GetChild(0).GetComponent<SpriteRenderer>());
-                }
-                float progress = enemy.WindUpProgress;
-                var outline = Show(meleeMarkers[melee]);
-                var fill = meleeFills[melee++];
-                Circle(outline, enemy.transform.position, enemy.StrikeRadius);
-                fill.transform.localScale = Vector3.one * (progress * Width(outline) / Width(fill));
-                fill.color = Fade(fillColor, Mathf.Lerp(.45f, 1f, progress));
-            }
+                AreaWarning(melee++, enemy.transform.position, enemy.StrikeRadius, enemy.WindUpProgress);
             else if (!enemy.IsDead && Time.time - enemy.LastStrikeTime < strikeFlashSeconds)
                 StrikeFlash(strikes++, enemy.LastStrikePosition, enemy.StrikeRadius, enemy.LastStrikeTime);
 
@@ -129,9 +120,27 @@ public sealed class EnemyAttackTelegraphs : MonoBehaviour
             if (Time.time - blasts[i].Time < strikeFlashSeconds) StrikeFlash(strikes++, blasts[i].Center, blasts[i].Radius, blasts[i].Time);
             else blasts.RemoveAt(i);
         }
+        var shots = AlphaHostileShots.Instance;
+        if (shots != null)
+            foreach (var shell in shots.Shells) AreaWarning(melee++, shell.Center, shell.Radius, shell.Progress);
         HideFrom(meleeMarkers, ActiveMeleeWarnings = melee);
         HideFrom(strikeMarkers, ActiveStrikeFlashes = strikes);
         HideFrom(aimMarkers, ActiveAimLines = aims);
+    }
+
+    // The outline of the area that will be hit, with a fill that grows until the hit lands.
+    private void AreaWarning(int index, Vector2 center, float radius, float progress)
+    {
+        if (index == meleeMarkers.Count)
+        {
+            meleeMarkers.Add(Instantiate(meleeTemplate, meleeTemplate.transform.parent));
+            meleeFills.Add(meleeMarkers[index].transform.GetChild(0).GetComponent<SpriteRenderer>());
+        }
+        var outline = Show(meleeMarkers[index]);
+        var fill = meleeFills[index];
+        Circle(outline, center, radius);
+        fill.transform.localScale = Vector3.one * (progress * Width(outline) / Width(fill));
+        fill.color = Fade(fillColor, Mathf.Lerp(.45f, 1f, progress));
     }
 
     // Fades out over the area a hit landed on.

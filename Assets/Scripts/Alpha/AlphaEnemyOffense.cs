@@ -17,6 +17,8 @@ public sealed class AlphaEnemyOffense : MonoBehaviour
     public float AimedShotIn => isActiveAndEnabled && AimsShots ? remaining : float.PositiveInfinity;
     public bool AimLocked => aimLocked;
     public Vector2 Aim => aimLocked ? lockedAim : ((Vector2)target.transform.position - (Vector2)transform.position).normalized;
+    // Style 3 (mortar) lobs a shell at where the target stands, over walls, once the target is within range.
+    private const float LobRange = 11f, LobRadius = 1.8f, LobFlightSeconds = 1.2f, LobDamage = 8f;
     public void Initialize(EnemyActor owner, PlayerHealth player)
     {
         actor = owner; target = player; remaining = owner.Definition.shotInterval;
@@ -35,6 +37,15 @@ public sealed class AlphaEnemyOffense : MonoBehaviour
             for (int i = 0; i < warning.positionCount; i++) { float angle = i * Mathf.PI * 2 / warning.positionCount; warning.SetPosition(i, transform.position + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * warningRadius); }
         if (style == 1 && !aimLocked && remaining > 0f && remaining <= AimLockSeconds) { lockedAim = Aim; aimLocked = true; }
         if (remaining > 0f) return;
+        if (style == 3)
+        {
+            Vector2 spot = target.transform.position;
+            if ((spot - (Vector2)transform.position).sqrMagnitude > LobRange * LobRange) return; // holds the shell until in range
+            remaining = actor.Definition.shotInterval;
+            AlphaHostileShots.Instance?.Lob(spot, LobRadius, LobFlightSeconds,
+                LobDamage * (actor.ExpeditionSpawnPhase > 0 ? actor.SpawnDamageMultiplier : 1f), actor);
+            return;
+        }
         bool enraged = style == 2 && actor.CurrentHealth < actor.MaximumHealth * 0.5f;
         remaining = actor.Definition.shotInterval * (enraged ? 0.7f : 1f);
         Vector2 aim = Aim;

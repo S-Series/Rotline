@@ -4,6 +4,16 @@ using UnityEngine;
 public sealed partial class AlphaHostileShots : MonoBehaviour
 {
     private sealed class Shot { public long id; public uint generation; public Transform view; public Vector2 velocity; public PlayerDamageContext damage; public float life; }
+    // A lobbed shell (mortar) has no body in flight: only a landing spot that hurts whoever still stands in it when it lands.
+    // It no longer needs the enemy that fired it. EnemyAttackTelegraphs draws the spot and the landing.
+    public struct Shell
+    {
+        public Vector2 Center; public float Radius, Flight, Left; public PlayerDamageContext Damage;
+        public readonly float Progress => 1f - Left / Flight;
+    }
+    private readonly List<Shell> shells = new();
+    public IReadOnlyList<Shell> Shells => shells;
+    public static event System.Action<Vector2, float> ShellLanded; // center, radius
     public static AlphaHostileShots Instance { get; private set; }
     private readonly List<Shot> active = new();
     public int ActiveCount => active.Count;
@@ -36,9 +46,31 @@ public sealed partial class AlphaHostileShots : MonoBehaviour
         shot.damage = new PlayerDamageContext(damage, PlayerDamageKind.EnemyProjectile, source); shot.life = 6f;
         shot.view.gameObject.SetActive(true); active.Add(shot);
     }
+    public void Lob(Vector2 target, float radius, float flightSeconds, float damage, EnemyActor source = null)
+    {
+        if (shells.Count >= 64) return;
+        float flight = Mathf.Max(.05f, flightSeconds);
+        shells.Add(new Shell { Center = target, Radius = radius, Flight = flight, Left = flight,
+            Damage = new PlayerDamageContext(damage, PlayerDamageKind.EnemyProjectile, source) });
+    }
+    private void TickShells(float deltaTime)
+    {
+        int version = clearVersion;
+        for (int i = shells.Count - 1; i >= 0; i--)
+        {
+            var shell = shells[i];
+            shell.Left -= deltaTime;
+            if (shell.Left > 0f) { shells[i] = shell; continue; }
+            shells.RemoveAt(i);
+            ShellLanded?.Invoke(shell.Center, shell.Radius);
+            if (((Vector2)player.transform.position - shell.Center).sqrMagnitude <= shell.Radius * shell.Radius) player.TakeDamage(shell.Damage);
+            if (version != clearVersion) return; // the hit ended the run and cleared the list
+        }
+    }
     private void Update()
     {
         if (player == null || Time.deltaTime <= 0f) return;
+        TickShells(Time.deltaTime * (player.GetComponent<IsaacPassiveRuntime>()?.LiveProjectileTimeFactor ?? 1f));
         int version = clearVersion;
         for (int i = active.Count - 1; i >= 0; i--)
         {
@@ -58,6 +90,6 @@ public sealed partial class AlphaHostileShots : MonoBehaviour
             if (version != clearVersion) return;
         }
     }
-    public void Clear() { clearVersion++; foreach (var shot in active) { shot.view.gameObject.SetActive(false); pooled.Push(shot); } active.Clear(); }
+    public void Clear() { clearVersion++; foreach (var shot in active) { shot.view.gameObject.SetActive(false); pooled.Push(shot); } active.Clear(); shells.Clear(); }
     private void OnDestroy() { if (Instance == this) Instance = null; }
 }

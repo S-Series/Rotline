@@ -72,6 +72,7 @@ public static class EnemyAttackTelegraphChecks
             Touch(run, spawner, toucher, home);
             Aimed(run, spawner, telegraphs, shooter, home);
             Bomber(run, spawner, telegraphs, home);
+            Mortar(run, spawner, telegraphs, home);
             Capture(run, spawner, telegraphs, melee, shooter, home);
             Need(!errors, "No Unity runtime errors: " + firstError);
             Finish(0);
@@ -232,6 +233,72 @@ public static class EnemyAttackTelegraphChecks
         spawner.ClearEnemies();
         run.Health.Heal(run.Health.Maximum);
         // Time stands still inside this check, so drop the blast flashes by hand.
+        telegraphs.enabled = false;
+        telegraphs.enabled = true;
+    }
+
+    // A mortar lobs a shell at where the player stands: step out of the landing spot. The shell outlives its mortar.
+    private static void Mortar(SurvivalRunController run, SpawnDirector spawner, EnemyAttackTelegraphs telegraphs, Vector2 home)
+    {
+        var definition = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Alpha/Mortar.asset");
+        Need(definition != null && definition.rangedStyle == 3, "The mortar asset lobs shells.");
+        var shots = AlphaHostileShots.Instance;
+        var fly = typeof(AlphaHostileShots).GetMethod("TickShells", Hidden);
+        var remaining = typeof(AlphaEnemyOffense).GetField("remaining", Hidden);
+        var update = typeof(AlphaEnemyOffense).GetMethod("Update", Hidden);
+        shots.Clear();
+        Move(run, home);
+        var enemy = Spawn(spawner, definition, home + Vector2.left * 7);
+        var offense = enemy.GetComponent<AlphaEnemyOffense>();
+        void Lob() { Vulnerable(run); remaining.SetValue(offense, .0001f); update.Invoke(offense, null); }
+
+        // Dodge: leave the landing spot during the flight.
+        float health = run.Health.Current;
+        Lob();
+        Need(shots.Shells.Count == 1 && Vector2.Distance(shots.Shells[0].Center, home) < .01f && run.Health.Current == health,
+            "A mortar in range lobs one shell at where the player stands.");
+        float flight = shots.Shells[0].Flight, radius = shots.Shells[0].Radius;
+        Draw(telegraphs);
+        Need(telegraphs.ActiveMeleeWarnings == 1 && telegraphs.ActiveStrikeFlashes == 0, "The landing spot shows one area warning.");
+        fly.Invoke(shots, new object[] { flight - .1f });
+        Need(shots.Shells.Count == 1 && shots.Shells[0].Progress > .5f && run.Health.Current == health, "No damage while the shell flies.");
+        Move(run, home + Vector2.right * (radius + 1));
+        fly.Invoke(shots, new object[] { .2f });
+        Need(shots.Shells.Count == 0 && run.Health.Current == health, "Leaving the landing spot avoids the shell.");
+        Draw(telegraphs);
+        Need(telegraphs.ActiveMeleeWarnings == 0 && telegraphs.ActiveStrikeFlashes == 1, "The landing flashes and the warning is gone.");
+
+        // Staying takes the hit.
+        Move(run, home);
+        Lob();
+        fly.Invoke(shots, new object[] { flight + .1f });
+        Need(run.Health.Current < health, "Staying on the landing spot takes the hit.");
+
+        // A shell in the air lands although its mortar died.
+        health = run.Health.Current;
+        Lob();
+        enemy.TakeDamage(enemy.CurrentHealth);
+        Need(spawner.ActiveCount == 0 && shots.Shells.Count == 1, "Killing the mortar leaves its shell in the air.");
+        fly.Invoke(shots, new object[] { flight + .1f });
+        Need(run.Health.Current < health, "That shell still lands.");
+
+        // Out of range it holds its fire; clearing the shots drops shells in flight.
+        health = run.Health.Current;
+        enemy = Spawn(spawner, definition, home + Vector2.left * 10);
+        offense = enemy.GetComponent<AlphaEnemyOffense>();
+        Move(run, home + Vector2.right * 10);
+        Lob();
+        Need(shots.Shells.Count == 0, "A mortar far away does not fire.");
+        Move(run, home);
+        Lob();
+        Need(shots.Shells.Count == 1, "It fires once the player is in range.");
+        shots.Clear();
+        fly.Invoke(shots, new object[] { flight + .1f });
+        Need(shots.Shells.Count == 0 && run.Health.Current == health, "Nothing is pending after the shots are cleared.");
+
+        Move(run, home);
+        spawner.ClearEnemies();
+        run.Health.Heal(run.Health.Maximum);
         telegraphs.enabled = false;
         telegraphs.enabled = true;
     }
