@@ -5,6 +5,7 @@ using UnityEngine;
 // Melee: an enemy in reach stops and winds up; a circle shows the area that will be hit and fills until the hit lands.
 // Aimed shots: a line shows the aim, then freezes and turns bright shortly before the shot leaves along it.
 // Dashes (charger) draw the same line over the distance the dash covers.
+// Self-destructs (bomber) use the melee circle for the blast radius: it fills during the fuse and flashes on the blast.
 // The markers are saved, inactive templates below this object; this pools copies of them.
 [DisallowMultipleComponent]
 public sealed class EnemyAttackTelegraphs : MonoBehaviour
@@ -36,8 +37,11 @@ public sealed class EnemyAttackTelegraphs : MonoBehaviour
     [SerializeField, Min(1)] private float aimLockedWidthScale = 2.5f;
 
     private struct Watched { public EnemyActor Enemy; public uint Version; public AlphaEnemyOffense Offense; }
+    // A self-destructed enemy is gone at once, so its blast flash is kept here instead.
+    private struct Blast { public Vector2 Center; public float Radius, Time; }
 
     private readonly List<Watched> watched = new();
+    private readonly List<Blast> blasts = new();
     private readonly List<SpriteRenderer> meleeMarkers = new(), meleeFills = new(), strikeMarkers = new(), aimMarkers = new();
     private Color fillColor, strikeColor, aimColor;
 
@@ -64,6 +68,7 @@ public sealed class EnemyAttackTelegraphs : MonoBehaviour
     {
         if (spawner != null) spawner.EnemySpawned -= Watch;
         watched.Clear();
+        blasts.Clear();
         ActiveMeleeWarnings = ActiveStrikeFlashes = ActiveAimLines = 0;
         HideFrom(meleeMarkers, 0);
         HideFrom(strikeMarkers, 0);
@@ -77,7 +82,10 @@ public sealed class EnemyAttackTelegraphs : MonoBehaviour
         var offense = enemy.GetComponent<AlphaEnemyOffense>();
         if (offense != null) offense.AimLockSeconds = aimLockSeconds;
         watched.Add(new Watched { Enemy = enemy, Version = enemy.SpawnVersion, Offense = offense });
+        if (enemy.Definition.Explodes) enemy.Exploded += OnExploded; // the actor drops it when it is pooled
     }
+
+    private void OnExploded(Vector2 center, float radius) => blasts.Add(new Blast { Center = center, Radius = radius, Time = Time.time });
 
     private void LateUpdate()
     {
@@ -107,12 +115,7 @@ public sealed class EnemyAttackTelegraphs : MonoBehaviour
                 fill.color = Fade(fillColor, Mathf.Lerp(.45f, 1f, progress));
             }
             else if (!enemy.IsDead && Time.time - enemy.LastStrikeTime < strikeFlashSeconds)
-            {
-                if (strikes == strikeMarkers.Count) strikeMarkers.Add(Instantiate(strikeTemplate, strikeTemplate.transform.parent));
-                var flash = Show(strikeMarkers[strikes++]);
-                Circle(flash, enemy.LastStrikePosition, enemy.StrikeRadius);
-                flash.color = Fade(strikeColor, 1f - (Time.time - enemy.LastStrikeTime) / strikeFlashSeconds);
-            }
+                StrikeFlash(strikes++, enemy.LastStrikePosition, enemy.StrikeRadius, enemy.LastStrikeTime);
 
             var offense = watched[i].Offense;
             if (offense != null && offense.AimedShotIn < aimWarnSeconds)
@@ -121,9 +124,23 @@ public sealed class EnemyAttackTelegraphs : MonoBehaviour
             if (dash != null && dash.Aiming && !enemy.IsDead)
                 AimLine(aims++, enemy.transform.position, dash.Aim, dash.Length, dash.AimLocked, dash.AimProgress);
         }
+        for (int i = blasts.Count - 1; i >= 0; i--)
+        {
+            if (Time.time - blasts[i].Time < strikeFlashSeconds) StrikeFlash(strikes++, blasts[i].Center, blasts[i].Radius, blasts[i].Time);
+            else blasts.RemoveAt(i);
+        }
         HideFrom(meleeMarkers, ActiveMeleeWarnings = melee);
         HideFrom(strikeMarkers, ActiveStrikeFlashes = strikes);
         HideFrom(aimMarkers, ActiveAimLines = aims);
+    }
+
+    // Fades out over the area a hit landed on.
+    private void StrikeFlash(int index, Vector2 center, float radius, float struckAt)
+    {
+        if (index == strikeMarkers.Count) strikeMarkers.Add(Instantiate(strikeTemplate, strikeTemplate.transform.parent));
+        var flash = Show(strikeMarkers[index]);
+        Circle(flash, center, radius);
+        flash.color = Fade(strikeColor, 1f - (Time.time - struckAt) / strikeFlashSeconds);
     }
 
     // Fades in while it tracks, then snaps bright when the aim is frozen.

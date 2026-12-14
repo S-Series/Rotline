@@ -19,16 +19,19 @@ updated: 2026-12-14
   - `EnemyAttackTelegraphs`: 돌진 조준선을 사격 조준선과 같은 견본으로 그린다(`AimLine`). 씬 변경 없음.
   - 데이터: `Assets/Data/Enemies/Movement/MoveCharge_Default.asset`, `Assets/Data/Alpha/Charger.asset`. `ExpeditionRunSettings.asset` 세 페이즈 끝에 Charger 하나씩 추가(밸런스는 다섯 종이 다 들어온 뒤 다시 잡는다).
   - `EnemyMovementChecks.RunChargeBatch` 추가, `Docs/EnemySteering.md`에 Charge movement 절 추가.
+  - 배치 검사(2026-12-14, main 폴더에서 직접 실행, 모두 종료 코드 0): `EnemyMovementChecks.RunChargeBatch` 18, `EnemyMovementChecks.RunBatch` 44, `EnemyAttackTelegraphChecks.RunBatch` 32, `ExpeditionMechanicChecks.RunSpawn` 9, `CorruptionExpeditionChecks.RunBatch` 218 assertions.
+- 자폭형 Bomber
+  - `EnemyDefinition`: Self-destruct 헤더(`explosionRadius`, `fuseSeconds`), `Explodes`.
+  - `EnemyActor`: 자폭형은 근접 준비 동작을 도화선으로 쓴다(`Initialize`에서 `FuseSeconds`로 설정, `SetMeleeWindUp`은 무시). 타격 반경이 폭발 반경이고, 터지면 `Exploded`(중심, 반경)를 알리고 `SelfDestructed`를 세운 뒤 죽는다.
+  - `SpawnDirector.OnEnemyDied`: 스스로 터진 적은 `EnemyKilled`를 부르지 않는다(오염 씨앗은 그대로).
+  - `EnemyAttackTelegraphs`: 터진 적은 바로 풀로 돌아가므로 폭발 섬광을 `blasts` 목록으로 따로 그린다. 기존 타격 섬광과 `StrikeFlash`를 같이 쓴다. 씬 변경 없음.
+  - 데이터: `Assets/Data/Alpha/Bomber.asset`, `ExpeditionRunSettings.asset` 세 페이즈 끝에 Bomber 하나씩.
+  - `EnemyAttackTelegraphChecks`에 Bomber 시나리오, `Docs/Enemies.md`(적 목록) 신규.
+  - 배치 검사(2026-12-14, main 폴더, 모두 종료 코드 0): `EnemyAttackTelegraphChecks.RunBatch` 47, `EnemyMovementChecks.RunBatch` 44, `ExpeditionMechanicChecks.RunSpawn` 9, `CorruptionExpeditionChecks.RunBatch` 218 assertions.
 
 ## Next
 
-- 돌진형 배치 검사 결과(2026-12-14, main 폴더에서 직접 실행, 모두 종료 코드 0):
-  - `EnemyMovementChecks.RunChargeBatch`: 18 assertions 통과. 가만히 서면 6칸 돌진에 체력 100→93, 피하면 피해 없음.
-  - `EnemyMovementChecks.RunBatch`: 44 assertions 통과.
-  - `EnemyAttackTelegraphChecks.RunBatch`: 32 assertions 통과.
-  - `ExpeditionMechanicChecks.RunSpawn`: 9 assertions 통과(페이즈 적 목록이 늘어도 시드 기대값은 깨지지 않았다).
-  - `CorruptionExpeditionChecks.RunBatch`: 218 assertions 통과.
-- 자폭형, 분열형, 포격형, 오염 살포형.
+- 분열형, 포격형, 오염 살포형. 새 종류는 `Docs/Enemies.md` 표에 덧붙인다.
 - 모든 적이 `Slime.prefab` 하나를 쓰고 색·크기만 다르다. 종류별 그림은 사용자가 에셋을 줄 때까지 비워 둔다.
 - 다섯 종이 들어온 뒤 페이즈별 등장 비율 조정.
 

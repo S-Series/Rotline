@@ -36,6 +36,13 @@ public sealed class EnemyDefinition : ScriptableObject
     [SerializeField, Range(0f, 1f)] private float separationWeight = 0.45f;
     [SerializeField, Min(0f)] private float meleeAttackRange = 1.5f;
 
+    [Header("Self-destruct")]
+    [SerializeField, Min(0f), Tooltip("0 = does not explode. Otherwise the enemy stops once the target is in melee range, " +
+        "burns its fuse, then dies in a blast that deals contact damage to a target still inside this radius.")]
+    private float explosionRadius;
+    [SerializeField, Min(0.05f), Tooltip("Seconds between stopping and the blast. Killing it first prevents the blast.")]
+    private float fuseSeconds = 0.9f;
+
     [Header("Behaviors")]
     [SerializeField]
     private EnemyMovementDefinition movement;
@@ -52,6 +59,9 @@ public sealed class EnemyDefinition : ScriptableObject
     public float SeparationRadius => separationRadius;
     public float SeparationWeight => separationWeight;
     public float MeleeAttackRange => meleeAttackRange;
+    public float ExplosionRadius => explosionRadius;
+    public float FuseSeconds => fuseSeconds;
+    public bool Explodes => explosionRadius > 0f;
 
     public EnemyMovementDefinition Movement => movement;
 

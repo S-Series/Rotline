@@ -71,6 +71,7 @@ public static class EnemyAttackTelegraphChecks
             Melee(run, spawner, telegraphs, melee, home);
             Touch(run, spawner, toucher, home);
             Aimed(run, spawner, telegraphs, shooter, home);
+            Bomber(run, spawner, telegraphs, home);
             Capture(run, spawner, telegraphs, melee, shooter, home);
             Need(!errors, "No Unity runtime errors: " + firstError);
             Finish(0);
@@ -177,6 +178,62 @@ public static class EnemyAttackTelegraphChecks
         Need(Vector2.Dot(velocity.normalized, aim) > .999f, "The shot flies along the frozen aim, so stepping aside dodges it.");
         shots.Clear();
         spawner.ClearEnemies();
+    }
+
+    // A bomber in reach burns a fuse, then blows itself up: step out of the blast, or kill it first.
+    private static void Bomber(SurvivalRunController run, SpawnDirector spawner, EnemyAttackTelegraphs telegraphs, Vector2 home)
+    {
+        var definition = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Alpha/Bomber.asset");
+        Need(definition != null && definition.Explodes && definition.ExplosionRadius > definition.MeleeAttackRange,
+            "The bomber asset explodes wider than the reach that lights its fuse.");
+        Vector2 beside = home + Vector2.right * (definition.MeleeAttackRange * .7f);
+        int fuse = Steps(definition.FuseSeconds), kills = 0;
+        void Count(Vector2 position) => kills++;
+        spawner.EnemyKilled += Count;
+
+        // Dodge: leave the blast radius before the fuse ends.
+        Move(run, home);
+        var enemy = Spawn(spawner, definition, beside);
+        Vulnerable(run);
+        float health = run.Health.Current;
+        Step(enemy, 1);
+        Need(enemy.WindingUp && run.Health.Current == health, "A bomber in reach lights its fuse instead of hitting at once.");
+        Need(Mathf.Approximately(enemy.StrikeRadius, definition.ExplosionRadius), $"The warned area is the blast radius ({enemy.StrikeRadius}).");
+        Draw(telegraphs);
+        Need(telegraphs.ActiveMeleeWarnings == 1, "The fuse shows one area warning.");
+        Step(enemy, fuse - 3);
+        Need(enemy.WindingUp && run.Health.Current == health, "No damage during the fuse.");
+        Move(run, home + Vector2.left * 6);
+        Step(enemy, 4);
+        Need(run.Health.Current == health, "Leaving the blast radius avoids the explosion.");
+        Need(spawner.ActiveCount == 0 && kills == 0, "The bomber dies in its own blast, which is not a kill.");
+        Draw(telegraphs);
+        Need(telegraphs.ActiveMeleeWarnings == 0 && telegraphs.ActiveStrikeFlashes == 1, "The blast flashes although the bomber is gone.");
+
+        // Staying inside the radius takes the blast.
+        Move(run, home);
+        enemy = Spawn(spawner, definition, beside);
+        Vulnerable(run);
+        Step(enemy, fuse + 2);
+        Need(run.Health.Current < health && spawner.ActiveCount == 0 && kills == 0, "Staying in the blast radius takes the hit.");
+
+        // Killing it during the fuse prevents the blast and counts as a kill.
+        enemy = Spawn(spawner, definition, beside);
+        Vulnerable(run);
+        health = run.Health.Current;
+        Step(enemy, 5);
+        Need(enemy.WindingUp, "The next bomber lights its fuse.");
+        enemy.TakeDamage(enemy.CurrentHealth);
+        Need(spawner.ActiveCount == 0 && kills == 1, "A bomber killed during its fuse is a kill.");
+        Step(enemy, fuse + 2);
+        Need(run.Health.Current == health, "A bomber killed during its fuse does not explode.");
+
+        spawner.EnemyKilled -= Count;
+        spawner.ClearEnemies();
+        run.Health.Heal(run.Health.Maximum);
+        // Time stands still inside this check, so drop the blast flashes by hand.
+        telegraphs.enabled = false;
+        telegraphs.enabled = true;
     }
 
     // A picture for review; never fails the check.

@@ -45,6 +45,7 @@ public sealed class EnemyActor : MonoBehaviour
     public Vector2 LastStrikePosition { get; private set; }
     internal void SetMeleeWindUp(float windUp, float rest, float padding)
     {
+        if (definition != null && definition.Explodes) return; // its fuse is the wind-up
         windUpSeconds = Mathf.Max(0f, windUp);
         strikeRestSeconds = Mathf.Max(0f, rest);
         strikePadding = Mathf.Max(0f, padding);
@@ -55,6 +56,9 @@ public sealed class EnemyActor : MonoBehaviour
         windUpElapsed = -1f;
         LastStrikeTime = float.NegativeInfinity;
     }
+    // Self-destruct (bomber): the wind-up is its fuse and the strike is a blast that kills it. Center, radius.
+    public event Action<Vector2, float> Exploded;
+    public bool SelfDestructed { get; private set; }
     // Set when the movement is a dash (charger). A dash showed its lane already, so it hits on touch at once.
     public IEnemyDash Dash { get; private set; }
     private bool Dashing => Dash != null && Dash.Dashing;
@@ -119,6 +123,7 @@ public sealed class EnemyActor : MonoBehaviour
         expeditionMovement = null;
         buffGround = null;
         ClearWindUp();
+        SelfDestructed = false;
         targetHealth = target != null ? target.GetComponent<PlayerHealth>() : null;
         bodyCollider = GetComponent<Collider2D>();
         targetCollider = target != null ? target.GetComponent<Collider2D>() : null;
@@ -152,6 +157,7 @@ public sealed class EnemyActor : MonoBehaviour
         currentHealth = MaximumHealth = Mathf.Max(0.01f, definition.MaxHealth) * health;
         isDead = false;
         SpawnVersion++;
+        if (definition.Explodes) windUpSeconds = definition.FuseSeconds;
         if (AlphaSession.Active)
         {
             GetComponent<AlphaEnemyPresentation>()?.Apply(definition);
@@ -229,8 +235,8 @@ public sealed class EnemyActor : MonoBehaviour
             strikeRest -= delta;
             if (!touching || strikeRest > 0f) return;
             windUpElapsed = 0f;
-            // The melee reach, or just past the body for enemies that hurt by touch.
-            StrikeRadius = Mathf.Max(definition.rangedStyle == 0 ? definition.MeleeAttackRange : 0f,
+            // The blast, the melee reach, or just past the body for enemies that hurt by touch.
+            StrikeRadius = definition.Explodes ? definition.ExplosionRadius : Mathf.Max(definition.rangedStyle == 0 ? definition.MeleeAttackRange : 0f,
                 bodyCollider.bounds.extents.x + targetCollider.bounds.extents.x + strikePadding);
         }
         // Stand still so the shown area is the one that gets hit; knockback still pushes.
@@ -241,8 +247,16 @@ public sealed class EnemyActor : MonoBehaviour
         strikeRest = strikeRestSeconds;
         LastStrikeTime = Time.time;
         LastStrikePosition = transform.position;
+        bool explodes = definition.Explodes;
+        if (explodes)
+        {
+            SelfDestructed = true;
+            Exploded?.Invoke(LastStrikePosition, StrikeRadius);
+        }
         if (distanceSquared <= StrikeRadius * StrikeRadius)
             targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * SpawnDamageMultiplier, PlayerDamageKind.EnemyContact, this));
+        // The hit may already have killed and pooled this enemy (damage dealt back by the target).
+        if (explodes && !isDead && definition != null) Die();
     }
 
     public void ScaleDifficulty(float healthMultiplier, float damageMultiplier)
@@ -335,6 +349,7 @@ public sealed class EnemyActor : MonoBehaviour
         expeditionMovement = null;
         buffGround = null;
         ClearWindUp();
+        SelfDestructed = false;
         movementRuntime = null;
         Dash = null;
         definition = null;
@@ -351,6 +366,7 @@ public sealed class EnemyActor : MonoBehaviour
         // 이전 생명주기의 구독자가 다음 스폰에 남지 않도록 정리.
         Died = null;
         Damaged = null;
+        Exploded = null;
 
         if (movementMotor != null) movementMotor.Stop();
     }

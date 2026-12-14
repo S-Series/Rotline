@@ -314,6 +314,7 @@ public sealed class SpawnDirector : MonoBehaviour
     {
         enemy.Died -= OnEnemyDied;
         Forget(enemy);
+        bool selfDestructed = enemy.SelfDestructed; // the pool resets the actor
 
         int added = 0;
 
@@ -329,7 +330,8 @@ public sealed class SpawnDirector : MonoBehaviour
             this
         );
 
-        EnemyKilled?.Invoke(deathPosition);
+        // Blowing itself up is not a kill: no reward.
+        if (!selfDestructed) EnemyKilled?.Invoke(deathPosition);
     }
 
     public void ClearEnemies()

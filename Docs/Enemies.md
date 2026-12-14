@@ -1,0 +1,29 @@
+# 적 목록
+
+적 정의는 `Assets/Data/Alpha/*.asset`(`EnemyDefinition`)이다. 지금은 모두 `Assets/Prefabs/Enemies/Slime.prefab` 하나를 쓰고 색(`tint`)과 크기(`size`)만 다르다. 종류별 그림은 에셋이 생기면 넣는다.
+
+| 적 | 이동 | 공격 | 등장 |
+| --- | --- | --- | --- |
+| Chaser | 추적 (`MoveChase_Default`) | 근접: 사거리 안에서 멈춰 준비 동작 뒤 타격 | 알파 방, 원정 1~3페이즈 |
+| Hopper | 홉 (`MoveHop_Slime`) | 접촉 | 알파 방, 원정 1~3페이즈 |
+| Shooter | 거리 유지 (`MoveKeepDistance_Default`) | 조준 사격 | 알파 방, 원정 2~3페이즈 |
+| Charger | 돌진 (`MoveCharge_Default`) | 조준 → 방향 고정 → 일직선 돌진, 닿으면 즉시 피해 | 원정 1~3페이즈 |
+| Bomber | 빠른 추적 (`MoveChase_Default`) | 자폭 | 원정 1~3페이즈 |
+| PocketGuardian | 홉 (`MoveHop_Slime`) | 접촉 | 원정 포켓 상자 수호자 |
+| Boss | 추적, 원거리 유지 (`MoveChase_Default`) | 탄막 사격 | 알파 런 보스 방 |
+
+원정 페이즈별 등장 목록은 `Assets/Expedition/ExpeditionRunSettings.asset`의 `phases[].enemies`다. 같은 적을 여러 번 넣으면 그만큼 자주 나온다. 새 종류가 다 들어온 뒤 비율을 다시 잡는다.
+
+## 돌진 (Charger)
+
+이동 정의가 공격까지 맡는다. 자세한 동작은 [EnemySteering.md](EnemySteering.md)의 Charge movement 절.
+
+## 자폭 (Bomber)
+
+`EnemyDefinition`의 `Explosion Radius`가 0보다 크면 자폭형이다. 플레이어가 `Melee Attack Range` 안에 들어오면 멈춰 서서 `Fuse Seconds` 동안 도화선이 탄다. 그동안 근접 준비 동작과 같은 원이 폭발 반경만큼 그려져 차오른다. 도화선이 끝나면 터지면서 죽고, 그 순간 반경 안에 있는 플레이어만 `Contact Damage`를 입는다.
+
+- 피하는 법: 반경 밖으로 나가거나, 도화선이 타는 동안 처치한다. 처치하면 터지지 않는다.
+- 스스로 터진 적은 처치가 아니다. `SpawnDirector.EnemyKilled`가 불리지 않아 처치 보상이 없다(사망 위치의 오염 씨앗은 그대로 남는다).
+- 도화선은 `EnemyActor`의 근접 준비 동작을 그대로 쓴다. `EnemyAttackTelegraphs`가 없는 씬에서도 도화선은 타지만 원은 보이지 않는다.
+- 폭발 반경은 도화선에 불이 붙는 거리(`Melee Attack Range`)보다 넓게 잡는다. 같으면 불이 붙자마자 한 걸음만 물러나도 피해진다.
+- 검사: `EnemyAttackTelegraphChecks.RunBatch`의 Bomber 시나리오.
