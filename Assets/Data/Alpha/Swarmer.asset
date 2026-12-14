@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d322809014dc0848a22d18c1c4bb3c9, type: 3}
+  m_Name: Swarmer
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDefinition
+  tint: {r: 0.75, g: 0.95, b: 0.4, a: 1}
+  size: 0.55
+  rangedStyle: 0
+  shotInterval: 2.5
+  enemyId: Swarmer
+  prefab: {fileID: 6192831605750368043, guid: 9e8650a17fe74734aa51a6f3f06b7d7e, type: 3}
+  maxHealth: 5
+  moveSpeed: 3.2
+  contactDamage: 2
+  rangeBand: 0
+  minimumDistance: 1
+  maximumDistance: 1.1
+  separationRadius: 0.55
+  separationWeight: 0.45
+  meleeAttackRange: 1.1
+  movement: {fileID: 11400000, guid: d10ce75aeaad73249921227ebb328309, type: 2}

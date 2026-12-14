@@ -132,6 +132,28 @@ public sealed class SpawnDirector : MonoBehaviour
         }
     }
 
+    // A pack: up to count roamers off screen on one side. A side without room (wall, coast) passes to the next one.
+    internal int SpawnExpeditionPack(int count, ExpeditionRunSettings.SpawnPhase phase, ref ExpeditionRandom random)
+    {
+        if (!isActiveAndEnabled || SuspendSpawning) return 0;
+        Rect screen = ViewRect();
+        float side = random.NextIndex(360) * Mathf.Deg2Rad;
+        int spawned = 0;
+        for (int attempt = 0; attempt < count * 8 && spawned < count && activeEnemies.Count < maximumEnemies; attempt++)
+        {
+            if (spawned == 0 && attempt > 0 && attempt % count == 0) side += Mathf.PI * .5f;
+            var selected = phase.enemies[random.NextIndex(phase.enemies.Length)];
+            float angle = side + (random.NextIndex(61) - 30) * Mathf.Deg2Rad;
+            Vector2 point = RingPoint(screen, angle, spawnMargin + spawnBand * random.NextIndex(101) / 100f);
+            if (!expedition.Map.IsReachable(point) || !CanSpawnAt(selected, point, 0)) continue;
+            var enemy = SpawnExpeditionEnemy(selected, phase, point, null);
+            if (enemy == null) continue;
+            roamers.Add(enemy);
+            spawned++;
+        }
+        return spawned;
+    }
+
     // World rectangle the player can see. Without a camera, a square around the player.
     private Rect ViewRect()
     {

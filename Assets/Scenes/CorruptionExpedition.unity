@@ -64278,8 +64278,8 @@ MonoBehaviour:
   drainSeconds: 2
   drainMaxHealthPercent: 1
   drainFloor: 1
-  purifiedAttackPercent: 15
-  purifiedMovePercent: 10
+  purifiedAttackPercent: 25
+  purifiedMovePercent: 15
   purifiedLingerSeconds: 1
 --- !u!1 &1771245856
 GameObject:
@@ -66020,7 +66020,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8102a9527dfd7c34793eade2c733d50a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ExpeditionRun
-  settings: {fileID: 11400000, guid: 789e2831775e33d49a68dd6eddefb905, type: 2}
+  settings: {fileID: 11400000, guid: f85a9081439d4c67a0c9c25a7aaeba5d, type: 2}
 --- !u!114 &1955206256
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -66038,10 +66038,10 @@ MonoBehaviour:
   coreTemplate: {fileID: 196567653}
   enemyMoveFactor: 1.2
   enemyDamageFactor: 1.25
-  firstCoreSeconds: 90
-  coreInterval: 75
-  intervalStepPerPhase: 15
-  minimumInterval: 45
+  firstCoreSeconds: 40
+  coreInterval: 50
+  intervalStepPerPhase: 5
+  minimumInterval: 40
   minimumDistance: 25
   maximumDistance: 45
   anchorClearance: 10
@@ -66053,6 +66053,7 @@ MonoBehaviour:
   spawnRatePerCore: 0.1
   purifyRadiusCells: 6
   coinReward: 15
+  sanctuary: {fileID: 326504088}
   returnKey: 16
   returnCooldown: 120
   returnCastSeconds: 10

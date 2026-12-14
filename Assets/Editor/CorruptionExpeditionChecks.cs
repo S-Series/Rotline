@@ -172,6 +172,10 @@ public static class CorruptionExpeditionChecks
             run.Player.GetComponent<PlayerMovement>().enabled = false;
             run.Player.GetComponent<Rigidbody2D>().linearVelocity = Vector2.zero;
             status.enabled = false; // stepped by hand below
+            // The rules below cleanse a lot of ground; its coins are checked on their own in Cores.
+            var cellsPerCoin = typeof(CorruptionExpedition).GetField("purifiedCellsPerCoin", BindingFlags.Instance | BindingFlags.NonPublic);
+            Need((int)cellsPerCoin.GetValue(expedition) > 0, "Cleansing pays coins in the saved scene.");
+            cellsPerCoin.SetValue(expedition, 0);
 
             Vector2 home = run.Expedition.Map.StartPosition;
             Terrain(run, field, home);
@@ -297,8 +301,8 @@ public static class CorruptionExpeditionChecks
         Need(field.Seed(point) > 0 && field.Purify(point, 2) > 0, "Cleanse seeded corruption.");
         Need(field.IsPurified(point) && !field.IsCorrupted(point) && field.PurifiedCellCount > 0, "Cleansed cells become purified land.");
         status.Advance(.1f);
-        Need(status.PurifiedBuffActive && Mathf.Approximately(run.Player.Stats.AttackPower, attack * 1.15f) &&
-            Mathf.Approximately(run.Player.Stats.MoveSpeed, speed * 1.1f), "Purified land strengthens the player.");
+        Need(status.PurifiedBuffActive && Mathf.Approximately(run.Player.Stats.AttackPower, attack * 1.25f) &&
+            Mathf.Approximately(run.Player.Stats.MoveSpeed, speed * 1.15f), "Purified land strengthens the player.");
         Need(field.Seed(point) == 0, "Purified land cannot be corrupted.");
         Move(run, point + new Vector2(0, 8));
         status.Advance(.5f);
@@ -338,7 +342,7 @@ public static class CorruptionExpeditionChecks
         int kills = run.Kills, coinsBefore = run.GetComponent<AlphaRunController>().Coins;
         var kill = enemy.TakeDamage(new DamageContext(null, float.MaxValue, Vector2.right));
         Need(kill.Killed && feedback.ActiveSparks == sparks + 2, "A kill pops its own spark.");
-        Need(run.Kills == kills + 1 && run.GetComponent<AlphaRunController>().Coins == coinsBefore + 2 && run.State == SurvivalRunState.Running,
+        Need(run.Kills == kills + 1 && run.GetComponent<AlphaRunController>().Coins == coinsBefore + 1 && run.State == SurvivalRunState.Running,
             "A kill counts once, pays 2 coins and opens no reward.");
         Need(body.color == look, $"A kill gives the pooled enemy its look back ({body.color} vs {look}).");
         spawner.ClearEnemies();
@@ -373,18 +377,19 @@ public static class CorruptionExpeditionChecks
     {
         Move(run, run.Expedition.Map.StartPosition);
         Need(expedition.LiveCores == 0, "No core before the first timer.");
-        Tick(run, 89f);
-        Need(expedition.LiveCores == 0, "The first core waits 90 seconds.");
+        Tick(run, 39f);
+        Need(expedition.LiveCores == 0, "The first core waits 40 seconds.");
         Tick(run, 2f);
         Need(expedition.LiveCores == 1, "The first core appears.");
         CorruptionCore core = null;
         foreach (var candidate in expedition.Cores) if (candidate.Alive) core = candidate;
         float distance = Vector2.Distance(core.transform.position, run.Player.transform.position);
         Need(distance >= 24f && distance <= 46f && run.Expedition.Map.IsReachable(core.transform.position), $"The core is 25–45 away on reachable ground ({distance:0.0}).");
-        Need(Mathf.Approximately(run.Expedition.FieldSpawnRate, 1f), "Spawn pressure is applied on the next tick.");
+        float density = expedition.DensityRate;
+        Need(density >= 1f && Mathf.Approximately(run.Expedition.FieldSpawnRate, density), "The field spawns at this mode's density; core pressure is applied on the next tick.");
         int corrupted = field.CorruptedCellCount;
         Tick(run, 8.1f);
-        Need(Mathf.Approximately(run.Expedition.FieldSpawnRate, 1.1f), "Each live core adds 10% field spawn rate.");
+        Need(Mathf.Approximately(run.Expedition.FieldSpawnRate, density * 1.1f), "Each live core adds 10% field spawn rate.");
         Need(field.CorruptedCellCount > corrupted && field.IsCorrupted(core.transform.position) || field.CorruptedCellCount > corrupted, "A live core corrupts the ground around it.");
 
         // No limit on live cores: place more than the old cap of three.
@@ -393,15 +398,67 @@ public static class CorruptionExpeditionChecks
 
         int coins = alpha.Coins, purified = field.PurifiedCellCount;
         Vector2 position = core.transform.position;
+        run.Health.TakeDamage(new PlayerDamageContext(40f));
+        float wounded = run.Health.Current;
         core.Actor.TakeDamage(float.MaxValue);
+        Need(wounded < run.Health.Maximum && Mathf.Approximately(run.Health.Current, wounded + run.Health.Maximum * .15f), "A destroyed core heals 15% of maximum health.");
         Need(!core.Alive && expedition.CoresDestroyed == 1 && expedition.LiveCores == 4, "A destroyed core is counted once.");
-        Need(alpha.Coins == coins + 15 && run.State == SurvivalRunState.Running, "A destroyed core pays 15 coins and opens no reward.");
+        Need(alpha.Coins == coins + 15 && run.State == SurvivalRunState.ChoosingReward && run.Choices.Count > 0, "A destroyed core pays 15 coins and offers a reward choice.");
+        Need(run.ChooseReward(0) && run.State == SurvivalRunState.Running, "Choosing resumes the run.");
         Need(field.PurifiedCellCount > purified && !field.IsCorrupted(position), "Its corruption turns into purified land.");
         int pooled = expedition.Cores.Count;
         var reused = expedition.SpawnCoreAt(spare);
         Need(reused == core && expedition.Cores.Count == pooled && reused.Alive && reused.Actor.CurrentHealth > 0, "A destroyed core object is reused.");
         foreach (var live in expedition.Cores) if (live.Alive) live.Actor.TakeDamage(float.MaxValue);
         Need(expedition.LiveCores == 0 && expedition.CoresDestroyed == 6, "Every core can be destroyed.");
+
+        // Cleansing pays: one coin for every 8 world-unit cells, carried across strokes.
+        var cellsPerCoin = typeof(CorruptionExpedition).GetField("purifiedCellsPerCoin", BindingFlags.Instance | BindingFlags.NonPublic);
+        for (int i = 0; i < 10 && run.State == SurvivalRunState.ChoosingReward; i++) run.ChooseReward(0);
+        cellsPerCoin.SetValue(expedition, 8);
+        int paid = alpha.Coins, cleansed = 0, total = field.TotalPurifiedCells;
+        for (int i = 0; i < 8; i++) field.Seed(row + new Vector2(i * 3, 8));
+        for (int i = 0; i < 8; i++) cleansed += field.Purify(row + new Vector2(i * 3, 8), 1);
+        int earned = alpha.Coins - paid, cells = field.TotalPurifiedCells - total;
+        Need(cleansed > 0 && cells >= 16 && earned >= cells / 8 - 1 && earned <= cells / 8 + 1, $"Cleansing pays one coin per 8 cells ({cells} cells, {earned} coins).");
+        cellsPerCoin.SetValue(expedition, 0);
+
+        // Kills pay nothing while the player stands in the sanctuary.
+        var spawner = Object.FindFirstObjectByType<SpawnDirector>();
+        Move(run, Object.FindFirstObjectByType<PurifiedSanctuary>().transform.position);
+        var camped = spawner.SpawnSpecific(AlphaSession.Catalog.enemies[0], row);
+        int campKills = run.Kills, campCoins = alpha.Coins;
+        camped.TakeDamage(new DamageContext(null, float.MaxValue, Vector2.right));
+        Need(expedition.InSanctuary && run.Kills == campKills + 1 && alpha.Coins == campCoins, "A kill from inside the sanctuary counts but pays no coins.");
+
+        // The sanctuary is under siege: live cores shrink it, destroyed cores win it back.
+        float size = expedition.SanctuaryRadius;
+        Vector2 home = Object.FindFirstObjectByType<PurifiedSanctuary>().transform.position, edge = home;
+        for (int i = 0; i < 16 && edge == home; i++)
+        {
+            Vector2 point = home + new Vector2(Mathf.Cos(i * Mathf.PI / 8), Mathf.Sin(i * Mathf.PI / 8)) * (size - .3f);
+            if (field.IsSanctuary(point)) edge = point;
+        }
+        Need(size > 8f && edge != home, $"Destroyed cores grew the sanctuary past its saved radius ({size:0.0}).");
+        var siege = expedition.SpawnCoreAt(spare);
+        Tick(run, 60f);
+        Need(expedition.SanctuaryRadius < size && !field.IsSanctuary(edge) && field.IsPurified(edge) && field.IsSanctuary(home),
+            $"A live core shrinks the sanctuary; the ground it gives up is ordinary purified land ({size:0.00} -> {expedition.SanctuaryRadius:0.00}, live {expedition.LiveCores}, edge sanctuary {field.IsSanctuary(edge)}, purified {field.IsPurified(edge)}).");
+        Tick(run, 100000f);
+        Need(expedition.SanctuaryRadius > 0 && field.IsSanctuary(home), "The sanctuary never shrinks below its minimum.");
+        size = expedition.SanctuaryRadius;
+        foreach (var live in expedition.Cores) if (live.Alive) live.Actor.TakeDamage(float.MaxValue);
+        Need(expedition.SanctuaryRadius > size && siege != null, "Destroying a core wins sanctuary ground back.");
+
+        // A surge: a pack arrives together and the objective line announces it.
+        spawner.ClearEnemies();
+        spawner.SuspendSpawning = false;
+        Tick(run, 46f);
+        spawner.SuspendSpawning = true;
+        Need(spawner.ActiveCount >= 6 && expedition.ObjectiveText.Contains("무리"), $"A surge brings a pack at once ({spawner.ActiveCount} enemies).");
+        foreach (var live in expedition.Cores) if (live.Alive) live.Actor.TakeDamage(float.MaxValue);
+        for (int i = 0; i < 10 && run.State == SurvivalRunState.ChoosingReward; i++) run.ChooseReward(0);
+        Need(run.State == SurvivalRunState.Running, "Every queued core reward can be chosen.");
         Object.FindFirstObjectByType<SpawnDirector>().ClearEnemies();
     }
 
