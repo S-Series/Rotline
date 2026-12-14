@@ -313,8 +313,13 @@ public sealed class SpawnDirector : MonoBehaviour
         Vector2 deathPosition)
     {
         enemy.Died -= OnEnemyDied;
+        // The pool resets the actor, so read first what the kill and any split children need.
+        var definition = enemy.Definition;
+        bool selfDestructed = enemy.SelfDestructed, roamer = roamers.Contains(enemy);
+        ExpeditionNestId? nest = nestEnemies.TryGetValue(enemy, out var id) ? id : null;
+        float health = enemy.SpawnHealthMultiplier, damage = enemy.SpawnContactMultiplier, movement = enemy.SpawnMovementMultiplier;
+        int phase = enemy.ExpeditionSpawnPhase;
         Forget(enemy);
-        bool selfDestructed = enemy.SelfDestructed; // the pool resets the actor
 
         int added = 0;
 
@@ -322,7 +327,7 @@ public sealed class SpawnDirector : MonoBehaviour
         {
             if (corruptionField != null) added = corruptionField.Seed(deathPosition);
         }
-        finally { pools[enemy.Definition].Release(enemy); }
+        finally { pools[definition].Release(enemy); }
 
         Debug.Log(
             $"[Enemy] Died at {deathPosition}, " +
@@ -330,8 +335,27 @@ public sealed class SpawnDirector : MonoBehaviour
             this
         );
 
-        // Blowing itself up is not a kill: no reward.
-        if (!selfDestructed) EnemyKilled?.Invoke(deathPosition);
+        // Blowing itself up is not a kill: no reward and no split.
+        if (selfDestructed) return;
+        // Children first: a kill listener that clears the field (room cleared) takes them along.
+        Split(definition, deathPosition, health, damage, movement, phase, nest, roamer);
+        EnemyKilled?.Invoke(deathPosition);
+    }
+
+    // A killed enemy that splits leaves its children around the spot, scaled, nested and roaming as it was.
+    private void Split(EnemyDefinition parent, Vector2 position, float health, float damage, float movement, int phase,
+        ExpeditionNestId? nest, bool roamer)
+    {
+        var child = parent.SplitInto;
+        for (int i = 0; child != null && i < parent.SplitCount && activeEnemies.Count < maximumEnemies; i++)
+        {
+            float angle = i * Mathf.PI * 2f / parent.SplitCount;
+            Vector2 point = position + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * .5f;
+            // A side inside a wall falls back to where the parent stood.
+            if (!(expeditionMap != null ? CanFitExpeditionEnemy(child, point) : navigation.IsWalkable(point))) point = position;
+            var enemy = SpawnFromPool(child, point, health, damage, movement, phase, nest);
+            if (enemy != null && roamer) roamers.Add(enemy);
+        }
     }
 
     public void ClearEnemies()

@@ -28,10 +28,17 @@ updated: 2026-12-14
   - 데이터: `Assets/Data/Alpha/Bomber.asset`, `ExpeditionRunSettings.asset` 세 페이즈 끝에 Bomber 하나씩.
   - `EnemyAttackTelegraphChecks`에 Bomber 시나리오, `Docs/Enemies.md`(적 목록) 신규.
   - 배치 검사(2026-12-14, main 폴더, 모두 종료 코드 0): `EnemyAttackTelegraphChecks.RunBatch` 47, `EnemyMovementChecks.RunBatch` 44, `ExpeditionMechanicChecks.RunSpawn` 9, `CorruptionExpeditionChecks.RunBatch` 218 assertions.
+- 분열형 Splitter / Splitling
+  - `EnemyDefinition`: Split on death 헤더(`splitInto`, `splitCount`).
+  - `EnemyActor`: `SpawnHealthMultiplier`, `SpawnContactMultiplier`(internal, 새끼가 물려받는 스폰 배율).
+  - `SpawnDirector.OnEnemyDied` → `Split`: 처치된 적의 정의에 `SplitInto`가 있으면 죽은 자리 양옆에 새끼를 낸다(막힌 쪽은 죽은 자리). 배율·페이즈·둥지·떠돌이 여부를 물려받고 `maximumEnemies`를 넘지 않는다. 자폭, 디스폰, `ClearEnemies`는 분열하지 않는다. 새끼를 먼저 내고 `EnemyKilled`를 부른다(처치 리스너가 필드를 비우면 새끼도 같이 치워지게).
+  - 데이터: `Assets/Data/Alpha/Splitter.asset`, `Splitling.asset`. `ExpeditionRunSettings.asset` 세 페이즈 끝에 Splitter 하나씩.
+  - `EnemyMovementChecks.RunSplitBatch` 추가(`RunBatch`에도 포함), `Docs/Enemies.md`에 덧붙임.
+  - 배치 검사(2026-12-14, main 폴더, 모두 종료 코드 0): `EnemyMovementChecks.RunBatch` 51, `ExpeditionMechanicChecks.RunSpawn` 9, `CorruptionExpeditionChecks.RunBatch` 218, `EnemyAttackTelegraphChecks.RunBatch` 47 assertions.
 
 ## Next
 
-- 분열형, 포격형, 오염 살포형. 새 종류는 `Docs/Enemies.md` 표에 덧붙인다.
+- 포격형, 오염 살포형. 새 종류는 `Docs/Enemies.md` 표에 덧붙인다.
 - 모든 적이 `Slime.prefab` 하나를 쓰고 색·크기만 다르다. 종류별 그림은 사용자가 에셋을 줄 때까지 비워 둔다.
 - 다섯 종이 들어온 뒤 페이즈별 등장 비율 조정.
 

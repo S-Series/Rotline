@@ -63,6 +63,9 @@ public sealed class EnemyActor : MonoBehaviour
     public IEnemyDash Dash { get; private set; }
     private bool Dashing => Dash != null && Dash.Dashing;
     public float SpawnMovementMultiplier { get; private set; } = 1f;
+    // What the spawner scaled this enemy by; split children inherit it.
+    internal float SpawnHealthMultiplier { get; private set; } = 1f;
+    internal float SpawnContactMultiplier => contactMultiplier;
     public int ExpeditionSpawnPhase { get; private set; }
     private ExpeditionMovementLease expeditionMovement;
 
@@ -130,6 +133,7 @@ public sealed class EnemyActor : MonoBehaviour
         stationaryTarget = false;
         GrantsCombatKillEffects = true;
         contactMultiplier = damage;
+        SpawnHealthMultiplier = health;
         SpawnMovementMultiplier = movement;
         ExpeditionSpawnPhase = expeditionPhase;
         knockbackUntil = 0f;
@@ -357,6 +361,7 @@ public sealed class EnemyActor : MonoBehaviour
         stationaryTarget = false;
         GrantsCombatKillEffects = true;
         contactMultiplier = 1f;
+        SpawnHealthMultiplier = 1f;
         SpawnMovementMultiplier = 1f;
         ExpeditionSpawnPhase = 0;
 

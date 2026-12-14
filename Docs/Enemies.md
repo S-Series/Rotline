@@ -9,6 +9,8 @@
 | Shooter | 거리 유지 (`MoveKeepDistance_Default`) | 조준 사격 | 알파 방, 원정 2~3페이즈 |
 | Charger | 돌진 (`MoveCharge_Default`) | 조준 → 방향 고정 → 일직선 돌진, 닿으면 즉시 피해 | 원정 1~3페이즈 |
 | Bomber | 빠른 추적 (`MoveChase_Default`) | 자폭 | 원정 1~3페이즈 |
+| Splitter | 느린 홉 (`MoveHop_Slime`) | 접촉. 처치하면 Splitling 둘로 분열 | 원정 1~3페이즈 |
+| Splitling | 빠른 홉 (`MoveHop_Slime`) | 접촉 | Splitter가 죽은 자리 |
 | PocketGuardian | 홉 (`MoveHop_Slime`) | 접촉 | 원정 포켓 상자 수호자 |
 | Boss | 추적, 원거리 유지 (`MoveChase_Default`) | 탄막 사격 | 알파 런 보스 방 |
 
@@ -27,3 +29,13 @@
 - 도화선은 `EnemyActor`의 근접 준비 동작을 그대로 쓴다. `EnemyAttackTelegraphs`가 없는 씬에서도 도화선은 타지만 원은 보이지 않는다.
 - 폭발 반경은 도화선에 불이 붙는 거리(`Melee Attack Range`)보다 넓게 잡는다. 같으면 불이 붙자마자 한 걸음만 물러나도 피해진다.
 - 검사: `EnemyAttackTelegraphChecks.RunBatch`의 Bomber 시나리오.
+
+## 분열 (Splitter)
+
+`EnemyDefinition`의 `Split Into`에 적 정의를 넣으면, 그 적이 처치될 때 죽은 자리 양옆에 `Split Count`마리가 나온다. 옆자리가 벽이면 죽은 자리에 나온다. Splitter(크고 느림, 체력 45)는 Splitling(작고 빠름, 체력 10) 둘로 갈라지고, Splitling은 `Split Into`가 비어 있어 더 갈라지지 않는다.
+
+- 새끼는 부모의 스폰 배율(체력·피해·이동, 원정 페이즈)과 소속(둥지 증원인지, 화면 밖에서 사라지는 떠돌이인지)을 물려받는다.
+- 새끼도 처치로 센다. Splitter 하나를 다 잡으면 `EnemyKilled`가 세 번 불린다.
+- 처치가 아닌 소멸은 분열하지 않는다: 화면 밖 디스폰, `ClearEnemies`, 자폭.
+- 적 수가 상한(`maximumEnemies`)에 닿으면 새끼가 덜 나온다.
+- 검사: `EnemyMovementChecks.RunSplitBatch`.

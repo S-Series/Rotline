@@ -43,6 +43,11 @@ public sealed class EnemyDefinition : ScriptableObject
     [SerializeField, Min(0.05f), Tooltip("Seconds between stopping and the blast. Killing it first prevents the blast.")]
     private float fuseSeconds = 0.9f;
 
+    [Header("Split on death")]
+    [SerializeField, Tooltip("Killing this enemy spawns Split Count of these where it died. Empty = does not split.")]
+    private EnemyDefinition splitInto;
+    [SerializeField, Min(0)] private int splitCount = 2;
+
     [Header("Behaviors")]
     [SerializeField]
     private EnemyMovementDefinition movement;
@@ -62,6 +67,8 @@ public sealed class EnemyDefinition : ScriptableObject
     public float ExplosionRadius => explosionRadius;
     public float FuseSeconds => fuseSeconds;
     public bool Explodes => explosionRadius > 0f;
+    public EnemyDefinition SplitInto => splitInto;
+    public int SplitCount => splitCount;
 
     public EnemyMovementDefinition Movement => movement;
 

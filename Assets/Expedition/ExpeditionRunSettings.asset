@@ -34,6 +34,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 61224fd40a7878c44b72a74da4698de6, type: 2}
     - {fileID: 11400000, guid: 2f465c4716cc44a7bc81c6a7aa837a67, type: 2}
     - {fileID: 11400000, guid: 5be68d2c129d41aeadf65be3e950e4ff, type: 2}
+    - {fileID: 11400000, guid: 433c4e067e6944d3bfbedc4dfabeb1f6, type: 2}
   - health: 1.25
     damage: 1.15
     movement: 1.05
@@ -44,6 +45,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 8ac8bd71fa4169f40999a07d23a36004, type: 2}
     - {fileID: 11400000, guid: 2f465c4716cc44a7bc81c6a7aa837a67, type: 2}
     - {fileID: 11400000, guid: 5be68d2c129d41aeadf65be3e950e4ff, type: 2}
+    - {fileID: 11400000, guid: 433c4e067e6944d3bfbedc4dfabeb1f6, type: 2}
   - health: 1.55
     damage: 1.3
     movement: 1.1
@@ -55,3 +57,4 @@ MonoBehaviour:
     - {fileID: 11400000, guid: bdb33f0dcc843c14f81e78f60d7169aa, type: 2}
     - {fileID: 11400000, guid: 2f465c4716cc44a7bc81c6a7aa837a67, type: 2}
     - {fileID: 11400000, guid: 5be68d2c129d41aeadf65be3e950e4ff, type: 2}
+    - {fileID: 11400000, guid: 433c4e067e6944d3bfbedc4dfabeb1f6, type: 2}

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d322809014dc0848a22d18c1c4bb3c9, type: 3}
+  m_Name: Splitter
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDefinition
+  tint: {r: 0.6, g: 0.4, b: 0.2, a: 1}
+  size: 1.6
+  rangedStyle: 0
+  shotInterval: 2.5
+  enemyId: Splitter
+  prefab: {fileID: 6192831605750368043, guid: 9e8650a17fe74734aa51a6f3f06b7d7e, type: 3}
+  maxHealth: 45
+  moveSpeed: 1.5
+  contactDamage: 6
+  rangeBand: 0
+  minimumDistance: 1
+  maximumDistance: 1.5
+  separationRadius: 0.9
+  separationWeight: 0.45
+  meleeAttackRange: 0
+  explosionRadius: 0
+  fuseSeconds: 0.9
+  splitInto: {fileID: 11400000, guid: dcbc6297e3ac410b927a4e87aa292978, type: 2}
+  splitCount: 2
+  movement: {fileID: 11400000, guid: c2cd684220e2a884e9cb861852c96592, type: 2}

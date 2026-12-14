@@ -19,7 +19,7 @@ public static class EnemyMovementChecks
     private static SurvivalRunController run;
     private static SpawnDirector spawner;
     private static NavigationService navigation;
-    private static EnemyDefinition slime, charger;
+    private static EnemyDefinition slime, charger, splitter;
     private static Vector2 center;
     private static bool started, gameErrors;
     private static int assertions;
@@ -38,6 +38,7 @@ public static class EnemyMovementChecks
     public static void RunSeparationBatch() => Start("Separation");
     public static void RunWallBatch() => Start("Wall");
     public static void RunChargeBatch() => Start("Charge");
+    public static void RunSplitBatch() => Start("Split");
     public static void RunBatch() => Start("All");
 
     private static void Start(string mode)
@@ -81,8 +82,9 @@ public static class EnemyMovementChecks
         navigation = Object.FindFirstObjectByType<NavigationService>();
         slime = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Enemies/Def/EnemySlime.asset");
         charger = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Alpha/Charger.asset");
-        Require(run != null && run.IsRunning && spawner != null && navigation != null && slime != null && charger != null,
-            "Saved Gameplay must initialize a running scene and the slime and charger assets.");
+        splitter = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Alpha/Splitter.asset");
+        Require(run != null && run.IsRunning && spawner != null && navigation != null && slime != null && charger != null && splitter != null,
+            "Saved Gameplay must initialize a running scene and the slime, charger and splitter assets.");
         spawner.SuspendSpawning = true; spawner.ClearEnemies();
         run.Player.GetComponent<PlayerCombatController>().enabled = false;
         run.Player.GetComponent<PlayerMovement>().enabled = false;
@@ -137,6 +139,7 @@ public static class EnemyMovementChecks
             yield return Charge(false);
             yield return Charge(true);
         }
+        if (mode == "All" || mode == "Split") Split();
         if (mode == "All" || mode == "Separation")
         {
             Separation();
@@ -229,6 +232,37 @@ public static class EnemyMovementChecks
         spawner.ClearEnemies();
         body.position = center;
         Physics2D.SyncTransforms();
+    }
+
+    // A killed splitter leaves its children where it died; they do not split again, and clearing the field splits nothing.
+    private static void Split()
+    {
+        var child = splitter.SplitInto;
+        Require(child != null && child.SplitInto == null && splitter.SplitCount == 2, "The splitter asset splits into two enemies that do not split.");
+        int kills = 0;
+        void Count(Vector2 position) => kills++;
+        spawner.EnemyKilled += Count;
+        spawner.ClearEnemies();
+        Vector2 spot = center + Vector2.right * 3;
+        var parent = spawner.SpawnSpecific(splitter, spot);
+        parent.TakeDamage(parent.CurrentHealth);
+
+        var children = new List<EnemyActor>();
+        foreach (var enemy in Object.FindObjectsByType<EnemyActor>(FindObjectsSortMode.None))
+            if (enemy.Definition == child && !enemy.IsDead) children.Add(enemy);
+        Require(spawner.ActiveCount == 2 && children.Count == 2, $"A killed splitter leaves two children; active={spawner.ActiveCount}, children={children.Count}.");
+        foreach (var enemy in children)
+            Require(Vector2.Distance(enemy.transform.position, spot) <= 1 && enemy.CurrentHealth == enemy.MaximumHealth,
+                $"A child starts at full health beside the death position; at {(Vector2)enemy.transform.position}.");
+        Require(Vector2.Distance(children[0].transform.position, children[1].transform.position) > .5f, "The children start apart.");
+        foreach (var enemy in children) enemy.TakeDamage(enemy.CurrentHealth);
+        Require(spawner.ActiveCount == 0 && kills == 3, $"Children do not split and every death is a kill; active={spawner.ActiveCount}, kills={kills}.");
+
+        spawner.SpawnSpecific(splitter, spot);
+        spawner.ClearEnemies();
+        Require(spawner.ActiveCount == 0 && kills == 3, "Clearing the field does not split.");
+        spawner.EnemyKilled -= Count;
+        Observe($"Split: {splitter.name} -> {splitter.SplitCount} x {child.name}, {kills} kills.");
     }
 
     private static void Separation()
