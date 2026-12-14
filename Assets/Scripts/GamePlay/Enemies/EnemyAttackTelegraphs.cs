@@ -4,6 +4,7 @@ using UnityEngine;
 // Warns before enemy attacks so they can be read and dodged.
 // Melee: an enemy in reach stops and winds up; a circle shows the area that will be hit and fills until the hit lands.
 // Aimed shots: a line shows the aim, then freezes and turns bright shortly before the shot leaves along it.
+// Dashes (charger) draw the same line over the distance the dash covers.
 // The markers are saved, inactive templates below this object; this pools copies of them.
 [DisallowMultipleComponent]
 public sealed class EnemyAttackTelegraphs : MonoBehaviour
@@ -114,22 +115,28 @@ public sealed class EnemyAttackTelegraphs : MonoBehaviour
             }
 
             var offense = watched[i].Offense;
-            if (offense == null || offense.AimedShotIn >= aimWarnSeconds) continue;
-            if (aims == aimMarkers.Count) aimMarkers.Add(Instantiate(aimTemplate, aimTemplate.transform.parent));
-            var line = Show(aimMarkers[aims++]);
-            Vector2 aim = offense.Aim, from = enemy.transform.position;
-            bool locked = offense.AimLocked;
-            var size = line.sprite != null ? line.sprite.bounds.size : Vector3.one;
-            Vector2 middle = from + aim * (aimLength * .5f);
-            line.transform.SetPositionAndRotation(new Vector3(middle.x, middle.y, aimTemplate.transform.position.z),
-                Quaternion.Euler(0, 0, Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg));
-            line.transform.localScale = new Vector3(aimLength / size.x, aimWidth * (locked ? aimLockedWidthScale : 1f) / size.y, 1);
-            // Fades in while it tracks, then snaps bright when the aim is frozen.
-            line.color = locked ? aimLockedColor : Fade(aimColor, Mathf.Lerp(.35f, 1f, 1f - offense.AimedShotIn / aimWarnSeconds));
+            if (offense != null && offense.AimedShotIn < aimWarnSeconds)
+                AimLine(aims++, enemy.transform.position, offense.Aim, aimLength, offense.AimLocked, 1f - offense.AimedShotIn / aimWarnSeconds);
+            var dash = enemy.Dash;
+            if (dash != null && dash.Aiming && !enemy.IsDead)
+                AimLine(aims++, enemy.transform.position, dash.Aim, dash.Length, dash.AimLocked, dash.AimProgress);
         }
         HideFrom(meleeMarkers, ActiveMeleeWarnings = melee);
         HideFrom(strikeMarkers, ActiveStrikeFlashes = strikes);
         HideFrom(aimMarkers, ActiveAimLines = aims);
+    }
+
+    // Fades in while it tracks, then snaps bright when the aim is frozen.
+    private void AimLine(int index, Vector2 from, Vector2 aim, float length, bool locked, float progress)
+    {
+        if (index == aimMarkers.Count) aimMarkers.Add(Instantiate(aimTemplate, aimTemplate.transform.parent));
+        var line = Show(aimMarkers[index]);
+        var size = line.sprite != null ? line.sprite.bounds.size : Vector3.one;
+        Vector2 middle = from + aim * (length * .5f);
+        line.transform.SetPositionAndRotation(new Vector3(middle.x, middle.y, aimTemplate.transform.position.z),
+            Quaternion.Euler(0, 0, Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg));
+        line.transform.localScale = new Vector3(length / size.x, aimWidth * (locked ? aimLockedWidthScale : 1f) / size.y, 1);
+        line.color = locked ? aimLockedColor : Fade(aimColor, Mathf.Lerp(.35f, 1f, progress));
     }
 
     private static SpriteRenderer Show(SpriteRenderer marker)

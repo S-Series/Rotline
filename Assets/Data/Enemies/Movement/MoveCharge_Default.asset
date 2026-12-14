@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b255773e75374698a272e0f931a4483d, type: 3}
+  m_Name: MoveCharge_Default
+  m_EditorClassIdentifier: Assembly-CSharp::ChargeMovementDefinition
+  aimSeconds: 0.8
+  aimLockSeconds: 0.3
+  dashSpeedMultiplier: 6
+  dashSeconds: 0.5
+  restSeconds: 1.2

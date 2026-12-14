@@ -25,3 +25,9 @@ An approaching enemy walks straight at the target while the next 3 units of that
 Every heading, including retreat and separation, is then tested against the grid with the body's box 0.25 units ahead. If the box would enter a wall, the blocked axis is dropped and the enemy runs along the wall at full speed. Friction is not involved: the enemy collider already uses `NoFriction` (friction 0, combine Minimum). The old slowdown came from pressing into the wall at an angle, where physics keeps only the sideways part of the velocity.
 
 The constants are at the top of `EnemySteering`. `EnemyMovementChecks.RunWallBatch` builds a three-cell wall between a slime and the player and requires arrival within 6 s.
+
+## Charge movement
+
+`ChargeMovementDefinition` (Charger) walks toward the target with the same steering until it is within the enemy's `Maximum Distance` and the straight line is clear for its body (`EnemySteering.HasClearLine`). It then stands still and aims for `Aim Seconds`; the aim follows the target until the last `Aim Lock Seconds`, then freezes. The dash runs along the frozen aim at `Move Speed x Dash Speed Multiplier` for `Dash Seconds`, or until a wall takes the speed away, and is followed by `Rest Seconds` standing still. Set `Minimum Distance` to 0 on the enemy so it never backs away.
+
+The runtime implements `IEnemyDash`. `EnemyActor` reads it so a dash hurts on touch at once instead of starting a melee wind-up, and `EnemyAttackTelegraphs` draws the aim line over the dash length, bright once locked. `EnemyMovementChecks.RunChargeBatch` requires a hit on a target that stands still and none on one that steps aside after the lock.

@@ -19,7 +19,7 @@ public static class EnemyMovementChecks
     private static SurvivalRunController run;
     private static SpawnDirector spawner;
     private static NavigationService navigation;
-    private static EnemyDefinition slime;
+    private static EnemyDefinition slime, charger;
     private static Vector2 center;
     private static bool started, gameErrors;
     private static int assertions;
@@ -37,6 +37,7 @@ public static class EnemyMovementChecks
     public static void RunApproachBatch() => Start("Approach");
     public static void RunSeparationBatch() => Start("Separation");
     public static void RunWallBatch() => Start("Wall");
+    public static void RunChargeBatch() => Start("Charge");
     public static void RunBatch() => Start("All");
 
     private static void Start(string mode)
@@ -79,8 +80,9 @@ public static class EnemyMovementChecks
         spawner = Object.FindFirstObjectByType<SpawnDirector>();
         navigation = Object.FindFirstObjectByType<NavigationService>();
         slime = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Enemies/Def/EnemySlime.asset");
-        Require(run != null && run.IsRunning && spawner != null && navigation != null && slime != null,
-            "Saved Gameplay must initialize a running scene and the original slime asset.");
+        charger = AssetDatabase.LoadAssetAtPath<EnemyDefinition>("Assets/Data/Alpha/Charger.asset");
+        Require(run != null && run.IsRunning && spawner != null && navigation != null && slime != null && charger != null,
+            "Saved Gameplay must initialize a running scene and the slime and charger assets.");
         spawner.SuspendSpawning = true; spawner.ClearEnemies();
         run.Player.GetComponent<PlayerCombatController>().enabled = false;
         run.Player.GetComponent<PlayerMovement>().enabled = false;
@@ -130,6 +132,11 @@ public static class EnemyMovementChecks
             spawner.ClearEnemies();
         }
         if (mode == "All" || mode == "Wall") yield return AroundWall();
+        if (mode == "All" || mode == "Charge")
+        {
+            yield return Charge(false);
+            yield return Charge(true);
+        }
         if (mode == "All" || mode == "Separation")
         {
             Separation();
@@ -192,6 +199,36 @@ public static class EnemyMovementChecks
         for (int y = -1; y <= 1; y++) obstacles.SetTile(middle + Vector3Int.up * y, null);
         navigation.RefreshGrid();
         yield return Wait(.2f);
+    }
+
+    // A charger in range aims, then dashes through where the target stood. Standing still gets hit;
+    // stepping aside once the aim locks does not.
+    private static IEnumerator Charge(bool dodge)
+    {
+        var body = run.Player.GetComponent<Rigidbody2D>();
+        spawner.ClearEnemies();
+        var enemy = spawner.SpawnSpecific(charger, center + Vector2.right * 3.4f);
+        var motor = enemy.GetComponent<EnemyMovementMotor>();
+        Require(enemy.Dash != null, "The charger asset must use the charge movement.");
+        float before = run.Health.Current, begun = Time.time;
+        while (Time.time < begun + 2 && !enemy.Dash.AimLocked) yield return null;
+        Require(enemy.Dash.AimLocked && motor.Velocity.sqrMagnitude < .000001f, "A charger in range must stand still and lock its aim.");
+        Require(Vector2.Dot(enemy.Dash.Aim, Vector2.left) > .99f, $"The aim must point at the target; aim={enemy.Dash.Aim}.");
+        Require(run.Health.Current >= before, "Aiming must not hurt.");
+        if (dodge) { body.position = center + Vector2.up * 2; Physics2D.SyncTransforms(); }
+        while (Time.time < begun + 3 && !enemy.Dash.Dashing) yield return null;
+        Require(enemy.Dash.Dashing, "The dash must follow the aim.");
+        Vector2 start = motor.Position;
+        while (Time.time < begun + 5 && enemy.Dash.Dashing) yield return null;
+        Vector2 travelled = motor.Position - start;
+        Observe($"Charge ({(dodge ? "dodged" : "stood still")}): travelled={travelled}, health={before:R}->{run.Health.Current:R}.");
+        Require(!enemy.Dash.Dashing && travelled.x < -3 && Mathf.Abs(travelled.y) < .2f,
+            $"The dash must keep its locked line past the target; travelled={travelled}.");
+        Require(dodge ? run.Health.Current >= before : run.Health.Current < before,
+            dodge ? "Stepping aside after the lock must dodge the dash." : "A dash through the target must hurt it.");
+        spawner.ClearEnemies();
+        body.position = center;
+        Physics2D.SyncTransforms();
     }
 
     private static void Separation()

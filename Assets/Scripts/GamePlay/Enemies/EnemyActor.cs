@@ -55,6 +55,9 @@ public sealed class EnemyActor : MonoBehaviour
         windUpElapsed = -1f;
         LastStrikeTime = float.NegativeInfinity;
     }
+    // Set when the movement is a dash (charger). A dash showed its lane already, so it hits on touch at once.
+    public IEnemyDash Dash { get; private set; }
+    private bool Dashing => Dash != null && Dash.Dashing;
     public float SpawnMovementMultiplier { get; private set; } = 1f;
     public int ExpeditionSpawnPhase { get; private set; }
     private ExpeditionMovementLease expeditionMovement;
@@ -112,6 +115,7 @@ public sealed class EnemyActor : MonoBehaviour
         float health, float damage, float movement, int expeditionPhase)
     {
         this.definition = definition;
+        Dash = null;
         expeditionMovement = null;
         buffGround = null;
         ClearWindUp();
@@ -168,6 +172,7 @@ public sealed class EnemyActor : MonoBehaviour
 
         movementRuntime =
             definition.Movement.CreateRuntime(context);
+        Dash = movementRuntime as IEnemyDash;
     }
 
     public void InitializeStationaryTarget(float health, bool grantsCombatKillEffects = true)
@@ -210,7 +215,8 @@ public sealed class EnemyActor : MonoBehaviour
                 distanceSquared <= definition.MeleeAttackRange * definition.MeleeAttackRange;
             bool touching = inMeleeRange || (distanceSquared < 9f &&
                 bodyCollider.Distance(targetCollider).distance <= 0.04f);
-            if (windUpSeconds > 0f) TickWindUp(touching, distanceSquared, Time.fixedDeltaTime);
+            if (Dashing) windUpElapsed = -1f;
+            if (windUpSeconds > 0f && !Dashing) TickWindUp(touching, distanceSquared, Time.fixedDeltaTime);
             else if (touching)
                 targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * SpawnDamageMultiplier, PlayerDamageKind.EnemyContact, this));
         }
@@ -251,7 +257,7 @@ public sealed class EnemyActor : MonoBehaviour
     private void OnTriggerStay2D(Collider2D collider) => TryContact(collider);
     private void TryContact(Collider2D collider)
     {
-        if (isDead || definition == null || targetHealth == null || windUpSeconds > 0f) return;
+        if (isDead || definition == null || targetHealth == null || (windUpSeconds > 0f && !Dashing)) return;
         if (collider.GetComponentInParent<PlayerHealth>() == targetHealth)
             targetHealth.TakeDamage(new PlayerDamageContext(definition.ContactDamage * SpawnDamageMultiplier, PlayerDamageKind.EnemyContact, this));
     }
@@ -330,6 +336,7 @@ public sealed class EnemyActor : MonoBehaviour
         buffGround = null;
         ClearWindUp();
         movementRuntime = null;
+        Dash = null;
         definition = null;
         targetHealth = null;
         stationaryTarget = false;

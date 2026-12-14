@@ -73,6 +73,16 @@ public sealed class EnemySteering
         return route.sqrMagnitude > 0.0001f ? route.normalized * approach.magnitude : approach;
     }
 
+    // True when the body can travel straight to the target, so a dash will not end in a wall.
+    public bool HasClearLine(Vector2 position)
+    {
+        if (navigation == null || target == null) return true;
+        if (selfCollider != null) bodyRadius = selfCollider.bounds.extents.x;
+        Vector2 toTarget = (Vector2)target.position - position;
+        float distance = toTarget.magnitude;
+        return distance <= 0.0001f || CanPass(position, toTarget / distance, distance);
+    }
+
     // Sweeps both sides of the body along a straight line.
     private bool CanPass(Vector2 from, Vector2 heading, float length)
     {
