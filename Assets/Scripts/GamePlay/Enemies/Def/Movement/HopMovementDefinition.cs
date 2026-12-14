@@ -78,23 +78,16 @@ public sealed class HopMovementDefinition
             if (waitTimer > 0f)
                 return;
 
-            if (context.Target == null ||
-                context.Navigation == null)
-            {
+            if (context.Target == null)
                 return;
-            }
 
-            hopDirection =
-                context.Navigation.GetDirection(
-                    context.Motor.Position
-                );
-/*
-            if (hopDirection.sqrMagnitude <= 0f)
-            {
-                waitTimer = hopInterval;
-                return;
-            }
-*/
+            // A hop commits to one heading: straight at the target, or along the route around a wall.
+            Vector2 position = context.Motor.Position;
+            hopDirection = context.Steering.Direction(
+                position,
+                context.Targeting.Toward(position),
+                true
+            );
 
             hopTimer = hopDuration;
             isHopping = true;
@@ -115,4 +108,4 @@ public sealed class HopMovementDefinition
             );
         }
     }
-}
+}

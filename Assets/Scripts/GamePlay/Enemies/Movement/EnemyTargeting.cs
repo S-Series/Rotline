@@ -32,6 +32,10 @@ public sealed class EnemyTargeting
         return Vector2.zero;
     }
 
+    // Straight at the target, ignoring the distance band.
+    public Vector2 Toward(Vector2 position)
+        => Target != null ? ((Vector2)Target.position - position).normalized : Vector2.zero;
+
     public bool IsApproaching(Vector2 position)
     {
         return Target != null &&

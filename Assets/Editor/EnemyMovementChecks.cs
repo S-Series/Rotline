@@ -36,6 +36,7 @@ public static class EnemyMovementChecks
 
     public static void RunApproachBatch() => Start("Approach");
     public static void RunSeparationBatch() => Start("Separation");
+    public static void RunWallBatch() => Start("Wall");
     public static void RunBatch() => Start("All");
 
     private static void Start(string mode)
@@ -113,7 +114,7 @@ public static class EnemyMovementChecks
     private static IEnumerator Scenario()
     {
         string mode = SessionState.GetString(Key + ".Mode", "All");
-        if (mode != "Separation")
+        if (mode == "All" || mode == "Approach")
         {
             yield return Approach("edge approach", slime.MaximumDistance + .004f, true);
             yield return Approach("far approach", 3, true);
@@ -128,7 +129,8 @@ public static class EnemyMovementChecks
             Observe("Inside band: stopped without orbiting.");
             spawner.ClearEnemies();
         }
-        if (mode != "Approach")
+        if (mode == "All" || mode == "Wall") yield return AroundWall();
+        if (mode == "All" || mode == "Separation")
         {
             Separation();
             yield return Crowd();
@@ -160,6 +162,36 @@ public static class EnemyMovementChecks
         Require(enemy.GetComponent<EnemyMovementMotor>().Velocity.sqrMagnitude < .000001f,
             name + " must stop after entering its band.");
         spawner.ClearEnemies();
+    }
+
+    // A three-cell wall stands between the enemy and the target, so only a detour arrives.
+    private static IEnumerator AroundWall()
+    {
+        var obstacles = (Tilemap)typeof(NavigationService).GetField("obstacleTilemap", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(navigation);
+        TileBase wall = null;
+        foreach (var cell in obstacles.cellBounds.allPositionsWithin)
+            if ((wall = obstacles.GetTile(cell)) != null) break;
+        Require(wall != null, "Saved Gameplay needs one obstacle tile to borrow for the wall fixture.");
+        Vector3Int middle = obstacles.WorldToCell(center) + Vector3Int.right * 2;
+        for (int y = -1; y <= 1; y++) obstacles.SetTile(middle + Vector3Int.up * y, wall);
+        navigation.RefreshGrid();
+        yield return Wait(.2f);
+
+        spawner.ClearEnemies();
+        var enemy = spawner.SpawnSpecific(slime, center + Vector2.right * 3.5f);
+        var motor = enemy.GetComponent<EnemyMovementMotor>();
+        float begun = Time.time;
+        while (Time.time < begun + 8 && Vector2.Distance(motor.Position, center) > slime.MaximumDistance)
+            yield return null;
+        float distance = Vector2.Distance(motor.Position, center), elapsed = Time.time - begun;
+        Observe($"Around wall: arrived in {elapsed:R}s, distance={distance:R}.");
+        Require(distance <= slime.MaximumDistance + .0001f, $"An enemy behind a wall must walk around it; distance={distance:R}.");
+        Require(elapsed <= 6, $"The detour must not stall beside the wall; took {elapsed:R}s.");
+
+        spawner.ClearEnemies();
+        for (int y = -1; y <= 1; y++) obstacles.SetTile(middle + Vector3Int.up * y, null);
+        navigation.RefreshGrid();
+        yield return Wait(.2f);
     }
 
     private static void Separation()

@@ -143,6 +143,9 @@ public sealed class FlowField
         Vector2 directionSum =
             Vector2.zero;
 
+        Vector2 firstBest =
+            Vector2.zero;
+
         for (int i = 0; i < grid.NeighborCount; i++)
         {
             if (!grid.TryGetWalkableNeighbor(
@@ -166,12 +169,20 @@ public sealed class FlowField
                 .normalized;
 
             directionSum += direction;
+
+            if (firstBest == Vector2.zero)
+                firstBest = direction;
         }
 
+        // Ties on opposite sides cancel out (straight behind a symmetric wall) and the average
+        // would point at none of them. Commit to one side then.
+        Vector2 average =
+            directionSum.normalized;
+
         cell.Direction =
-            directionSum.sqrMagnitude > 0f
-                ? directionSum.normalized
-                : Vector2.zero;
+            Vector2.Dot(average, firstBest) > 0.5f
+                ? average
+                : firstBest;
     }
 }
 }

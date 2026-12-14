@@ -32,6 +32,6 @@ public sealed class EnemyMovementContext
         baseMoveSpeed = definition.MoveSpeed * movementMultiplier;
         Targeting = new EnemyTargeting(target, definition.MinimumDistance, definition.MaximumDistance);
         Steering = new EnemySteering(self, bodyCollider, navigation,
-            definition.SeparationRadius, definition.SeparationWeight);
+            definition.SeparationRadius, definition.SeparationWeight, target);
     }
 }
