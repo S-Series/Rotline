@@ -9,14 +9,26 @@
 | Shooter | 거리 유지 (`MoveKeepDistance_Default`) | 조준 사격 | 알파 방, 원정 2~3페이즈 |
 | Charger | 돌진 (`MoveCharge_Default`) | 조준 → 방향 고정 → 일직선 돌진, 닿으면 즉시 피해 | 원정 1~3페이즈 |
 | Bomber | 빠른 추적 (`MoveChase_Default`) | 자폭 | 원정 1~3페이즈 |
-| Mortar | 느림, 원거리 유지 (`MoveKeepDistance_Default`) | 포격: 플레이어가 선 자리에 포탄을 던짐 | 원정 (페이즈 재조정 때 추가) |
-| Spreader | 배회, 플레이어를 피해 달아남 (`MoveWander_Default`) | 공격하지 않음. 지나간 땅을 오염시킴 | 원정 (페이즈 재조정 때 추가) |
-| Splitter | 느린 홉 (`MoveHop_Slime`) | 접촉. 처치하면 Splitling 둘로 분열 | 원정 1~3페이즈 |
+| Mortar | 느림, 원거리 유지 (`MoveKeepDistance_Default`) | 포격: 플레이어가 선 자리에 포탄을 던짐 | 원정 2~3페이즈 |
+| Spreader | 배회, 플레이어를 피해 달아남 (`MoveWander_Default`) | 공격하지 않음. 지나간 땅을 오염시킴 | 원정 2~3페이즈 |
+| Splitter | 느린 홉 (`MoveHop_Slime`) | 접촉. 처치하면 Splitling 둘로 분열 | 원정 2~3페이즈 |
 | Splitling | 빠른 홉 (`MoveHop_Slime`) | 접촉 | Splitter가 죽은 자리 |
 | PocketGuardian | 홉 (`MoveHop_Slime`) | 접촉 | 원정 포켓 상자 수호자 |
 | Boss | 추적, 원거리 유지 (`MoveChase_Default`) | 탄막 사격 | 알파 런 보스 방 |
 
-원정 페이즈별 등장 목록은 `Assets/Expedition/ExpeditionRunSettings.asset`의 `phases[].enemies`다. 같은 적을 여러 번 넣으면 그만큼 자주 나온다. 새 종류가 다 들어온 뒤 비율을 다시 잡는다.
+원정 페이즈별 등장 목록은 `Assets/Expedition/ExpeditionRunSettings.asset`의 `phases[].enemies`다. 같은 적을 여러 번 넣으면 그만큼 자주 나온다(아래 숫자가 넣은 횟수). 2026-12-14에 처음 잡은 값이고 플레이테스트로 고친다.
+
+| 적 | 1페이즈 | 2페이즈 | 3페이즈 |
+| --- | --- | --- | --- |
+| Chaser | 3 | 2 | 1 |
+| Hopper | 2 | 2 | 1 |
+| Shooter | – | 2 | 2 |
+| Charger | 1 | 1 | 2 |
+| Bomber | 1 | 1 | 2 |
+| Splitter | – | 1 | 1 |
+| Mortar | – | 1 | 1 |
+| Spreader | – | 1 | 1 |
+| 합계 | 7 | 11 | 11 |
 
 ## 돌진 (Charger)
 

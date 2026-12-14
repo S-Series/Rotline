@@ -1,6 +1,6 @@
 ---
 owner: claude        # claude | codex | gemini | human
-status: in-progress  # todo | in-progress | blocked | review | done
+status: review       # todo | in-progress | blocked | review | done
 branch: main
 updated: 2026-12-14
 ---
@@ -50,12 +50,21 @@ updated: 2026-12-14
   - 데이터: `Assets/Data/Enemies/Movement/MoveWander_Default.asset`, `Assets/Data/Alpha/Spreader.asset`(페이즈 목록에는 재조정 커밋에서 넣는다).
   - `EnemyMovementChecks.RunWanderBatch` 추가(`RunBatch`에도 포함), `CorruptionExpeditionChecks`에 Trail, `Docs/Enemies.md`에 덧붙임.
   - 배치 검사(2026-12-14, main 폴더, 모두 종료 코드 0): `EnemyMovementChecks.RunBatch` 57, `CorruptionExpeditionChecks.RunBatch` 227, `ExpeditionMechanicChecks.RunSpawn` 9, `EnemyAttackTelegraphChecks.RunBatch` 61 assertions.
+- 페이즈 재조정
+  - `ExpeditionRunSettings.asset`의 세 페이즈 적 목록을 새 종류에 맞춰 다시 썼다. 표는 `Docs/Enemies.md`. 체력·피해·이동·스폰 배율은 그대로.
+  - 배치 검사(2026-12-14, main 폴더, 모두 종료 코드 0): `ExpeditionMechanicChecks.RunSpawn` 9, `ExpeditionMechanicChecks.RunIntegrated` 19, `CorruptionExpeditionChecks.RunBatch` 227, `CorruptionExpeditionChecks.RunSoak` 6 assertions(100초, 적 25, 처치 27). 목록이 바뀌어도 시드 기대값은 깨지지 않아 검사는 고치지 않았다.
 
 ## Next
 
-- 페이즈 재조정. 새 종류는 `Docs/Enemies.md` 표에 덧붙인다.
+- 사용자 플레이테스트. 볼 것:
+  - Bomber: 불 붙는 거리 1.6, 반경 2.4, 도화선 0.9초, 피해 14. 여럿이 겹쳐 터질 때 피해가 과한지.
+  - Mortar: 사거리 11, 반경 1.8, 비행 1.2초, 피해 8, 간격 3.5초. 화면 밖(벽 너머)에서 날아오는 포탄이 억울하지 않은지.
+  - Spreader: 이동 3.0, 자국 0.6초마다 한 칸. 임의 배회라 화면에 잘 안 들어올 수 있다. 오염이 너무 빨리/느리게 늘면 `Trail Seconds`를 고친다.
+  - Splitter: 처치가 3으로 세어진다(보상·경험치 속도). 적 수 상한에서는 새끼가 덜 나온다.
+  - Charger: 돌진 6칸, 피해 7.
+- 수치는 모두 첫 추정이다. 페이즈 비율(`Docs/Enemies.md` 표)도 같이 조정한다.
 - 모든 적이 `Slime.prefab` 하나를 쓰고 색·크기만 다르다. 종류별 그림은 사용자가 에셋을 줄 때까지 비워 둔다.
-- 다섯 종이 들어온 뒤 페이즈별 등장 비율 조정.
+- Mortar·Bomber의 원은 `EnemyAttackTelegraphs`가 있는 씬에서만 보인다(지금은 CorruptionExpedition). 다른 씬에 이 적들을 넣으려면 그 씬에 텔레그래프를 저작해야 한다.
 
 ## Blockers
 
